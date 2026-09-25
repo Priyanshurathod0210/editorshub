@@ -1,0 +1,108 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { attempt, str } from "@/lib/actions";
+import { createAdminClient, rpc } from "@/lib/supabase/admin";
+import { portalDeliverable, requirePortal } from "@/lib/portal";
+import { notifyEditor } from "@/lib/notify";
+import { sendInvoiceEmail } from "@/lib/billing";
+import type { ActionResult } from "@/components/action-form";
+import type { Engagement } from "@/lib/types";
+import { CONSENT_VERSION } from "@/lib/consent";
+
+
+
+/**
+ * Client-side actions. Every one re-validates the portal token and that the
+ * target row belongs to this client before touching anything.
+ */
+
+async function engagementOk(clientId: string, engagementId: string) {
+  const { data } = await createAdminClient().from("engagements").select("*").eq("id", engagementId).eq("client_id", clientId).single<Engagement>();
+  if (!data) throw new Error("Not found.");
+  if (data.billing_type === "open_tab" && !data.consent_accepted_at) throw new Error("Please accept the project terms first.");
+  return data;
+}
+
+export async function addClientComment(token: string, deliverableId: string, versionId: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const s = await requirePortal(token);
+    const d = await portalDeliverable(s, deliverableId);
+    if (!d) throw new Error("Not found.");
+    await engagementOk(s.client.id, d.engagement_id);
+    const body = str(fd, "body", 4000);
+    if (!body) throw new Error("Write a note first.");
+    const raw = fd.get("timestamp_seconds");
+    const ts = raw === null ? null : Number(raw);
+    const admin = createAdminClient();
+    const { data: v } = await admin.from("deliverable_versions").select("id").eq("id", versionId).eq("deliverable_id", d.id).maybeSingle();
+    if (!v) throw new Error("Version not found.");
+    const { error } = await admin.from("comments").insert({
+      editor_id: s.editor.id,
+      deliverable_id: d.id,
+      version_id: v.id,
+      author_type: "client",
+      author_name: s.client.name,
+      timestamp_seconds: ts !== null && Number.isFinite(ts) ? Math.max(0, ts) : null,
+      body,
+    });
+    if (error) throw new Error(error.message);
+    revalidatePath(`/c/${token}/d/${d.id}`);
+    return "Note added.";
+  });
+}
+
+export async function requestChanges(token: string, deliverableId: string, _: ActionResult): Promise<ActionResult> {
+  return attempt(async () => {
+    const s = await requirePortal(token);
+    const d = await portalDeliverable(s, deliverableId);
+    if (!d) throw new Error("Not found.");
+    await engagementOk(s.client.id, d.engagement_id);
+    await rpc("request_changes", { p_deliverable: d.id, p_actor: `client:${s.client.id}` });
+    await notifyEditor(s.editor.id, `Changes requested: ${d.title}`, [`${s.client.name} left notes and asked for another version.`], `/dashboard/deliverables/${d.id}`).catch(() => {});
+    revalidatePath(`/c/${token}`, "layout");
+    return "Sent. Your editor has been told.";
+  });
+}
+
+export async function approveDeliverable(token: string, deliverableId: string, versionId: string, _: ActionResult): Promise<ActionResult> {
+  return attempt(async () => {
+    const s = await requirePortal(token);
+    const d = await portalDeliverable(s, deliverableId);
+    if (!d) throw new Error("Not found.");
+    await engagementOk(s.client.id, d.engagement_id);
+    const r = await rpc<{ unlocked: boolean; invoice_id: string | null; awaiting_cycle: boolean }>("approve_deliverable", {
+      p_deliverable: d.id,
+      p_version: versionId,
+      p_actor: `client:${s.client.id}`,
+    });
+    if (r.invoice_id) await sendInvoiceEmail(r.invoice_id);
+    await notifyEditor(s.editor.id, `Approved: ${d.title}`, [`${s.client.name} approved the cut.${r.unlocked ? " It's unlocked for them." : r.invoice_id ? " An invoice was issued." : ""}`], `/dashboard/deliverables/${d.id}`).catch(() => {});
+    revalidatePath(`/c/${token}`, "layout");
+    if (r.unlocked) return "Approved. Your full-quality file is ready to download.";
+    if (r.invoice_id) return "Approved. Your invoice is ready; the full file unlocks as soon as it's paid.";
+    if (r.awaiting_cycle) return "Approved. It unlocks when this month's retainer is paid.";
+    return "Approved. It unlocks when your editor's invoice for it is paid.";
+  });
+}
+
+export async function acceptConsent(token: string, engagementId: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const s = await requirePortal(token);
+    if (fd.get("agree") !== "on") throw new Error("Tick the box to continue.");
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("engagements")
+      .update({ consent_accepted_at: new Date().toISOString(), consent_version: CONSENT_VERSION })
+      .eq("id", engagementId)
+      .eq("client_id", s.client.id)
+      .eq("billing_type", "open_tab")
+      .is("consent_accepted_at", null)
+      .select("id")
+      .maybeSingle();
+    if (!data) throw new Error("Already accepted, or not found.");
+    await admin.from("audit_log").insert({ editor_id: s.editor.id, actor: `client:${s.client.id}`, action: "open_tab.consent", target: engagementId, meta: { version: CONSENT_VERSION } });
+    revalidatePath(`/c/${token}`, "layout");
+    return "Thanks. You're all set.";
+  });
+}

@@ -228,3 +228,19 @@ describe("retainer", () => {
     expect(await one(db, `select status, invoice_id from retainer_cycles where engagement_id=$1`, [g])).toMatchObject({ status: "paid", invoice_id: inv.id });
   });
 });
+
+describe("shop downloads", () => {
+  it("are capped, expire, and need a paid order", async () => {
+    const p = await one<{ id: string }>(db, `insert into products(editor_id, title, price_paise, file_path, published) values ($1,'LUTs',49900,'x/y.zip',true) returning id`, [editorId]);
+    const o = await one<{ id: string }>(db, `insert into orders(editor_id, product_id, buyer_email, amount_paise, max_downloads) values ($1,$2,'b@x.dev',49900,2) returning id`, [editorId, p.id]);
+    const take = async () => (await db.query(`select * from consume_order_download('h1')`)).rows.length;
+    expect(await take()).toBe(0); // unpaid
+    await expect(db.query(`select mark_order_paid($1,'pay_s',100,'h1',now() + interval '7 days')`, [o.id])).rejects.toThrow(/amount mismatch/);
+    await db.query(`select mark_order_paid($1,'pay_s',49900,'h1',now() + interval '7 days')`, [o.id]);
+    expect(await take()).toBe(1);
+    expect(await take()).toBe(1);
+    expect(await take()).toBe(0); // cap of 2 reached
+    await db.query(`update orders set download_count = 0, download_expires_at = now() - interval '1 second' where id=$1`, [o.id]);
+    expect(await take()).toBe(0); // expired
+  });
+});

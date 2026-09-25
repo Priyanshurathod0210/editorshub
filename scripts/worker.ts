@@ -34,6 +34,7 @@ async function processOne(): Promise<boolean> {
   try {
     const { data: v } = await db.from("deliverable_versions").select("*").eq("id", job.version_id).single();
     const { data: d } = await db.from("deliverables").select("id,title,client_id,editor_id").eq("id", v.deliverable_id).single();
+    if (!d) throw new Error("deliverable missing");
     const [{ data: client }, { data: editor }] = await Promise.all([
       db.from("clients").select("name,company,email").eq("id", d.client_id).single(),
       db.from("editors").select("display_name").eq("id", d.editor_id).single(),
@@ -88,6 +89,7 @@ async function notifyClient(deliverableId: string, version: number) {
   const { notifyNewVersion } = await import("../src/lib/notify");
   const { currentPortalUrl } = await import("../src/lib/portal");
   const { data: d } = await db.from("deliverables").select("id,title,client_id,editor_id").eq("id", deliverableId).single();
+  if (!d) return;
   const [{ data: client }, { data: editor }] = await Promise.all([
     db.from("clients").select("name,email").eq("id", d.client_id).single(),
     db.from("editors").select("display_name").eq("id", d.editor_id).single(),
