@@ -7,6 +7,7 @@ import { StatusBadge, billingLabel, fmtDate } from "@/components/ui";
 import { CONSENT_POINTS } from "@/lib/consent";
 import type { Deliverable, Engagement, Invoice, RetainerCycle } from "@/lib/types";
 import { acceptConsent } from "./actions";
+import { requestNow } from "@/lib/time";
 
 export default async function PortalHome({ params }: PageProps<"/c/[token]">) {
   const { token } = await params;
@@ -23,7 +24,7 @@ export default async function PortalHome({ params }: PageProps<"/c/[token]">) {
   const invoices = (invs ?? []) as Invoice[];
   const open = invoices.filter((i) => i.status === "issued");
   const needsConsent = engagements.filter((g) => g.billing_type === "open_tab" && !g.consent_accepted_at && g.status !== "cancelled");
-  const now = Date.now();
+  const now = requestNow();
   const toReview = deliverables.filter((d) => d.status === "in_review").length;
 
   function clientState(d: Deliverable) {

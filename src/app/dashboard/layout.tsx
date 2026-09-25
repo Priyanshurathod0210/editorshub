@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireEditor, planFor } from "@/lib/auth";
 import { Wordmark } from "@/components/wordmark";
 import { siteUrl } from "@/lib/tenant";
+import { daysUntil } from "@/lib/time";
 import { signOut } from "@/app/(auth)/actions";
 import { NavLinks } from "./nav-links";
 
@@ -10,7 +11,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
   const plan = await planFor(editor.id);
   const url = siteUrl(editor.slug, process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000", process.env.NEXT_PUBLIC_APP_URL ?? "");
   const trialDays = plan.sub.status === "trialing" && plan.sub.trial_ends_at
-    ? Math.max(0, Math.ceil((new Date(plan.sub.trial_ends_at).getTime() - Date.now()) / 86400000))
+    ? daysUntil(plan.sub.trial_ends_at)
     : null;
 
   return (

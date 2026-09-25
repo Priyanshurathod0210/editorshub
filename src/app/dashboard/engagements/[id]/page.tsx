@@ -4,6 +4,7 @@ import { requireEditor } from "@/lib/auth";
 import { ActionForm, Submit } from "@/components/action-form";
 import { EmptyState, Field, PageHeader, Section, StatusBadge, billingLabel, fmtDate } from "@/components/ui";
 import { formatINR } from "@/lib/money";
+import { requestNow } from "@/lib/time";
 import type { Client, Deliverable, Engagement, Invoice, RetainerCycle } from "@/lib/types";
 import {
   cancelRetainerAction, createBatchInvoice, createDeliverable, issueRetainerInvoice,
@@ -27,7 +28,7 @@ export default async function EngagementPage({ params }: PageProps<"/dashboard/e
     if (it.invoices && it.invoices.status !== "void") openInvoice.set(it.deliverable_id, it.invoices);
   }
   const cycleList = (cycles ?? []) as RetainerCycle[];
-  const now = Date.now();
+  const now = requestNow();
   const current = cycleList.find((c) => c.status === "paid" && new Date(c.period_start).getTime() <= now && new Date(c.period_end).getTime() > now);
   const billable = deliverables.filter((d) => !d.unlocked_at && !openInvoice.has(d.id));
 

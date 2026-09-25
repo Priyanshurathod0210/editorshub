@@ -66,7 +66,8 @@ try {
     if (msg.id && pending.has(msg.id)) {
       const p = pending.get(msg.id);
       pending.delete(msg.id);
-      msg.error ? p.reject(new Error(msg.error.message)) : p.resolve(msg.result);
+      if (msg.error) p.reject(new Error(msg.error.message));
+      else p.resolve(msg.result);
     } else if (msg.method) {
       for (let i = listeners.length - 1; i >= 0; i--) {
         if (listeners[i].event === msg.method) {
@@ -84,8 +85,6 @@ try {
   await loaded;
   await sleep(2500);
 
-  const errors = await send("Runtime.evaluate", { expression: "window.__errs ? window.__errs.length : 0", returnByValue: true });
-  void errors;
   const { result } = await send("Runtime.evaluate", { expression: "document.documentElement.scrollHeight", returnByValue: true });
   const total = result.value;
   const stops = [];
