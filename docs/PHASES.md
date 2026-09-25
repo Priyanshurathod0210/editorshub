@@ -17,7 +17,7 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
 - `supabase/migrations/0001_core.sql` — every table: editors (tenant), portfolio, clients,
   client access links, engagements, retainer cycles, deliverables, versions, comments,
   processing jobs, invoices, payments, shop, platform plans and subscriptions, audit log.
-- `0002_rls.sql` — RLS forced on every table; `owns_editor()` tenant predicate; column-level
+- `0002_rls.sql` — RLS on every table; `owns_editor()` tenant predicate; column-level
   grants so editors can edit content but cannot write money or status columns.
 - `0003_delivery_billing_logic.sql` — the single unlock rule as service-role-only functions:
   `approve_deliverable`, `create_invoice`, `mark_invoice_paid`, `open_retainer_cycle`,
@@ -94,7 +94,7 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
   draft `/legal/terms` and `/legal/privacy`.
 - CLAUDE.md (with the design bar verbatim), ARCHITECTURE.md, SECURITY.md, DESIGN.md scope +
   template bar section, docs/DECISIONS.md, README, `.env.example`.
-- Test suite: 47 tests green; typecheck clean.
+- Test suite: 48 tests green; typecheck and lint clean; `next build` succeeds.
 
 ### Not yet verified (blocked)
 

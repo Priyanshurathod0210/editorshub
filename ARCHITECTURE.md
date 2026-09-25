@@ -30,7 +30,7 @@
 | Path | What |
 |---|---|
 | `supabase/migrations/0001_core.sql` | All tables. Money in paise. |
-| `supabase/migrations/0002_rls.sql` | RLS (forced), `owns_editor()`, column grants, triggers (profile/trial on signup). |
+| `supabase/migrations/0002_rls.sql` | RLS, `owns_editor()`, column grants, triggers (profile/trial on signup). |
 | `supabase/migrations/0003_delivery_billing_logic.sql` | The unlock rule and every money/state transition (service-role only). |
 | `supabase/migrations/0004_storage.sql` | Buckets: `masters`, `previews`, `shop-files` (private), `public-assets` (public). |
 | `supabase/migrations/0005_shop_downloads.sql` | Atomic, capped shop downloads. |

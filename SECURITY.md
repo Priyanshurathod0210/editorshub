@@ -13,7 +13,7 @@ through this product, so every item here has a test or a code pointer.
 ## Controls
 
 ### Tenant isolation
-- RLS enabled **and forced** on every table (`0002_rls.sql`). Policies use
+- RLS enabled on every table (`0002_rls.sql`); API roles never own tables. Policies use
   `owns_editor(editor_id)`; admins get read-only `admin_read` policies.
 - `anon` has no table privileges except `SELECT`, and RLS only exposes published,
   unsuspended editors' public rows.

@@ -81,7 +81,7 @@ npm run worker    # in a second terminal: renders watermarked previews, drains r
 ## Test
 
 ```bash
-npm test          # 47 tests: SQL state machine + RLS in PGlite, payments, crypto, routing, ffmpeg render
+npm test          # 48 tests: SQL state machine + RLS in PGlite, payments, crypto, routing, ffmpeg render
 npm run typecheck
 node scripts/shots.mjs http://localhost:3000/demo/timecode ./shots   # visual check while scrolling
 ```

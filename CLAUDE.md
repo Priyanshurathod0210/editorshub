@@ -62,7 +62,7 @@ node scripts/shots.mjs <url> <outDir>   # headless Chrome screenshots while scro
   `APP_ENCRYPTION_KEY` are server-only. Editors' Razorpay secrets are AES-GCM
   encrypted in `editor_payment_accounts`, which has no RLS read policy at all.
 - **Outside production, email only goes to `EMAIL_DEV_ALLOWLIST`.**
-- New tables need: RLS enabled + forced, an owner policy via `owns_editor()`,
+- New tables need: RLS enabled, an owner policy via `owns_editor()`,
   column-level grants, and an `admin_read` policy. Add a PGlite test.
 
 ## Design: two systems, on purpose

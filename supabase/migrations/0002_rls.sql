@@ -50,7 +50,9 @@ create trigger editors_touch before update on editors for each row execute funct
 create trigger deliverables_touch before update on deliverables for each row execute function touch_updated_at();
 
 -- ---------------------------------------------------------------------
--- Enable RLS everywhere
+-- Enable RLS everywhere. (Not FORCE: the only role that owns these tables is
+-- the migration role, and SECURITY DEFINER functions owned by it must be able
+-- to write rows no end-user policy allows, e.g. the trial subscription.)
 -- ---------------------------------------------------------------------
 do $$
 declare t text;
@@ -63,7 +65,6 @@ begin
     'plans','editor_subscriptions','audit_log'
   ] loop
     execute format('alter table public.%I enable row level security', t);
-    execute format('alter table public.%I force row level security', t);
   end loop;
 end $$;
 
