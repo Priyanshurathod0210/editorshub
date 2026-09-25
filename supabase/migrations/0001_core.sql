@@ -181,6 +181,9 @@ create table client_access_links (
   editor_id uuid not null references editors(id) on delete cascade,
   client_id uuid not null references clients(id) on delete cascade,
   token_hash text not null unique,
+  -- AES-GCM (app key) copy so the editor can re-copy the link and emails can
+  -- include it. A database leak alone still yields no working links.
+  token_enc text,
   expires_at timestamptz,
   revoked_at timestamptz,
   last_used_at timestamptz,

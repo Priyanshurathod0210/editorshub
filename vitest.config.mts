@@ -3,5 +3,5 @@ import { resolve } from "node:path";
 
 export default defineConfig({
   test: { environment: "node", testTimeout: 60_000, hookTimeout: 60_000 },
-  resolve: { alias: { "@": resolve(import.meta.dirname, "src") } },
+  resolve: { alias: { "@": resolve(import.meta.dirname, "src"), "server-only": resolve(import.meta.dirname, "tests/server-only-stub.ts") } },
 });
