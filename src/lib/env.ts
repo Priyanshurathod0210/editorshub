@@ -1,0 +1,29 @@
+import "server-only";
+
+function req(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`Missing env var ${name}. See README "Environment".`);
+  return v;
+}
+
+export const env = {
+  supabaseUrl: () => req("NEXT_PUBLIC_SUPABASE_URL"),
+  supabaseAnonKey: () => req("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
+  supabaseServiceKey: () => req("SUPABASE_SERVICE_ROLE_KEY"),
+  appUrl: () => process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
+  rootDomain: () => process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000",
+  resendKey: () => process.env.RESEND_API_KEY ?? "",
+  emailFrom: () => process.env.EMAIL_FROM ?? "Dailies <work@priyanshurathod.com>",
+  emailAllowlist: () =>
+    (process.env.EMAIL_DEV_ALLOWLIST ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  razorpayKeyId: () => process.env.RAZORPAY_KEY_ID ?? "",
+  razorpayKeySecret: () => process.env.RAZORPAY_KEY_SECRET ?? "",
+  razorpayWebhookSecret: () => process.env.RAZORPAY_WEBHOOK_SECRET ?? "",
+  encryptionKey: () => req("APP_ENCRYPTION_KEY"),
+  isProd: () => process.env.NODE_ENV === "production",
+  /** Dev-only fake checkout. Hard-off in production regardless of the flag. */
+  simulatorEnabled: () => process.env.NODE_ENV !== "production" && process.env.PAYMENTS_SIMULATOR === "1",
+};
