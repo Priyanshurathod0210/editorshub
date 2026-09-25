@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Dailies
 
-## Getting Started
+Portfolio sites and client delivery for video editors: watermarked review links,
+frame-accurate notes, invoices, Razorpay payments, and full-quality files that unlock
+only when the work is paid for. Multi-tenant, built on Next.js 16 + Supabase.
 
-First, run the development server:
+Start with `CLAUDE.md` (rules + design bar), then `ARCHITECTURE.md`, `SECURITY.md`,
+`docs/DECISIONS.md` and `docs/PHASES.md`.
+
+## Requirements
+
+- Node 20+ (built on Node 24), npm 10+
+- A Supabase project
+- Razorpay account (test mode keys to start)
+- Resend account with a verified sending domain
+- Google Chrome (only for `scripts/shots.mjs` visual checks)
+
+`ffmpeg` is bundled via `ffmpeg-static`; set `FFMPEG_PATH` to use a system build instead.
+The watermark needs a bold TTF; it finds Arial/Segoe (Windows), DejaVu (Linux) or Arial
+(macOS), or set `WATERMARK_FONT=/path/to/font.ttf`.
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+# allow the two install scripts npm asks about (ffmpeg binary, esbuild):
+npm approve-scripts ffmpeg-static esbuild unrs-resolver && npm rebuild
+cp .env.example .env.local      # then fill it in (see below)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Environment (`.env.local`, never committed)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Var | What |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase project URL + anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server only. Bypasses RLS. |
+| `DATABASE_URL` | Postgres connection (pooler) for running migrations |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Email. `EMAIL_FROM` must be on a Resend-verified domain. |
+| `EMAIL_DEV_ALLOWLIST` | Comma list. Outside production, mail only goes to these addresses. |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | The **platform** account (plan billing; also the test fallback for editors in dev). |
+| `NEXT_PUBLIC_APP_URL` | e.g. `http://localhost:3000` |
+| `NEXT_PUBLIC_ROOT_DOMAIN` | Editor sites live at `<slug>.<this>`. Dev: `localhost:3000`. |
+| `APP_ENCRYPTION_KEY` | 32 random bytes, base64. Encrypts editors' Razorpay secrets and stored link tokens. `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
+| `PAYMENTS_SIMULATOR` | `1` enables the dev-only "Simulate payment" button. Ignored in production. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Database
 
-## Learn More
+Migrations are plain SQL in `supabase/migrations`, applied in order:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npx supabase@latest db push --db-url "$DATABASE_URL"
+# or paste 0001 → 0005 into the Supabase SQL editor, in order
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Then in the Supabase dashboard:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Auth → URL configuration:** Site URL = `NEXT_PUBLIC_APP_URL`; add `<app url>/auth/callback` to redirect URLs.
+- **Auth → SMTP:** use Resend (`smtp.resend.com`, port 465, user `resend`, password = Resend API key) so confirmation emails aren't rate-limited.
+- **Make yourself platform admin** (SQL editor): `update profiles set is_platform_admin = true where email = 'you@example.com';`
 
-## Deploy on Vercel
+### Razorpay
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Platform account webhook → `<app url>/api/webhooks/razorpay/platform`, events `subscription.*`.
+- Each editor connects their own keys in **Settings → Payments** and adds the webhook URL shown
+  there with events `payment.captured, order.paid, subscription.charged, subscription.pending,
+  subscription.halted, subscription.cancelled, subscription.completed`.
+- Test cards/UPI: see Razorpay's test-mode docs (e.g. UPI `success@razorpay`).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Run
+
+```bash
+npm run dev       # http://localhost:3000
+npm run worker    # in a second terminal: renders watermarked previews, drains retainer queues
+```
+
+- Marketing site: `/` · pricing `/pricing` · sample template sites: `/demo/timecode`, `/demo/contact-sheet`, `/demo/broadcast`
+- Sign up → onboarding → dashboard. Your site: `http://<slug>.localhost:3000` (Chrome resolves `*.localhost`), or `/s/<slug>`.
+- Client portal: create a client, then "Create link" on the client page.
+- Platform admin: `/admin`
+
+## Test
+
+```bash
+npm test          # 47 tests: SQL state machine + RLS in PGlite, payments, crypto, routing, ffmpeg render
+npm run typecheck
+node scripts/shots.mjs http://localhost:3000/demo/timecode ./shots   # visual check while scrolling
+```
+
+The live end-to-end run (real Supabase, Razorpay test checkout, forged signature, expired link)
+is `scripts/e2e.ts` — see `docs/PHASES.md` for the latest result.
+
+## Deploy
+
+Not deployed yet. See ARCHITECTURE.md → Deployment. In short: Vercel (or any Node host) for the
+app with a wildcard domain, one small VM/container for `npm run worker`, Supabase for data.

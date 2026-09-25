@@ -31,3 +31,74 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
   isolation. All pass.
 - Not yet applied to the live Supabase project: waiting on the database password, and on
   Priyanshu's go-ahead to run migrations against it.
+
+## Phase 2 — Auth, onboarding, dashboard shell, site + work editors (2026-09-26)
+
+- Supabase Auth (password + magic link), `/auth/callback`, safe `next` redirects.
+- `proxy.ts`: host routing for `<slug>.<root>` and custom domains → `/s/<site>`; session refresh;
+  optimistic redirect for `/dashboard`, `/admin`, `/onboarding`.
+- Onboarding creates the tenant (slug, template, character); a trigger starts a 14-day Pro trial.
+- Dashboard shell per DESIGN.md; Site editor (publishing, curated template/palette/type,
+  profile, character or photo, sections); Work (projects CRUD + ordering).
+- Direct-to-Storage uploads via one-shot signed URLs (`/api/uploads/sign`).
+
+## Phase 3 — Clients, projects, deliverables, review player, watermark worker (2026-09-26)
+
+- Clients + engagements (one-time / retainer with policies / open tab), deliverables with a
+  price visible from upload, version uploads, editor comments, resolve.
+- Client link management: one live link per client, expiry, revoke, re-send by email.
+- Review player: notes pinned to the playhead, marker rail, seek-to-note.
+- `scripts/worker.ts` + `src/lib/watermark.ts`: bundled ffmpeg, three watermark layers, 720p.
+  Verified by rendering a 1080p test pattern and inspecting a frame; covered by a test.
+- **Bugs found:** PowerShell `Set-Content -Encoding utf8` wrote a BOM into SQL files (would
+  break Postgres) — stripped, and later edits use BOM-free writes. The first `drawtext`
+  positions put the drifting lines off-frame at the start — offset them.
+
+## Phase 4 — Portal, checkout, webhooks, invoices, settings, plan billing, shop, admin (2026-09-26)
+
+- Client portal `/c/<token>`: every project across billing types, open-tab consent, review,
+  approve / request changes, invoices with Razorpay Standard Checkout, downloads.
+- `/api/pay/order|verify`: server-side proof of payment (see SECURITY.md); dev-only simulator.
+- Webhooks for editor accounts and the platform account, idempotent by event id.
+- Invoices dashboard (auto + manual invoices, mark paid offline, void, resend, payment log).
+- Settings: connect Razorpay (keys verified against the API, encrypted), retainer defaults,
+  invoice prefix/GSTIN, platform plan subscribe/cancel.
+- Shop: products, Razorpay checkout, emailed download links (7 days / 5 downloads, atomic).
+- Platform admin: editors, plan overrides, suspend/restore, watermark queue, payment events.
+- **Bugs found:** webhook claims were recorded before processing, so a failed handler would
+  have made Razorpay's retry look like a duplicate — the claim is now released on failure.
+  `recordPaymentEvent` treated any insert error as a duplicate — now only unique violations.
+  A `"use server"` file exported a constant (not allowed) — moved to `src/lib/consent.ts`.
+
+## Phase 5 — Portfolio templates (2026-09-26)
+
+- Three templates, each its own design system: **Timecode** (canvas timeline hero),
+  **Contact Sheet** (film strip + grease pencil + loupe), **Broadcast** (split-flap + SMPTE bars
+  + velocity ticker). Hand-rolled motion (`motion-utils.ts`), reduced-motion support, loops pause
+  off-screen. Curated palettes × display faces per template.
+- Editor sites at `/s/<site>` (subdomains/custom domains rewrite there), project pages, shop,
+  owner preview of any template (`/preview/<key>`), public sample gallery (`/demo/<key>`, clearly
+  labelled sample content with procedurally drawn stills).
+- Visual QA with `scripts/shots.mjs` (headless Chrome over the DevTools protocol).
+- **Bugs found:** stills in CSS `url()` broke on unencoded `(`/`'` in data URIs — URLs are now
+  quoted with `JSON.stringify`. Grease-pencil strokes scaled with the SVG — switched to
+  non-scaling strokes and lengthened dashes to match. Subtitle quotes were black-on-black on
+  dark palettes — inverted. Section timecodes collided with clip timecodes — markers now run in
+  page order. Continuous rAF loops (canvas, scroll tracking) kept running off-screen and starved
+  the renderer — scroll tracking is now event-driven and loops only run while visible.
+
+## Phase 6 — Marketing site + docs (2026-09-26)
+
+- `/` per DESIGN.md (sky-wash hero, laptop + phone mockup of the real review desk and client
+  view, workflow steps, the three billing types, template gallery, pricing), `/pricing` + FAQ,
+  draft `/legal/terms` and `/legal/privacy`.
+- CLAUDE.md (with the design bar verbatim), ARCHITECTURE.md, SECURITY.md, DESIGN.md scope +
+  template bar section, docs/DECISIONS.md, README, `.env.example`.
+- Test suite: 47 tests green; typecheck clean.
+
+### Not yet verified (blocked)
+
+- Migrations have not been run on the live Supabase project (needs the DB password and
+  Priyanshu's go-ahead).
+- The live end-to-end payment run (Razorpay test checkout, forged signature, expired link,
+  retainer webhook) needs the above plus Razorpay test keys. `scripts/e2e.ts` is ready for it.

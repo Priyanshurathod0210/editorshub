@@ -25,10 +25,22 @@ export async function verifyCheckout(
 ): Promise<VerifyResult> {
   if (!expected.orderId || proof.orderId !== expected.orderId) return { ok: false, reason: "order_mismatch" };
   if (!verifyPaymentSignature(gw.keySecret, proof.orderId, proof.paymentId, proof.signature)) return { ok: false, reason: "bad_signature" };
-  let p = await api.fetchPayment(gw, proof.paymentId);
+  let p: RzpPayment;
+  try {
+    p = await api.fetchPayment(gw, proof.paymentId);
+  } catch {
+    // Unknown payment id (or Razorpay unreachable): never unlock on doubt.
+    return { ok: false, reason: "not_captured" };
+  }
   if (p.order_id !== expected.orderId) return { ok: false, reason: "order_mismatch" };
   if (p.currency !== "INR") return { ok: false, reason: "currency" };
-  if (p.status === "authorized") p = await api.capture(gw, p.id, p.amount);
+  if (p.status === "authorized") {
+    try {
+      p = await api.capture(gw, p.id, p.amount);
+    } catch {
+      return { ok: false, reason: "not_captured" };
+    }
+  }
   if (p.status !== "captured") return { ok: false, reason: "not_captured" };
   if (p.amount !== expected.amount) return { ok: false, reason: "amount_mismatch" };
   return { ok: true, paymentId: p.id, amount: p.amount };

@@ -73,6 +73,12 @@ describe("verifyCheckout", () => {
     expect(await verifyCheckout(gw, { orderId: "order_1", amount: 450000 }, proof, api(payment({ status: "failed" })))).toEqual({ ok: false, reason: "not_captured" });
   });
 
+  it("rejects a correctly signed but non-existent payment id (Razorpay 404)", async () => {
+    const a = { fetchPayment: vi.fn(async () => { throw new Error("Razorpay GET: The id provided does not exist"); }), capture: vi.fn() };
+    const forged = { orderId: "order_1", paymentId: "pay_fake", signature: sign("order_1|pay_fake") };
+    expect(await verifyCheckout(gw, { orderId: "order_1", amount: 450000 }, forged, a)).toEqual({ ok: false, reason: "not_captured" });
+  });
+
   it("rejects when no order was ever created for the invoice", async () => {
     expect(await verifyCheckout(gw, { orderId: null, amount: 450000 }, proof, api(payment()))).toEqual({ ok: false, reason: "order_mismatch" });
   });

@@ -1,1 +1,108 @@
 @AGENTS.md
+
+# Dailies — portfolio + client delivery SaaS for video editors
+
+Working name "Dailies" (see docs/DECISIONS.md D-01). Read this file, then
+`docs/PHASES.md` (build log), `docs/DECISIONS.md`, `ARCHITECTURE.md` and
+`SECURITY.md` before changing anything. `PROJECT-SEED.md` is the original
+scope conversation and is the source of truth for intent.
+
+## What it is
+
+Multi-tenant SaaS. Each editor (tenant) gets:
+
+1. A portfolio site at `<slug>.<root domain>` (or a custom domain) built from a
+   template — `src/templates/*`.
+2. An admin dashboard — `src/app/dashboard/*`.
+3. An optional shop for digital products.
+4. The core: client delivery. Watermarked previews (burned in by ffmpeg),
+   timestamped comments, versions, approval, invoices, Razorpay payment, and a
+   full-quality unlock. Three client billing types (one-time, monthly
+   retainer, open tab) all run on ONE rule, implemented in SQL:
+
+   > A deliverable unlocks when its linked invoice is paid, or immediately on
+   > approval if it falls under an active, already-paid retainer cycle.
+
+Plus a platform-admin layer (`/admin`) and platform plan billing that is kept
+completely separate from editors' client money.
+
+## Stack
+
+Next.js 16 (App Router; `proxy.ts` not middleware; async `params`/`cookies`) ·
+Supabase (Postgres + RLS, Auth, Storage) · Razorpay (Orders + Subscriptions +
+webhooks, plain REST) · Resend · ffmpeg via `ffmpeg-static` in a separate
+worker process · Tailwind v4 for the platform UI only · Vitest + PGlite for tests.
+
+## Commands
+
+```
+npm run dev        # web app on :3000  (editor sites: http://<slug>.localhost:3000)
+npm run worker     # watermark + retainer-queue worker (needs .env.local)
+npm test           # all tests (SQL state machine in PGlite, payments, watermark render)
+npm run typecheck
+node scripts/shots.mjs <url> <outDir>   # headless Chrome screenshots while scrolling (visual QA)
+```
+
+## Rules that must not be broken
+
+- **Money is integer paise.** Convert only with `src/lib/money.ts`.
+- **Never trust an amount from the browser.** Checkout verification re-fetches
+  the payment from Razorpay and compares with the invoice/order total
+  (`src/lib/payments.ts#verifyCheckout`). SQL `mark_invoice_paid` re-checks.
+- **State transitions that involve money live in SQL** (`supabase/migrations/0003_*`)
+  as SECURITY DEFINER functions executable only by `service_role`. Do not set
+  `unlocked_at`, invoice status, or cycle status from TypeScript directly.
+- **RLS on every table.** Editors act through the RLS client (`createClient`);
+  the service-role client (`createAdminClient`) is used only after the caller
+  is authorised (editor session, portal token, or verified signature).
+- **Clients never get a DB session.** Portal access = hashed, expiring token
+  (`src/lib/portal.ts`). Every portal action re-resolves the token and scopes
+  by `client_id`.
+- **Secrets** live only in `.env.local` (gitignored). The service-role key and
+  `APP_ENCRYPTION_KEY` are server-only. Editors' Razorpay secrets are AES-GCM
+  encrypted in `editor_payment_accounts`, which has no RLS read policy at all.
+- **Outside production, email only goes to `EMAIL_DEV_ALLOWLIST`.**
+- New tables need: RLS enabled + forced, an owner policy via `owns_editor()`,
+  column-level grants, and an `admin_read` policy. Add a PGlite test.
+
+## Design: two systems, on purpose
+
+- Platform surfaces (marketing site, auth, dashboard, client portal, admin)
+  follow `DESIGN.md` (Expo-style: Inter, black CTAs, hairlines, 8px/12px radii).
+  Tokens are in `src/app/globals.css`.
+- Editor portfolio templates follow the design bar below. They do NOT use the
+  platform tokens, Inter, or Tailwind utility styling; each template has its own
+  stylesheet, palette set and display faces (`src/templates/<name>/`).
+
+### Design bar for portfolio templates (verbatim from Priyanshu)
+
+Design bar for this project. Every editor's site built on this platform is a portfolio — it is a visual craftsperson's shopfront, and it will be judged instantly against every other editor's Instagram/ portfolio. Default AI-generated web design patterns are explicitly off-limits: no centered hero with a gradient blob behind a headline, no generic three-icon feature grid, no stock "trusted by" logo row, no Inter/system-font-and-indigo-500 look, no rounded-card-with-shadow component library aesthetic (shadcn-default, Tailwind-UI-default). If a layout would look at home on a random SaaS landing page, it is wrong for this product.
+
+Instead: treat motion, typography, and layout as the actual product, the same way they are for innate-frames-site (hand-rolled animation/easing code, not a canned library preset; a bespoke hero — WebGL, canvas, or custom SVG animation — not a static image or stock video background; asymmetric, editorial layouts over centered grids; a small, deliberate color palette per template rather than a generic light/dark theme toggle). Every template offered on the platform should feel like a distinct, considered design system, not a reskin of the same Bootstrap-shaped layout with different colors — the templates are effectively the product's competitive moat.
+
+Concretely, before shipping any page: does this look like it was designed by an actual editor/designer with a point of view, or does it look like eleven other AI-generated landing pages? If in doubt, look at reference points like Frame.io's marketing site, high-end videographer portfolios (real ones, e.g. on Cargo or Readymag), or Awwwards-featured portfolio sites — not generic SaaS templates — for what "considered" actually looks like. Motion should be purposeful and tied to scroll/interaction, not decorative fade-ins on every element. Typography should carry real hierarchy (a distinctive display face for headlines, not just a bigger weight of the body font). Whitespace and asymmetry should feel intentional, not like unfilled template slots.
+
+### Adding a template
+
+1. `src/templates/<key>/index.tsx` exporting `Home`, `Project`, `Frame`
+   (see `src/templates/types.ts`), plus its own scoped CSS file.
+2. Register palettes + display faces in `src/templates/registry.ts` and the
+   module in `src/templates/index.ts`.
+3. Motion: use `src/templates/motion-utils.ts` (springs, easing,
+   `visibleLoop`) and `Scrub` (scroll-linked `--p`). No animation libraries.
+   Always honour `prefers-reduced-motion`, and pause loops off-screen.
+4. Review it at `/demo/<key>` with `scripts/shots.mjs` before shipping, and
+   against the bar above. New templates get a design review (DECISIONS D-12).
+
+## How we work
+
+- Work in phases. After each phase: tests + typecheck green, add a dated
+  entry to `docs/PHASES.md` (built / decided / bugs), commit.
+- Business, legal or money decisions with real stakes are asked, not
+  assumed; defaults picked meanwhile go in `docs/DECISIONS.md`.
+- Ask before anything irreversible or outside the machine: pushing to GitHub,
+  deploying, running migrations on the live Supabase project, emailing anyone
+  other than Priyanshu.
+- Explain any git merge in plain words when one comes up.
+- Verify payment/unlock changes end to end in Razorpay test mode (real test
+  checkout, forged-signature rejection, expired links) before calling them done.

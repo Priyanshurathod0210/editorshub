@@ -524,3 +524,37 @@ Compact developer-ergonomic radii — 8px CTAs, 12px cards. Pill geometry is res
 - Animation timings (device mockup parallax, hero entrance) out of scope.
 - In-app surfaces (EAS dashboard interactive, Expo Go simulator) only partially captured via marketing mockups.
 - Form validation states beyond focus not visible on captured surfaces.
+
+---
+
+## Scope of this file on the platform (added during the build)
+
+This design system styles **the platform itself**: the marketing site, sign-up and sign-in,
+the editor dashboard, the platform admin, and the client portal (review links, invoices,
+downloads). Its tokens live in `src/app/globals.css` (`@theme`), and the device-mockup hero
+is `src/components/device-mockup.tsx`, showing the real review desk and client phone view.
+
+It deliberately does **not** style editors' portfolio sites. Those are governed by the
+template design bar below, because a portfolio built from Inter, a centred gradient hero and
+rounded cards would defeat the point of having a portfolio. See `docs/DECISIONS.md` D-02.
+
+## Template design bar (editor portfolio templates)
+
+Priyanshu's bar, verbatim, is in `CLAUDE.md` so every session starts from it. In short:
+no default AI/SaaS patterns (centred gradient hero, three-icon grids, logo rows,
+Inter + indigo, shadcn/Tailwind-UI cards); motion, typography and layout are the product;
+hand-rolled motion tied to scroll or interaction; a bespoke hero (canvas, WebGL or custom
+SVG); asymmetric editorial layouts; a small deliberate palette per template; every template
+its own design system.
+
+How the launch templates meet it:
+
+| Template | Hero (bespoke) | Type | Palettes (curated) | Motion signature |
+|---|---|---|---|---|
+| **Timecode** | Canvas-drawn edit timeline built from the editor's own project names; scroll scrubs it, the pointer nudges the playhead, the clip under it is "on V1". | Instrument Serif or Anton display against JetBrains Mono timecode; Newsreader body. | Ember, Phosphor, Tungsten (dark, one accent each). | Letterbox that opens with scroll on the featured cut; work list as clips with a spring-follow still under the cursor; bio "ink" rises with scroll; sections stamped with running timecode. |
+| **Contact Sheet** | A tilted strip of film whose frames are the editor's stills; it advances frame by frame with the scroll (quantised, then eased) and a grease-pencil loop redraws around the selected frame. | Fraunces (soft, wonky optical sizes) or Syne; Newsreader body; mono edge-codes. | Paper, Cyanotype, Silver (warm/cool paper with one pencil colour). | Loupe that magnifies the still under the pointer; red rings on picks; index-card services that settle with scroll; taped testimonial notes; paper grain. |
+| **Broadcast** | Split-flap board that flips through glyphs to spell the name, over SMPTE colour bars that shear with the scroll; live IST clock; ticker whose speed follows scroll velocity. | Bricolage Grotesque (condensed width axis) or Space Mono. | Signal, Night, Acid. | Rundown table with a live "PGM" monitor; formats that slide against each other; lower-third testimonials that wipe in; countdown process. |
+
+Rules for all templates: no animation libraries (see `src/templates/motion-utils.ts`), honour
+`prefers-reduced-motion`, pause animation loops off-screen, and review every template at
+`/demo/<key>` with `scripts/shots.mjs` before shipping.

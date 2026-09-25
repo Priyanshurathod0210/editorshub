@@ -1,0 +1,80 @@
+# Security
+
+What protects what, and what is still on the to-do list. Real money moves
+through this product, so every item here has a test or a code pointer.
+
+## Assets
+
+1. Editors' full-quality masters (the thing clients pay for).
+2. Money: invoices, retainer cycles, shop orders.
+3. Tenant data (clients, notes, invoices) — must never cross editors.
+4. Secrets: Supabase service-role key, editors' Razorpay secrets, `APP_ENCRYPTION_KEY`.
+
+## Controls
+
+### Tenant isolation
+- RLS enabled **and forced** on every table (`0002_rls.sql`). Policies use
+  `owns_editor(editor_id)`; admins get read-only `admin_read` policies.
+- `anon` has no table privileges except `SELECT`, and RLS only exposes published,
+  unsuspended editors' public rows.
+- Column-level grants: editors cannot write `unlocked_at`, `status`, invoice rows,
+  cycles, `is_platform_admin`, `suspended`, or plan state even on their own rows.
+- Tested: `tests/db/rls.test.ts` (cross-tenant read/write, forged inserts,
+  privilege escalation, secret table access, anon visibility, reserved slugs).
+
+### Money
+- All transitions are `SECURITY DEFINER` SQL functions executable only by `service_role`
+  (`0003`). Terminal states enforced by triggers (paid/void invoices; frozen totals and prices).
+- Checkout verification (`src/lib/payments.ts`): order id must match the invoice's stored order;
+  HMAC-SHA256(order_id|payment_id) with constant-time compare; payment re-fetched from
+  Razorpay; must be `captured` (captured by us if `authorized`), INR, and equal to the DB amount.
+  `mark_invoice_paid` independently rejects amount mismatches.
+- Idempotency: invoice/order payment ids are unique; cycles are unique per payment ref;
+  webhook event ids are unique in `payment_events`; replays return "already paid".
+- Webhooks: HMAC over the exact raw body with the account's webhook secret. Wrong/missing
+  signature → 401.
+- Tested: `tests/unit/payments.test.ts` (forged signature, swapped order, partial amount,
+  failed payment, missing order, capture path), `tests/db/unlock-rule.test.ts` (mismatch,
+  replays, voids, caps, dunning, cancellation).
+
+### Files
+- Buckets `masters`, `previews`, `shop-files` are private with **no** storage policies for
+  anon/authenticated. Uploads use one-shot signed upload URLs minted after ownership, plan,
+  MIME and size checks, with server-chosen paths (`<editor>/<deliverable>/<uuid>.<ext>`);
+  `registerVersion` refuses any path outside that prefix.
+- Previews are watermarked in the pixels (ffmpeg), 720p, with the client's name and a
+  timecode burn. Screen recording can't be prevented by anyone; the watermark makes it useless.
+- Masters are only ever served by `/c/<token>/download/<id>`, which re-checks the token, the
+  client, and `deliverable_download_allowed()` (re-derived from paid invoices / cycles), then
+  redirects to a 60-second signed URL. Every download is logged.
+
+### Client access
+- Portal tokens: 32 random bytes (base64url), stored as SHA-256 (+ AES-GCM copy so the editor
+  can re-share). Expiry (default 90 days) and revocation are checked on every request; issuing
+  a new link revokes older ones. Portal pages send `Referrer-Policy: no-referrer` and `noindex`.
+- Every portal server action re-resolves the token and scopes queries by `client_id` + `editor_id`.
+- Open-tab projects are hidden until the client accepts the waiver.
+
+### Secrets
+- `.env.local` only (gitignored by `.env*`). Never `NEXT_PUBLIC_` for secrets.
+  `import "server-only"` guards every module that reads them.
+- Editors' Razorpay secrets: AES-256-GCM with `APP_ENCRYPTION_KEY`; table has no read policy.
+- **The keys pasted in chat must be rotated before launch** (Supabase anon + service role,
+  Resend). Priyanshu has said he will.
+
+### Abuse
+- Contact form + shop checkout: per-IP rate limit (in-memory; per instance), honeypot field,
+  zod validation, length limits.
+- Emails: outside production only `EMAIL_DEV_ALLOWLIST` recipients receive mail.
+- Payment simulator only when `NODE_ENV !== "production"` **and** `PAYMENTS_SIMULATOR=1`.
+- Auth: Supabase Auth (password + magic link). `next` redirects are restricted to same-site paths.
+
+## Known gaps / to do before launch
+
+- Rate limiter is in-memory: use Redis/Upstash when running more than one instance.
+- No CSP header yet; add one (Razorpay checkout + Supabase + Google Fonts origins).
+- Custom-domain ownership isn't verified (TXT record) — anyone could claim a domain string;
+  it only routes if DNS points at us, but add verification before enabling for customers.
+- Large master uploads use standard signed uploads; switch to resumable (TUS) for > 5 GB.
+- Malware scanning of shop files is not implemented.
+- Legal pages are drafts.
