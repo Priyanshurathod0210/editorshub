@@ -1,16 +1,14 @@
-/** Working name "Dailies" (film term for each day's footage under review). See DECISIONS.md D-01. */
+/** Working name "Relay": the handoff from editor to client. See docs/DECISIONS.md D-01. */
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 text-[17px] font-semibold tracking-[-0.4px] ${className}`}>
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-        <rect x="1" y="4" width="18" height="12" rx="2" fill="currentColor" />
-        <rect x="3" y="6" width="2" height="2" fill="#fff" />
-        <rect x="3" y="12" width="2" height="2" fill="#fff" />
-        <rect x="15" y="6" width="2" height="2" fill="#fff" />
-        <rect x="15" y="12" width="2" height="2" fill="#fff" />
-        <path d="M8.5 7.5v5l4-2.5z" fill="#fff" />
+        {/* a frame handing its cut on */}
+        <rect x="1" y="3" width="13" height="14" rx="3" fill="currentColor" />
+        <path d="M6 7v6l5-3z" fill="#fff" />
+        <path d="M14.5 10H19M16.8 7.6 19.2 10l-2.4 2.4" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      Dailies
+      Relay
     </span>
   );
 }

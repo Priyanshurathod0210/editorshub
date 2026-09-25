@@ -1,4 +1,4 @@
-# Dailies
+# Relay
 
 Portfolio sites and client delivery for video editors: watermarked review links,
 frame-accurate notes, invoices, Razorpay payments, and full-quality files that unlock

@@ -21,6 +21,15 @@ export async function proxy(request: NextRequest) {
     return NextResponse.rewrite(rewritten);
   }
 
+  // Supabase falls back to the Site URL ("/") when an email link's redirect
+  // isn't allow-listed; finish the sign-in instead of dropping the code.
+  if (url.pathname === "/" && url.searchParams.has("code")) {
+    const cb = url.clone();
+    cb.pathname = "/auth/callback";
+    if (!cb.searchParams.has("next")) cb.searchParams.set("next", "/dashboard");
+    return NextResponse.redirect(cb);
+  }
+
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

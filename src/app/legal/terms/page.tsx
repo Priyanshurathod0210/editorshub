@@ -4,9 +4,9 @@ export default function Terms() {
   return (
     <>
       <h1>Terms of service</h1>
-      <p>These terms cover your use of Dailies as an editor (a &ldquo;creator&rdquo;) and as a client reviewing work through a creator&apos;s link.</p>
-      <h2>What Dailies is</h2>
-      <p>Dailies provides software: portfolio sites, review links, invoicing and payment tooling. We are not a party to any agreement between a creator and their clients.</p>
+      <p>These terms cover your use of Relay as an editor (a &ldquo;creator&rdquo;) and as a client reviewing work through a creator&apos;s link.</p>
+      <h2>What Relay is</h2>
+      <p>Relay provides software: portfolio sites, review links, invoicing and payment tooling. We are not a party to any agreement between a creator and their clients.</p>
       <ul>
         <li>We don&apos;t employ creators, guarantee their work, or set their prices.</li>
         <li>Client payments go directly to the creator&apos;s own payment account. We don&apos;t hold, collect or chase those funds.</li>

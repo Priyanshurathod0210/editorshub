@@ -29,7 +29,7 @@ async function processOne(): Promise<boolean> {
   if (error) throw error;
   if (!job || !job.id) return false;
 
-  const work = mkdtempSync(join(tmpdir(), "dailies-"));
+  const work = mkdtempSync(join(tmpdir(), "relay-"));
   const t0 = Date.now();
   try {
     const { data: v } = await db.from("deliverable_versions").select("*").eq("id", job.version_id).single();
