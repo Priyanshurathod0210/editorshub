@@ -10,7 +10,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "worker": "tsx --conditions=react-server --env-file=.env.local scripts/worker.ts",
-    "e2e": "tsx --conditions=react-server --env-file=.env.local scripts/e2e.ts"
+    "e2e": "tsx --conditions=react-server --env-file=.env.local scripts/e2e.ts",
+    "seed:demo": "tsx --conditions=react-server --env-file=.env.local scripts/seed-demo.ts",
+    "test:checkout": "tsx --env-file=.env.local scripts/checkout-test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -31,6 +33,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
+    "playwright-core": "^1.63.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",

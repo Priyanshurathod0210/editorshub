@@ -42,3 +42,6 @@ next-env.d.ts
 
 # keep the template
 !.env.example
+
+# local demo credentials written by scripts/seed-demo.ts
+*.local.json

@@ -114,3 +114,27 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
   motion now scales with the viewport and the title slide is off on phones. The home device
   mockup now collapses to the phone alone on small screens, as DESIGN.md specifies.
 - `EMAIL_FROM` is now quoted in the env files so the file can also be sourced by a shell.
+
+## Phase 8 — Live on Supabase + verified payments (2026-09-26)
+
+- Renamed the product to **Relay** (Priyanshu's call) across code, emails, docs; new mark.
+- Razorpay test keys added locally and checked against the API.
+- Migrations 0001–0005 applied to the live project with `supabase db push` (Priyanshu said yes).
+  Live checks: anon sees only plans; the payment-secrets table and money functions are denied to
+  anon; four buckets created with the right visibility. Dry run afterwards: "up to date".
+- **Live end-to-end run (`npm run e2e`): 48/48 checks passed** against the real database, storage,
+  the worker and Razorpay test mode: tenant isolation, uploads via signed URLs, burned-in 720p
+  previews, portal access and noindex, approval → invoice, Razorpay order for the exact total,
+  forged signature / other order / non-existent payment all rejected, wrong-amount webhook
+  rejected, signed webhook settles, replay is a no-op, unlocked master served via a 60-second
+  URL that really expires, open-tab batch unlock, retainer waits then unlocks on
+  `subscription.charged`, duplicate charge opens no second month, expired and replaced portal
+  links refused. The run deletes everything it created.
+- **Real test-mode checkout (`npm run test:checkout`): passed.** Headless Chrome paid a ₹499
+  invoice through Razorpay's own checkout (Netbanking → test bank → Success); the server verified
+  the signature, fetched the payment (captured, same order, same amount), marked the invoice paid,
+  unlocked the video, and the master downloaded.
+- `npm run seed:demo` creates a persistent demo studio (sample content only) so the dashboard,
+  portal and site have realistic data; its login and client links are written to
+  `demo-account.local.json` (gitignored).
+- Added a fallback for Supabase email links that land on `/?code=…`.
