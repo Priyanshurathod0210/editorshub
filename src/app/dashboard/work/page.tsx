@@ -1,17 +1,21 @@
 import Link from "next/link";
 import { requireEditor } from "@/lib/auth";
 import { ActionForm, Submit } from "@/components/action-form";
-import { EmptyState, PageHeader, Section } from "@/components/ui";
-import type { PortfolioProject } from "@/lib/types";
-import { createProject, moveProject } from "./actions";
+import { EmptyState, Field, PageHeader, Section } from "@/components/ui";
+import type { PortfolioProject, Testimonial } from "@/lib/types";
+import { addTestimonial, createProject, deleteTestimonial, moveProject, toggleTestimonial } from "./actions";
 import { ProjectFields } from "./project-fields";
 
 export const metadata = { title: "Work" };
 
 export default async function WorkPage() {
   const { supabase } = await requireEditor();
-  const { data } = await supabase.from("portfolio_projects").select("*").order("sort_order").order("created_at");
+  const [{ data }, { data: tdata }] = await Promise.all([
+    supabase.from("portfolio_projects").select("*").order("sort_order").order("created_at"),
+    supabase.from("testimonials").select("*").order("sort_order").order("created_at"),
+  ]);
   const projects = (data ?? []) as PortfolioProject[];
+  const testimonials = (tdata ?? []) as Testimonial[];
 
   return (
     <>
@@ -57,6 +61,47 @@ export default async function WorkPage() {
           <ProjectFields />
           <div className="mt-5">
             <Submit>Add project</Submit>
+          </div>
+        </ActionForm>
+      </Section>
+      <Section title="What clients said" description="Real quotes only, with permission. Your template shows them in its own style.">
+        {testimonials.length > 0 && (
+          <ul className="mb-6 divide-y divide-hairline">
+            {testimonials.map((t) => (
+              <li key={t.id} className="flex items-start justify-between gap-4 py-3">
+                <div>
+                  <p className="text-[15px]">&ldquo;{t.quote}&rdquo;</p>
+                  <p className="mt-1 text-[13px] text-body">
+                    {t.author}
+                    {t.role && `, ${t.role}`}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <form action={toggleTestimonial.bind(null, t.id, !t.published)}>
+                    <button className="btn btn-secondary btn-sm">{t.published ? "Hide" : "Show"}</button>
+                  </form>
+                  <form action={deleteTestimonial.bind(null, t.id)}>
+                    <button className="btn btn-danger btn-sm">Delete</button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ActionForm action={addTestimonial} resetOnSuccess className="grid gap-4 md:grid-cols-2">
+          <div className="md:col-span-2">
+            <Field label="Quote" name="quote">
+              <textarea id="quote" name="quote" rows={2} maxLength={600} required className="input" />
+            </Field>
+          </div>
+          <Field label="Who said it" name="author">
+            <input id="author" name="author" required className="input" />
+          </Field>
+          <Field label="Role or company" name="role">
+            <input id="role" name="role" className="input" />
+          </Field>
+          <div>
+            <Submit variant="secondary">Add quote</Submit>
           </div>
         </ActionForm>
       </Section>

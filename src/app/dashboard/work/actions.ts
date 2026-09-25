@@ -69,3 +69,32 @@ export async function moveProject(id: string, dir: -1 | 1) {
   revalidatePath("/dashboard/work");
   revalidatePath("/", "layout");
 }
+
+export async function addTestimonial(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const { supabase, editor } = await requireEditor();
+    const quote = str(fd, "quote", 600);
+    const author = str(fd, "author", 100);
+    if (!quote || !author) throw new Error("Add the quote and who said it.");
+    const { count } = await supabase.from("testimonials").select("id", { count: "exact", head: true });
+    const { error } = await supabase.from("testimonials").insert({ editor_id: editor.id, quote, author, role: optStr(fd, "role", 100), sort_order: count ?? 0 });
+    check(error);
+    revalidatePath("/dashboard/work");
+    revalidatePath("/", "layout");
+    return "Added.";
+  });
+}
+
+export async function toggleTestimonial(id: string, published: boolean) {
+  const { supabase } = await requireEditor();
+  await supabase.from("testimonials").update({ published }).eq("id", id);
+  revalidatePath("/dashboard/work");
+  revalidatePath("/", "layout");
+}
+
+export async function deleteTestimonial(id: string) {
+  const { supabase } = await requireEditor();
+  await supabase.from("testimonials").delete().eq("id", id);
+  revalidatePath("/dashboard/work");
+  revalidatePath("/", "layout");
+}

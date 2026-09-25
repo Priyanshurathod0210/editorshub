@@ -6,8 +6,8 @@
 export function DeviceMockup() {
   return (
     <div className="relative mx-auto w-full max-w-[1000px]" aria-hidden="true">
-      {/* Laptop */}
-      <div className="rounded-[16px] border border-hairline-strong bg-white p-2 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)]">
+      {/* Laptop (hidden on phones: DESIGN.md collapses the composite to the phone alone) */}
+      <div className="hidden rounded-[16px] border border-hairline-strong bg-white p-2 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)] sm:block">
         <div className="overflow-hidden rounded-[10px] border border-hairline bg-canvas-soft">
           <div className="flex h-8 items-center gap-1.5 border-b border-hairline bg-white px-3">
             <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
@@ -57,10 +57,10 @@ export function DeviceMockup() {
           </div>
         </div>
       </div>
-      <div className="mx-auto h-3 w-[70%] rounded-b-[14px] bg-gradient-to-b from-[#d9dade] to-[#bfc1c6]" />
+      <div className="mx-auto hidden h-3 w-[70%] rounded-b-[14px] bg-gradient-to-b from-[#d9dade] to-[#bfc1c6] sm:block" />
 
       {/* Phone */}
-      <div className="absolute -bottom-6 -right-2 hidden w-[190px] rounded-[30px] border border-hairline-strong bg-white p-1.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.4)] sm:block md:-right-10">
+      <div className="mx-auto w-[240px] rounded-[30px] border border-hairline-strong bg-white p-1.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.4)] sm:absolute sm:-bottom-6 sm:-right-2 sm:mx-0 sm:w-[190px] md:-right-10">
         <div className="overflow-hidden rounded-[24px] bg-canvas-soft">
           <div className="mx-auto mt-1.5 h-4 w-16 rounded-full bg-black" />
           <div className="p-3 text-left">

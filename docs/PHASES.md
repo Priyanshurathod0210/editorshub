@@ -102,3 +102,15 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
   Priyanshu's go-ahead).
 - The live end-to-end payment run (Razorpay test checkout, forged signature, expired link,
   retainer webhook) needs the above plus Razorpay test keys. `scripts/e2e.ts` is ready for it.
+
+## Phase 7 — Polish while waiting on the live database (2026-09-26)
+
+- Priyanshu sent the database password and asked to leave Razorpay keys for now. The password
+  is in `.env.local` only. A `supabase db push --dry-run` connected fine and showed the live
+  project is empty with 5 migrations pending; nothing was applied (waiting for his go-ahead).
+- Added testimonials management (Work → "What clients said"); the templates already render them.
+- Phone-width pass (390px) on every template and the home page: Broadcast's colour bars and
+  "Formats" titles moved too far on small screens (bars covered the headline, titles clipped) —
+  motion now scales with the viewport and the title slide is off on phones. The home device
+  mockup now collapses to the phone alone on small screens, as DESIGN.md specifies.
+- `EMAIL_FROM` is now quoted in the env files so the file can also be sourced by a shell.
