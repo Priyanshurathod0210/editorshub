@@ -3,16 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/next.mjs build",
+    "start": "node scripts/next.mjs start",
+    "lint": "eslint .",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "worker": "tsx --conditions=react-server --env-file=.env.local scripts/worker.ts",
+    "typecheck": "next typegen frontend && tsc --noEmit -p frontend && tsc --noEmit -p .",
+    "worker": "tsx --conditions=react-server --env-file=.env.local backend/worker/worker.ts",
     "e2e": "tsx --conditions=react-server --env-file=.env.local scripts/e2e.ts",
     "seed:demo": "tsx --conditions=react-server --env-file=.env.local scripts/seed-demo.ts",
-    "test:checkout": "tsx --env-file=.env.local scripts/checkout-test.ts"
+    "test:checkout": "tsx --env-file=.env.local scripts/checkout-test.ts",
+    "dev:web": "node scripts/next.mjs dev",
+    "db:push": "node scripts/db-push.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -138,3 +138,18 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
   portal and site have realistic data; its login and client links are written to
   `demo-account.local.json` (gitignored).
 - Added a fallback for Supabase email links that land on `/?code=…`.
+
+## Phase 9 — frontend/ + backend/ layout (2026-09-26)
+
+- Priyanshu asked for a tidy tree with folders per concern. The repo is now:
+  `frontend/` (Next.js app: routes, UI kit, templates, thin server helpers) and `backend/`
+  (business logic in `backend/src/{billing,payments,delivery,shop,notifications,security,domain,db,config}`,
+  the worker in `backend/worker/`, SQL in `backend/supabase/migrations/`). History is kept (git mv).
+- `npm run dev` now starts the site and the worker together; `dev:web`, `worker`, `build`,
+  `start` and `db:push` all read the single repo-root `.env.local`.
+- **Bug found:** Next only reads env files from its own folder, so the first run after the move
+  had no Supabase keys (500s). Fixed by loading the root env in the npm runners
+  (`scripts/load-env.mjs`) before Next starts.
+- After the move: 48 unit/SQL tests, both typechecks, lint and `next build` pass; the live e2e
+  passed 48/48 again; migrations dry run reports "up to date".
+- Removed the unused create-next-app SVGs.

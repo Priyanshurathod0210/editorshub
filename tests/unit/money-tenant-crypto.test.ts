@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { randomBytes } from "node:crypto";
-import { formatINR, rupeesToPaise } from "@/lib/money";
-import { classifyHost, SLUG_RE } from "@/lib/tenant";
+import { formatINR, rupeesToPaise } from "@backend/domain/money";
+import { classifyHost, SLUG_RE } from "@backend/domain/tenant";
 
 beforeAll(() => {
   process.env.APP_ENCRYPTION_KEY = randomBytes(32).toString("base64");
@@ -48,7 +48,7 @@ describe("tenant host routing", () => {
 });
 
 describe("secrets and tokens", async () => {
-  const { encryptSecret, decryptSecret, hashToken, newToken } = await import("@/lib/crypto");
+  const { encryptSecret, decryptSecret, hashToken, newToken } = await import("@backend/security/crypto");
   it("round-trips encrypted secrets and detects tampering", () => {
     const enc = encryptSecret("rzp_secret_value");
     expect(enc).not.toContain("rzp_secret_value");

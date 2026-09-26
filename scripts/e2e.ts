@@ -17,9 +17,9 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { run } from "../src/lib/watermark";
-import { encryptSecret } from "../src/lib/crypto";
-import { createPortalLink } from "../src/lib/portal";
+import { run } from "../backend/src/delivery/watermark";
+import { encryptSecret } from "../backend/src/security/crypto";
+import { createPortalLink } from "../backend/src/delivery/portal";
 
 const APP = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -144,7 +144,7 @@ async function main() {
     check("masters uploaded via signed upload URLs", true, `${all.length} files`);
 
     // ── Worker renders the watermarked previews ──────────────────────────────
-    const worker = spawn(process.execPath, ["--import", "tsx", "--conditions=react-server", "--env-file=.env.local", "scripts/worker.ts"], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, WORKER_POLL_MS: "1000" } });
+    const worker = spawn(process.execPath, ["--import", "tsx", "--conditions=react-server", "--env-file=.env.local", "backend/worker/worker.ts"], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, WORKER_POLL_MS: "1000" } });
     let workerLog = "";
     worker.stdout.on("data", (b) => (workerLog += b));
     worker.stderr.on("data", (b) => (workerLog += b));

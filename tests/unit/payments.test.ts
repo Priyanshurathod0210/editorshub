@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { createHmac } from "node:crypto";
-import { verifyPaymentSignature, verifySubscriptionSignature, verifyWebhookSignature, type Gateway, type RzpPayment } from "@/lib/razorpay";
-import { verifyCheckout } from "@/lib/payments";
+import { verifyPaymentSignature, verifySubscriptionSignature, verifyWebhookSignature, type Gateway, type RzpPayment } from "@backend/payments/razorpay";
+import { verifyCheckout } from "@backend/payments/verify";
 
 const SECRET = "test_secret_abc123";
 const gw: Gateway = { keyId: "rzp_test_x", keySecret: SECRET, webhookSecret: "whsec", source: "editor" };

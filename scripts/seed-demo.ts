@@ -15,9 +15,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
-import { run } from "../src/lib/watermark";
-import { createPortalLink } from "../src/lib/portal";
-import { DEMO_PROJECTS } from "../src/templates/demo-data";
+import { run } from "../backend/src/delivery/watermark";
+import { createPortalLink } from "../backend/src/delivery/portal";
+import { DEMO_PROJECTS } from "../frontend/templates/demo-data";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -202,7 +202,7 @@ async function main() {
   rmSync(work, { recursive: true, force: true });
 
   console.log("rendering watermarked previews…");
-  const worker = spawn(process.execPath, ["--import", "tsx", "--conditions=react-server", "--env-file=.env.local", "scripts/worker.ts"], { stdio: "ignore", env: { ...process.env, WORKER_POLL_MS: "1000" } });
+  const worker = spawn(process.execPath, ["--import", "tsx", "--conditions=react-server", "--env-file=.env.local", "backend/worker/worker.ts"], { stdio: "ignore", env: { ...process.env, WORKER_POLL_MS: "1000" } });
   for (let i = 0; i < 150; i++) {
     await new Promise((r) => setTimeout(r, 2000));
     const vs = await must(admin.from("deliverable_versions").select("processing").in("id", Object.values(versions)), "versions");

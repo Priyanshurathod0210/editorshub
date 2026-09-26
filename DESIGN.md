@@ -531,8 +531,8 @@ Compact developer-ergonomic radii — 8px CTAs, 12px cards. Pill geometry is res
 
 This design system styles **the platform itself**: the marketing site, sign-up and sign-in,
 the editor dashboard, the platform admin, and the client portal (review links, invoices,
-downloads). Its tokens live in `src/app/globals.css` (`@theme`), and the device-mockup hero
-is `src/components/device-mockup.tsx`, showing the real review desk and client phone view.
+downloads). Its tokens live in `frontend/app/globals.css` (`@theme`), and the device-mockup hero
+is `frontend/components/device-mockup.tsx`, showing the real review desk and client phone view.
 
 It deliberately does **not** style editors' portfolio sites. Those are governed by the
 template design bar below, because a portfolio built from Inter, a centred gradient hero and
@@ -555,6 +555,6 @@ How the launch templates meet it:
 | **Contact Sheet** | A tilted strip of film whose frames are the editor's stills; it advances frame by frame with the scroll (quantised, then eased) and a grease-pencil loop redraws around the selected frame. | Fraunces (soft, wonky optical sizes) or Syne; Newsreader body; mono edge-codes. | Paper, Cyanotype, Silver (warm/cool paper with one pencil colour). | Loupe that magnifies the still under the pointer; red rings on picks; index-card services that settle with scroll; taped testimonial notes; paper grain. |
 | **Broadcast** | Split-flap board that flips through glyphs to spell the name, over SMPTE colour bars that shear with the scroll; live IST clock; ticker whose speed follows scroll velocity. | Bricolage Grotesque (condensed width axis) or Space Mono. | Signal, Night, Acid. | Rundown table with a live "PGM" monitor; formats that slide against each other; lower-third testimonials that wipe in; countdown process. |
 
-Rules for all templates: no animation libraries (see `src/templates/motion-utils.ts`), honour
+Rules for all templates: no animation libraries (see `frontend/templates/motion-utils.ts`), honour
 `prefers-reduced-motion`, pause animation loops off-screen, and review every template at
 `/demo/<key>` with `scripts/shots.mjs` before shipping.

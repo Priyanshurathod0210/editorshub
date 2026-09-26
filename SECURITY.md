@@ -25,7 +25,7 @@ through this product, so every item here has a test or a code pointer.
 ### Money
 - All transitions are `SECURITY DEFINER` SQL functions executable only by `service_role`
   (`0003`). Terminal states enforced by triggers (paid/void invoices; frozen totals and prices).
-- Checkout verification (`src/lib/payments.ts`): order id must match the invoice's stored order;
+- Checkout verification (`backend/src/payments/verify.ts`): order id must match the invoice's stored order;
   HMAC-SHA256(order_id|payment_id) with constant-time compare; payment re-fetched from
   Razorpay; must be `captured` (captured by us if `authorized`), INR, and equal to the DB amount.
   `mark_invoice_paid` independently rejects amount mismatches.

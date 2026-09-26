@@ -1,4 +1,4 @@
-@AGENTS.md
+@frontend/AGENTS.md
 
 # Relay — portfolio + client delivery SaaS for video editors
 
@@ -12,8 +12,8 @@ scope conversation and is the source of truth for intent.
 Multi-tenant SaaS. Each editor (tenant) gets:
 
 1. A portfolio site at `<slug>.<root domain>` (or a custom domain) built from a
-   template — `src/templates/*`.
-2. An admin dashboard — `src/app/dashboard/*`.
+   template — `frontend/templates/*`.
+2. An admin dashboard — `frontend/app/dashboard/*`.
 3. An optional shop for digital products.
 4. The core: client delivery. Watermarked previews (burned in by ffmpeg),
    timestamped comments, versions, approval, invoices, Razorpay payment, and a
@@ -26,6 +26,10 @@ Multi-tenant SaaS. Each editor (tenant) gets:
 Plus a platform-admin layer (`/admin`) and platform plan billing that is kept
 completely separate from editors' client money.
 
+## Layout
+
+`frontend/` = Next.js app (routes, UI kit, templates, thin server helpers). `backend/` = business logic (`backend/src/*`, imported as `@backend/...`), the worker and the SQL migrations. Backend never imports frontend. See ARCHITECTURE.md → Code map.
+
 ## Stack
 
 Next.js 16 (App Router; `proxy.ts` not middleware; async `params`/`cookies`) ·
@@ -36,8 +40,12 @@ worker process · Tailwind v4 for the platform UI only · Vitest + PGlite for te
 ## Commands
 
 ```
-npm run dev        # web app on :3000  (editor sites: http://<slug>.localhost:3000)
-npm run worker     # watermark + retainer-queue worker (needs .env.local)
+npm run dev        # web app on :3000 + worker (editor sites: http://<slug>.localhost:3000)
+npm run dev:web    # web app only
+npm run worker     # watermark + retainer-queue worker only
+npm run db:push    # apply backend/supabase/migrations (asks nothing: get Priyanshu's OK first)
+npm run e2e        # live end-to-end run against Supabase + Razorpay test mode
+npm run seed:demo  # (re)create the demo studio; login in demo-account.local.json
 npm test           # all tests (SQL state machine in PGlite, payments, watermark render)
 npm run typecheck
 node scripts/shots.mjs <url> <outDir>   # headless Chrome screenshots while scrolling (visual QA)
@@ -45,18 +53,18 @@ node scripts/shots.mjs <url> <outDir>   # headless Chrome screenshots while scro
 
 ## Rules that must not be broken
 
-- **Money is integer paise.** Convert only with `src/lib/money.ts`.
+- **Money is integer paise.** Convert only with `backend/src/domain/money.ts`.
 - **Never trust an amount from the browser.** Checkout verification re-fetches
   the payment from Razorpay and compares with the invoice/order total
-  (`src/lib/payments.ts#verifyCheckout`). SQL `mark_invoice_paid` re-checks.
-- **State transitions that involve money live in SQL** (`supabase/migrations/0003_*`)
+  (`backend/src/payments/verify.ts#verifyCheckout`). SQL `mark_invoice_paid` re-checks.
+- **State transitions that involve money live in SQL** (`backend/supabase/migrations/0003_*`)
   as SECURITY DEFINER functions executable only by `service_role`. Do not set
   `unlocked_at`, invoice status, or cycle status from TypeScript directly.
 - **RLS on every table.** Editors act through the RLS client (`createClient`);
   the service-role client (`createAdminClient`) is used only after the caller
   is authorised (editor session, portal token, or verified signature).
 - **Clients never get a DB session.** Portal access = hashed, expiring token
-  (`src/lib/portal.ts`). Every portal action re-resolves the token and scopes
+  (`backend/src/delivery/portal.ts`). Every portal action re-resolves the token and scopes
   by `client_id`.
 - **Secrets** live only in `.env.local` (gitignored). The service-role key and
   `APP_ENCRYPTION_KEY` are server-only. Editors' Razorpay secrets are AES-GCM
@@ -69,10 +77,10 @@ node scripts/shots.mjs <url> <outDir>   # headless Chrome screenshots while scro
 
 - Platform surfaces (marketing site, auth, dashboard, client portal, admin)
   follow `DESIGN.md` (Expo-style: Inter, black CTAs, hairlines, 8px/12px radii).
-  Tokens are in `src/app/globals.css`.
+  Tokens are in `frontend/app/globals.css`.
 - Editor portfolio templates follow the design bar below. They do NOT use the
   platform tokens, Inter, or Tailwind utility styling; each template has its own
-  stylesheet, palette set and display faces (`src/templates/<name>/`).
+  stylesheet, palette set and display faces (`frontend/templates/<name>/`).
 
 ### Design bar for portfolio templates (verbatim from Priyanshu)
 
@@ -84,11 +92,11 @@ Concretely, before shipping any page: does this look like it was designed by an 
 
 ### Adding a template
 
-1. `src/templates/<key>/index.tsx` exporting `Home`, `Project`, `Frame`
-   (see `src/templates/types.ts`), plus its own scoped CSS file.
-2. Register palettes + display faces in `src/templates/registry.ts` and the
-   module in `src/templates/index.ts`.
-3. Motion: use `src/templates/motion-utils.ts` (springs, easing,
+1. `frontend/templates/<key>/index.tsx` exporting `Home`, `Project`, `Frame`
+   (see `frontend/templates/types.ts`), plus its own scoped CSS file.
+2. Register palettes + display faces in `frontend/templates/registry.ts` and the
+   module in `frontend/templates/index.ts`.
+3. Motion: use `frontend/templates/motion-utils.ts` (springs, easing,
    `visibleLoop`) and `Scrub` (scroll-linked `--p`). No animation libraries.
    Always honour `prefers-reduced-motion`, and pause loops off-screen.
 4. Review it at `/demo/<key>` with `scripts/shots.mjs` before shipping, and

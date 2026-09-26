@@ -10,7 +10,7 @@ const root = join(__dirname, "..", "..");
 export async function freshDb() {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(readFileSync(join(__dirname, "supabase-stub.sql"), "utf8"));
-  const dir = join(root, "supabase", "migrations");
+  const dir = join(root, "backend", "supabase", "migrations");
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
     try {
       await db.exec(readFileSync(join(dir, f), "utf8"));

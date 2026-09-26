@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { mkdtempSync, statSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FFMPEG, run, renderPreview, renderPoster, parseDuration } from "@/lib/watermark";
+import { FFMPEG, run, renderPreview, renderPoster, parseDuration } from "@backend/delivery/watermark";
 
 describe("burned-in watermark render", () => {
   it("renders a 720p watermarked preview and a poster from a 1080p source", async () => {

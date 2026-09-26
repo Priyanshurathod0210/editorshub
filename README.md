@@ -4,6 +4,8 @@ Portfolio sites and client delivery for video editors: watermarked review links,
 frame-accurate notes, invoices, Razorpay payments, and full-quality files that unlock
 only when the work is paid for. Multi-tenant, built on Next.js 16 + Supabase.
 
+Code layout: `frontend/` is the Next.js app (everything you see), `backend/` holds the business logic, the worker and the database migrations. See ARCHITECTURE.md → Code map.
+
 Start with `CLAUDE.md` (rules + design bar), then `ARCHITECTURE.md`, `SECURITY.md`,
 `docs/DECISIONS.md` and `docs/PHASES.md`.
 
@@ -45,10 +47,10 @@ cp .env.example .env.local      # then fill it in (see below)
 
 ### Database
 
-Migrations are plain SQL in `supabase/migrations`, applied in order:
+Migrations are plain SQL in `backend/supabase/migrations`, applied in order:
 
 ```bash
-npx supabase@latest db push --db-url "$DATABASE_URL"
+npm run db:push            # add -- --dry-run to preview
 # or paste 0001 → 0005 into the Supabase SQL editor, in order
 ```
 
@@ -69,8 +71,9 @@ Then in the Supabase dashboard:
 ## Run
 
 ```bash
-npm run dev       # http://localhost:3000
-npm run worker    # in a second terminal: renders watermarked previews, drains retainer queues
+npm run dev       # site on http://localhost:3000 + the background worker, one terminal
+npm run dev:web   # just the site
+npm run worker    # just the worker (watermark renders, retainer queue)
 ```
 
 - Marketing site: `/` · pricing `/pricing` · sample template sites: `/demo/timecode`, `/demo/contact-sheet`, `/demo/broadcast`

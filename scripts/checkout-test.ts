@@ -26,10 +26,10 @@ const check = (name: string, ok: boolean, detail = "") => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
   if (!ok) failures++;
 };
-const one = async <T,>(p: PromiseLike<{ data: T | null; error: { message: string } | null }>, what: string) => {
+const one = async <T,>(p: PromiseLike<{ data: T; error: { message: string } | null }>, what: string): Promise<NonNullable<T>> => {
   const { data, error } = await p;
-  if (error || data === null) throw new Error(`${what}: ${error?.message ?? "no data"}`);
-  return data;
+  if (error || data === null || data === undefined) throw new Error(`${what}: ${error?.message ?? "no data"}`);
+  return data as NonNullable<T>;
 };
 
 async function main() {

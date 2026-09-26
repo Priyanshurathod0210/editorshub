@@ -27,22 +27,35 @@
 
 ## Code map
 
-| Path | What |
-|---|---|
-| `supabase/migrations/0001_core.sql` | All tables. Money in paise. |
-| `supabase/migrations/0002_rls.sql` | RLS, `owns_editor()`, column grants, triggers (profile/trial on signup). |
-| `supabase/migrations/0003_delivery_billing_logic.sql` | The unlock rule and every money/state transition (service-role only). |
-| `supabase/migrations/0004_storage.sql` | Buckets: `masters`, `previews`, `shop-files` (private), `public-assets` (public). |
-| `supabase/migrations/0005_shop_downloads.sql` | Atomic, capped shop downloads. |
-| `src/proxy.ts` | Host routing + session refresh + optimistic auth redirect. |
-| `src/lib/*` | `auth` (session, plan gating), `portal` (client tokens), `billing` (SQL ↔ email/Razorpay glue), `payments` (checkout verification), `razorpay` (REST + signatures), `webhooks`, `shop`, `storage`, `watermark` (ffmpeg), `email`/`notify`, `crypto`, `money`, `tenant`, `site`. |
-| `src/app/dashboard/*` | Editor admin: overview, clients, projects (engagements), deliverables, invoices, site, work, shop, messages, settings. |
-| `src/app/c/[token]/*` | Client portal: all projects, review page, invoices + checkout, downloads. |
-| `src/app/s/[site]/*` | Public editor sites (rendered by the chosen template). |
-| `src/app/admin` | Platform admin. |
-| `src/templates/*` | Portfolio templates, shared motion utilities, demo data. |
-| `scripts/worker.ts` | Watermark worker. |
-| `tests/db` | SQL state machine + RLS in PGlite. `tests/unit` payments, crypto, tenant, watermark render. |
+```
+relay/
+├─ frontend/                 Next.js app: every page, screen and HTTP endpoint
+│  ├─ app/                   routes: marketing, auth, dashboard, client portal (c/), editor sites (s/),
+│  │                         admin, demo gallery, api/ (payments, webhooks, uploads, shop, contact)
+│  ├─ components/            platform UI kit (DESIGN.md): forms, review player, invoice view, mockups
+│  ├─ templates/             portfolio templates (design bar): timecode/, contact-sheet/, broadcast/
+│  ├─ server/                Next-specific server helpers: auth guards, Supabase SSR client, site loader
+│  ├─ lib/                   small browser/client helpers
+│  └─ proxy.ts               host routing (<slug>.root → /s/<slug>) + session refresh
+├─ backend/                  business logic, no UI
+│  ├─ src/
+│  │  ├─ billing/            invoices, settlement, retainers, platform plans
+│  │  ├─ payments/           Razorpay REST + signatures, checkout verification, webhooks
+│  │  ├─ delivery/           client portal tokens, storage signing, ffmpeg watermark
+│  │  ├─ shop/               shop fulfilment and download links
+│  │  ├─ notifications/      email (Resend, dev allow-list) and event emails
+│  │  ├─ security/           encryption, token hashing, rate limiting
+│  │  ├─ domain/             money, tenant/host rules, consent text
+│  │  ├─ db/                 service-role client, row types
+│  │  └─ config/             environment access
+│  ├─ worker/worker.ts       background worker (watermark renders, retainer queue)
+│  └─ supabase/migrations/   0001 tables · 0002 RLS · 0003 unlock rule + money transitions · 0004 buckets · 0005 shop downloads
+├─ tests/                    db/ (SQL state machine + RLS in PGlite), unit/ (payments, crypto, routing, ffmpeg)
+├─ scripts/                  dev runner, db push, live e2e, checkout test, demo seed, screenshots
+└─ docs/                     build log, decisions
+```
+
+Frontend code imports backend code as `@backend/...`; backend code never imports the frontend.
 
 ## Data model (core)
 
@@ -116,7 +129,7 @@ and completes the job (3 attempts, then `failed`; stale locks re-claimed after 3
 
 ## Deployment (not done yet — needs Priyanshu's go-ahead)
 
-1. Supabase: run migrations `0001`–`0005` (`npx supabase db push --db-url "$DATABASE_URL"`),
+1. Supabase: run migrations `0001`–`0005` (`npm run db:push`),
    set Auth Site URL + redirect URLs, configure SMTP (Resend) for auth emails.
 2. Web: Vercel (or any Node host). Set env vars from `.env.local` with production values;
    `NEXT_PUBLIC_ROOT_DOMAIN` = the real root domain; wildcard domain on the project.
