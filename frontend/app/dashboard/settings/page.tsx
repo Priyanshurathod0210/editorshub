@@ -6,7 +6,8 @@ import { Field, PageHeader, Section, StatusBadge, fmtDate } from "@/components/u
 import { formatINR } from "@backend/domain/money";
 import { env } from "@backend/config/env";
 import type { Plan } from "@backend/db/types";
-import { cancelPlan, disconnectPayments, saveBusiness, savePaymentKeys, subscribePlan } from "./actions";
+import { GB, formatBytes, storageUsedBytes } from "@backend/billing/storage-quota";
+import { cancelPlan, deleteAccount, disconnectPayments, saveBusiness, savePaymentKeys, subscribePlan } from "./actions";
 
 export const metadata = { title: "Settings" };
 
@@ -20,11 +21,14 @@ const FEATURES: [keyof Plan["features"], string][] = [
 export default async function SettingsPage() {
   const { editor } = await requireEditor();
   const admin = createAdminClient();
-  const [{ data: acct }, { data: plans }, state] = await Promise.all([
+  const [{ data: acct }, { data: plans }, state, used] = await Promise.all([
     admin.from("editor_payment_accounts").select("razorpay_key_id, mode, razorpay_webhook_secret_enc, updated_at").eq("editor_id", editor.id).maybeSingle(),
     admin.from("plans").select("*").eq("active", true).order("sort_order"),
     planFor(editor.id),
+    storageUsedBytes(editor.id),
   ]);
+  const limit = state.plan.storage_gb * GB;
+  const pct = Math.min(100, (used / limit) * 100);
   const webhookUrl = `${env.appUrl()}/api/webhooks/razorpay/${editor.id}`;
 
   return (
@@ -43,6 +47,17 @@ export default async function SettingsPage() {
             </>
           }
         >
+          <div className="mb-6">
+            <div className="flex justify-between text-[13px]">
+              <span className="font-medium">Storage</span>
+              <span className="text-body">
+                {formatBytes(used)} of {state.plan.storage_gb} GB
+              </span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-strong">
+              <div className={`h-full ${pct > 90 ? "bg-error-ink" : "bg-ink"}`} style={{ width: `${Math.max(1, pct)}%` }} />
+            </div>
+          </div>
           <div className="grid gap-4 md:grid-cols-3">
             {((plans ?? []) as Plan[]).map((p) => {
               const current = p.key === state.plan.key && state.sub.status === "active";
@@ -162,6 +177,26 @@ export default async function SettingsPage() {
             <Submit>Save</Submit>
           </div>
         </ActionForm>
+      </Section>
+      <Section title="Your data" description="Everything we hold about your studio belongs to you.">
+        <div className="flex flex-wrap items-center gap-3">
+          <a href="/api/account/export" className="btn btn-secondary">
+            Download all my data (JSON)
+          </a>
+          <span className="text-[13px] text-body">Site, work, clients, projects, comments, invoices, shop orders and activity.</span>
+        </div>
+        <details className="mt-6 rounded-[12px] border border-hairline-strong p-4">
+          <summary className="cursor-pointer text-[14px] font-medium text-error-ink">Delete my account</summary>
+          <p className="mt-3 max-w-xl text-[14px] text-body">
+            This permanently deletes your site, clients, every uploaded file and all invoices, and cancels your plan. Clients lose access to their links. It can&apos;t be undone, so download your data first.
+          </p>
+          <ActionForm action={deleteAccount} confirm="Delete everything permanently?" className="mt-4 flex flex-wrap items-end gap-3">
+            <Field label={`Type ${editor.slug} to confirm`} name="confirm">
+              <input id="confirm" name="confirm" autoComplete="off" className="input w-64" />
+            </Field>
+            <Submit variant="danger">Delete account</Submit>
+          </ActionForm>
+        </details>
       </Section>
     </>
   );

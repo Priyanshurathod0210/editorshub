@@ -13,7 +13,7 @@ import {
 
 export default async function EngagementPage({ params }: PageProps<"/dashboard/engagements/[id]">) {
   const { id } = await params;
-  const { supabase } = await requireEditor();
+  const { supabase, editor } = await requireEditor();
   const { data: g } = await supabase.from("engagements").select("*").eq("id", id).maybeSingle<Engagement>();
   if (!g) notFound();
   const [{ data: client }, { data: delivs }, { data: cycles }, { data: items }] = await Promise.all([
@@ -120,11 +120,11 @@ export default async function EngagementPage({ params }: PageProps<"/dashboard/e
             <div className="rounded-[12px] bg-canvas-soft p-4">
               <p className="caption-upper text-body">Policies</p>
               <p className="mt-2 text-[13px] text-body">
-                Over limit: {g.overage_policy === "hard_cap" ? "wait" : "top-up invoice"}
+                Over limit: {(g.overage_policy ?? editor.default_overage_policy) === "hard_cap" ? "wait for next month" : "top-up invoice"}
                 <br />
-                Unused: {g.rollover_policy ?? "editor default"}
+                Unused: {{ expire: "expire at month end", rollover: "roll over one month", unlimited: "not a quota" }[g.rollover_policy ?? editor.default_rollover_policy]}
                 <br />
-                On cancel: {g.cancel_policy === "lock_immediately" ? "stop now" : "finish month"}
+                On cancel: {(g.cancel_policy ?? editor.default_cancel_policy) === "lock_immediately" ? "stop unlocking now" : "finish the paid month"}
               </p>
             </div>
           </div>

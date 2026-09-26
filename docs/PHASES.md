@@ -153,3 +153,22 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
 - After the move: 48 unit/SQL tests, both typechecks, lint and `next build` pass; the live e2e
   passed 48/48 again; migrations dry run reports "up to date".
 - Removed the unused create-next-app SVGs.
+
+## Phase 10 — Hardening for real use (2026-09-26)
+
+- **Per-plan storage limits** enforced when signing any upload (masters + shop files + assets);
+  usage bar in Settings → Plan (`backend/src/billing/storage-quota.ts`).
+- **Resumable uploads** for masters and shop files: TUS to Supabase Storage with signed tokens
+  (verified live with a chunked 7 MB probe), 6 MB chunks, retries with backoff, offset recovery,
+  and resume after a reload; progress bar on version upload.
+- **Your data**: download everything as JSON (`/api/account/export`) and delete the account
+  (cancels plan, removes every stored file, cascades the tenant), in Settings.
+- **Security headers** on every response; CSP report-only; no-referrer + noindex on client and
+  shop links. **Custom domains** need a DNS TXT proof before they attach.
+- **CI** (`.github/workflows/ci.yml`): lint, typecheck, tests, build on every push.
+- Visual QA of all 12 dashboard screens as the demo editor (`scripts/dashboard-shots.ts`,
+  session injected from Node): all 200, no page errors. Retainer policies now show the resolved
+  values instead of "editor default".
+- Note: Supabase's project-wide file-size limit (50 MB on the free plan) still caps uploads;
+  raise it in Supabase → Storage settings before real masters.
+- 52 tests green; both typechecks and lint clean.

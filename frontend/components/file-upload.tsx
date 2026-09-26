@@ -2,19 +2,54 @@
 
 import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
+import { resumableUpload } from "@/lib/resumable-upload";
 
 type Purpose = "avatar" | "thumbnail" | "cover" | "shop-file" | "master" | "work-video";
 export type Uploaded = { path: string; publicUrl: string | null; size: number; name: string };
 
+type Signed = { bucket: string; path: string; token: string; publicUrl: string | null; at: number };
+const RESUMABLE: Purpose[] = ["master", "shop-file"];
+const TOKEN_TTL = 90 * 60 * 1000; // signed upload tokens last 2h; stay well inside
+
+function remembered(key: string): Signed | null {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(key) ?? "null") as Signed | null;
+    return v && Date.now() - v.at < TOKEN_TTL ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function uploadFile(file: File, purpose: Purpose, deliverableId?: string, onProgress?: (p: number) => void): Promise<Uploaded> {
-  const res = await fetch("/api/uploads/sign", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ purpose, filename: file.name, contentType: file.type || "application/octet-stream", size: file.size, deliverableId }),
-  });
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error ?? "Upload failed.");
-  onProgress?.(0.05);
+  // Re-use the same signed target for the same file so an interrupted large
+  // upload resumes instead of starting over.
+  const memoKey = `relay:sign:${purpose}:${deliverableId ?? ""}:${file.name}:${file.size}:${file.lastModified}`;
+  let json: Signed | null = RESUMABLE.includes(purpose) ? remembered(memoKey) : null;
+  if (!json) {
+    const res = await fetch("/api/uploads/sign", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ purpose, filename: file.name, contentType: file.type || "application/octet-stream", size: file.size, deliverableId }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error ?? "Upload failed.");
+    json = { ...body, at: Date.now() } as Signed;
+    try {
+      if (RESUMABLE.includes(purpose)) window.localStorage.setItem(memoKey, JSON.stringify(json));
+    } catch {}
+  }
+  onProgress?.(0.01);
+  if (RESUMABLE.includes(purpose)) {
+    await resumableUpload(
+      file,
+      { supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL!, anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, bucket: json.bucket, path: json.path, token: json.token },
+      onProgress,
+    );
+    try {
+      window.localStorage.removeItem(memoKey);
+    } catch {}
+    return { path: json.path, publicUrl: json.publicUrl, size: file.size, name: file.name };
+  }
   const supabase = createClient();
   const { error } = await supabase.storage.from(json.bucket).uploadToSignedUrl(json.path, json.token, file, {
     contentType: file.type || "application/octet-stream",

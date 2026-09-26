@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createClient } from "@/server/supabase";
 import { createAdminClient } from "@backend/db/admin";
 import { planFor } from "@/server/auth";
+import { assertWithinQuota } from "@backend/billing/storage-quota";
 
 /**
  * Mints a one-shot signed upload URL. The browser uploads straight to
@@ -52,6 +53,14 @@ export async function POST(req: NextRequest) {
     const { data: d } = await supabase.from("deliverables").select("id,status").eq("id", deliverableId ?? "").maybeSingle();
     if (!d) return NextResponse.json({ error: "Deliverable not found." }, { status: 404 });
     if (d.status === "approved") return NextResponse.json({ error: "This cut is already approved." }, { status: 409 });
+  }
+
+  // Every upload counts against the plan's storage.
+  const quotaPlan = await planFor(editor.id);
+  try {
+    await assertWithinQuota(editor.id, quotaPlan.plan.storage_gb, size);
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 413 });
   }
 
   const ext = (filename.match(/\.([a-z0-9]{1,8})$/i)?.[1] ?? "bin").toLowerCase();

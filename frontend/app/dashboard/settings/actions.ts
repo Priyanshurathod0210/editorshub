@@ -8,6 +8,7 @@ import { createAdminClient } from "@backend/db/admin";
 import { encryptSecret } from "@backend/security/crypto";
 import { platformGateway, razorpay } from "@backend/payments/razorpay";
 import { env } from "@backend/config/env";
+import { deleteEditorAccount } from "@backend/account/account";
 import type { ActionResult } from "@/components/action-form";
 import type { Plan } from "@backend/db/types";
 
@@ -120,4 +121,17 @@ export async function cancelPlan(_: ActionResult): Promise<ActionResult> {
     revalidatePath("/dashboard/settings");
     return "Your plan will end at the close of this billing period. Clients keep access to everything they've paid for.";
   });
+}
+
+export async function deleteAccount(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  let done = false;
+  const res = await attempt(async () => {
+    const { supabase, editor, user } = await requireEditor();
+    if (str(fd, "confirm", 40).toLowerCase() !== editor.slug) throw new Error(`Type ${editor.slug} to confirm.`);
+    await deleteEditorAccount(editor.id, user.id);
+    await supabase.auth.signOut();
+    done = true;
+  });
+  if (done) redirect("/?deleted=1");
+  return res;
 }

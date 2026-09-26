@@ -8,6 +8,7 @@ import { CHARACTERS } from "@/components/characters";
 import { SLUG_RE } from "@backend/domain/tenant";
 import type { ActionResult } from "@/components/action-form";
 import type { EditorContent } from "@backend/db/types";
+import { verificationRecord, verifyDomainOwnership } from "@backend/domain/custom-domain";
 
 function pairs(text: string, max = 8) {
   return text
@@ -109,6 +110,10 @@ export async function savePublishing(_: ActionResult, fd: FormData): Promise<Act
     if (custom) {
       if (!plan.features.custom_domain) throw new Error("Custom domains need the Studio plan or higher.");
       if (!/^(?=.{4,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/.test(custom)) throw new Error("That doesn't look like a domain.");
+      if (custom !== editor.custom_domain && !(await verifyDomainOwnership(editor.id, custom))) {
+        const r = verificationRecord(editor.id, custom);
+        throw new Error(`Prove you own ${custom}: add a TXT record named ${r.name} with the value ${r.value}, wait a few minutes, then save again.`);
+      }
     } else custom = null;
     const { error } = await supabase.from("editors").update({ slug, published, custom_domain: custom }).eq("id", editor.id);
     if (error?.code === "23505") throw new Error("That address or domain is already in use.");

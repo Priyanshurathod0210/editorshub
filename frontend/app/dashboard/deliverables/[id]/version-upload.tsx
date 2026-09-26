@@ -11,6 +11,7 @@ export function VersionUpload({ deliverableId, register, nextVersion }: { delive
   const [file, setFile] = useState<File | null>(null);
   const [msg, setMsg] = useState<ActionResult>(null);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [, start] = useTransition();
   const router = useRouter();
 
@@ -19,7 +20,8 @@ export function VersionUpload({ deliverableId, register, nextVersion }: { delive
     setBusy(true);
     setMsg(null);
     try {
-      const up = await uploadFile(file, "master", deliverableId);
+      setProgress(0);
+      const up = await uploadFile(file, "master", deliverableId, setProgress);
       const r = await register(deliverableId, up.path, up.size, notes.current?.value || null);
       setMsg(r);
       if (r?.ok) {
@@ -45,7 +47,7 @@ export function VersionUpload({ deliverableId, register, nextVersion }: { delive
       }}
     >
       <p className="text-[14px] font-semibold">Upload v{nextVersion}</p>
-      <p className="mt-1 text-[13px] text-body">Drop your full-quality export. The client only ever sees a watermarked 720p preview until it unlocks.</p>
+      <p className="mt-1 text-[13px] text-body">Drop your full-quality export. Big files upload in chunks and resume if your connection drops. The client only ever sees a watermarked 720p preview until it unlocks.</p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => input.current?.click()} disabled={busy}>
           {file ? "Change file" : "Choose file"}
@@ -59,8 +61,13 @@ export function VersionUpload({ deliverableId, register, nextVersion }: { delive
       </div>
       <textarea ref={notes} rows={2} placeholder="What changed in this version? (optional)" className="input mt-3 text-[14px]" />
       <button type="button" className="btn btn-primary mt-3" disabled={!file || busy} onClick={go}>
-        {busy ? "Uploading…" : `Upload v${nextVersion}`}
+        {busy ? `Uploading… ${Math.round(progress * 100)}%` : `Upload v${nextVersion}`}
       </button>
+      {busy && (
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-strong" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-full bg-ink transition-[width]" style={{ width: `${Math.max(2, progress * 100)}%` }} />
+        </div>
+      )}
       {msg?.error && <p className="mt-2 text-[13px] text-error-ink">{msg.error}</p>}
       {msg?.ok && <p className="mt-2 text-[13px] text-success">{msg.ok}</p>}
     </div>
