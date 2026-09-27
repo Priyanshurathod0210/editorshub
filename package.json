@@ -14,7 +14,8 @@
     "seed:demo": "tsx --conditions=react-server --env-file=.env.local scripts/seed-demo.ts",
     "test:checkout": "tsx --env-file=.env.local scripts/checkout-test.ts",
     "dev:web": "node scripts/next.mjs dev",
-    "db:push": "node scripts/db-push.mjs"
+    "db:push": "node scripts/db-push.mjs",
+    "test:ui": "tsx --conditions=react-server --env-file=.env.local scripts/ui-flow-test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

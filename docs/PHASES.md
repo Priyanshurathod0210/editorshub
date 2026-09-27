@@ -184,3 +184,17 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
 - Branded email templates in `docs/email-templates/` (sign-in and confirm signup).
 - Checked live without sending email (admin-generated code): 6 digits, wrong code rejected,
   right code signs in, code works only once.
+
+## Phase 12 — UI flow test, error screens, note emails (2026-09-27)
+
+- **Browser test of the real UI (`npm run test:ui`)**, headless Chrome against the running app
+  and live Supabase: editor creates a client → adds a priced video → uploads the master in the
+  browser (resumable) → worker renders the preview → client opens the link, leaves a timed note,
+  approves → invoice issued, download still locked → editor sees the note, marks the invoice
+  paid → client downloads the exact master; no browser errors. Passes twice in a row; cleans up.
+- **Bug found by it:** upload size limits for masters and shop files were written as `50 << 30`
+  and `2 << 30`, which overflow 32-bit integers to a negative number, so **every master and shop
+  file upload was rejected** as "too large". Fixed to `50 * 1024 ** 3` / `2 * 1024 ** 3`.
+- Error pages (app, dashboard, portal), a branded 404, and loading skeletons.
+- Batched note emails: the editor hears about new client notes, and the client about editor
+  replies, at most once per video per 15 minutes.

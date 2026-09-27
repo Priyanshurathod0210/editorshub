@@ -9,6 +9,7 @@ import { sendInvoiceEmail } from "@backend/billing/billing";
 import type { ActionResult } from "@/components/action-form";
 import type { Engagement } from "@backend/db/types";
 import { CONSENT_VERSION } from "@backend/domain/consent";
+import { rateLimit } from "@backend/security/rate-limit";
 
 
 
@@ -47,6 +48,10 @@ export async function addClientComment(token: string, deliverableId: string, ver
       body,
     });
     if (error) throw new Error(error.message);
+    // One email per video per 15 minutes, so a client leaving ten notes sends one heads-up.
+    if (rateLimit(`notes-mail:${d.id}`, 1, 15 * 60_000)) {
+      await notifyEditor(s.editor.id, `New notes on ${d.title}`, [`${s.client.name} is leaving notes: "${body.slice(0, 200)}"`], `/dashboard/deliverables/${d.id}`).catch(() => {});
+    }
     revalidatePath(`/c/${token}/d/${d.id}`);
     return "Note added.";
   });

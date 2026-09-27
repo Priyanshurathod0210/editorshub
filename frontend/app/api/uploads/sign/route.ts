@@ -16,8 +16,8 @@ const PURPOSES = {
   thumbnail: { bucket: "public-assets", types: /^image\/(png|jpe?g|webp|gif)$/, max: 12 << 20 },
   "work-video": { bucket: "public-assets", types: /^video\/(mp4|webm|quicktime)$/, max: 20 << 20 },
   cover: { bucket: "public-assets", types: /^image\/(png|jpe?g|webp)$/, max: 12 << 20 },
-  "shop-file": { bucket: "shop-files", types: /.*/, max: 2 << 30 },
-  master: { bucket: "masters", types: /^video\/|^application\/octet-stream$/, max: 50 << 30 },
+  "shop-file": { bucket: "shop-files", types: /.*/, max: 2 * 1024 ** 3 },
+  master: { bucket: "masters", types: /^video\/|^application\/octet-stream$/, max: 50 * 1024 ** 3 },
 } as const;
 
 const body = z.object({

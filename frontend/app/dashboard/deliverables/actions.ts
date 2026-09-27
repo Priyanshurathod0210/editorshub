@@ -8,6 +8,10 @@ import { rupeesToPaise } from "@backend/domain/money";
 import { rpc } from "@backend/db/admin";
 import type { ActionResult } from "@/components/action-form";
 import type { Deliverable } from "@backend/db/types";
+import { rateLimit } from "@backend/security/rate-limit";
+import { createAdminClient } from "@backend/db/admin";
+import { currentPortalUrl } from "@backend/delivery/portal";
+import { sendMail } from "@backend/notifications/email";
 
 async function owned(id: string) {
   const ctx = await requireEditor();
@@ -46,6 +50,14 @@ export async function addEditorComment(deliverableId: string, versionId: string 
       body,
     });
     check(error);
+    // Tell the client (batched: one email per video per 15 minutes).
+    if (rateLimit(`reply-mail:${d.id}`, 1, 15 * 60_000)) {
+      const { data: client } = await createAdminClient().from("clients").select("name,email").eq("id", d.client_id).single();
+      const portal = await currentPortalUrl(d.client_id);
+      if (client?.email && portal) {
+        await sendMail({ to: client.email, replyTo: editor.contact_email ?? undefined, subject: `${editor.display_name} replied on ${d.title}`, heading: `New note on ${d.title}`, lines: [`${editor.display_name}: "${body.slice(0, 300)}"`], cta: { label: "Open the cut", url: `${portal.url}/d/${d.id}` } }).catch(() => {});
+      }
+    }
     revalidatePath(`/dashboard/deliverables/${d.id}`);
     return "Added.";
   });
