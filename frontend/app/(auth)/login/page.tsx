@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ActionForm, Submit } from "@/components/action-form";
 import { Field } from "@/components/ui";
-import { magicLink, signIn } from "../actions";
+import { sendLoginCode, signIn } from "../actions";
 
 export const metadata = { title: "Sign in" };
 
@@ -29,12 +29,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <Submit className="w-full">Sign in</Submit>
         </ActionForm>
         <div className="my-5 h-px bg-hairline" />
-        <ActionForm action={magicLink} className="space-y-3">
+        <ActionForm action={sendLoginCode} className="space-y-3">
           <input type="hidden" name="next" value={next} />
-          <p className="text-[13px] text-body">Or get a one-time sign-in link</p>
+          <p className="text-[13px] text-body">Or sign in with a 6-digit code sent to your email</p>
           <div className="flex gap-2">
             <input name="email" type="email" placeholder="you@studio.com" required className="input" />
-            <Submit variant="secondary">Send</Submit>
+            <Submit variant="secondary" pendingLabel="Sending…">Email me a code</Submit>
           </div>
         </ActionForm>
       </div>

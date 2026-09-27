@@ -172,3 +172,15 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
 - Note: Supabase's project-wide file-size limit (50 MB on the free plan) still caps uploads;
   raise it in Supabase → Storage settings before real masters.
 - 52 tests green; both typechecks and lint clean.
+
+## Phase 11 — Email code sign-in (2026-09-27)
+
+- Priyanshu asked to replace magic links with 6-digit email codes (Supabase Auth, sent through
+  his Resend SMTP). Sign-in: "Email me a code" → `/login/verify`; sign-up now lands on
+  `/signup/verify` to confirm with the code (no link). Password sign-in stays.
+- Six-box code input with paste, autofill (`one-time-code`) and auto-submit.
+- Rate limits: 3 codes per address and 5 per IP per 10 minutes; 8 wrong tries per address.
+  The same answer is given whether or not an email has an account.
+- Branded email templates in `docs/email-templates/` (sign-in and confirm signup).
+- Checked live without sending email (admin-generated code): 6 digits, wrong code rejected,
+  right code signs in, code works only once.
