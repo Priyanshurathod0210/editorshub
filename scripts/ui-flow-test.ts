@@ -100,7 +100,7 @@ async function main() {
     check("worker rendered the watermarked preview", rendered);
 
     // ── Client: open the link, leave a note, approve ───────────────────────
-    const { url: portal } = await createPortalLink(editorId, clientId, 7);
+    const { url: portal } = await createPortalLink(editorId, clientId!, 7);
     const clientCtx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
     const cl = await clientCtx.newPage();
     cl.on("pageerror", (e) => pageErrors.push(e.message));
