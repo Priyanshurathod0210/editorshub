@@ -39,8 +39,8 @@ process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
 
 start("web", "36", "npx", ["next", "dev", "frontend"]);
-if (existsSync(".env.local")) {
-  start("worker", "35", "npx", ["tsx", "--conditions=react-server", "--env-file=.env.local", "backend/worker/worker.ts"]);
+if (existsSync(".env.local") || process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  start("worker", "35", "npx", ["tsx", "--conditions=react-server", "--env-file-if-exists=.env.local", "backend/worker/worker.ts"]);
 } else {
   console.warn("[dev] no .env.local found: starting the web app only (copy .env.example to .env.local)");
 }

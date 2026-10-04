@@ -96,5 +96,11 @@ is `scripts/e2e.ts` — see `docs/PHASES.md` for the latest result.
 
 ## Deploy
 
-Not deployed yet. See ARCHITECTURE.md → Deployment. In short: Vercel (or any Node host) for the
-app with a wildcard domain, one small VM/container for `npm run worker`, Supabase for data.
+The web app runs on Vercel at https://dailies.priyanshurathod.com (auto-deploys from `main`).
+See ARCHITECTURE.md → Deployment.
+
+The worker can't run on Vercel. Run it on any always-on host from `worker.Dockerfile`
+(Railway, Render or Fly: point the service at this repo and that Dockerfile, no port needed)
+with these env vars: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`,
+`EMAIL_FROM`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_ROOT_DOMAIN`, `APP_ENCRYPTION_KEY`.
+Scripts read `.env.local` when it exists and the process environment otherwise.
