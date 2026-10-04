@@ -1,0 +1,7 @@
+node_modules
+.next
+frontend/.next
+.env*
+*.local.json
+*.local.png
+.git

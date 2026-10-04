@@ -9,13 +9,13 @@
     "lint": "eslint .",
     "test": "vitest run",
     "typecheck": "next typegen frontend && tsc --noEmit -p frontend && tsc --noEmit -p .",
-    "worker": "tsx --conditions=react-server --env-file=.env.local backend/worker/worker.ts",
-    "e2e": "tsx --conditions=react-server --env-file=.env.local scripts/e2e.ts",
-    "seed:demo": "tsx --conditions=react-server --env-file=.env.local scripts/seed-demo.ts",
-    "test:checkout": "tsx --env-file=.env.local scripts/checkout-test.ts",
+    "worker": "tsx --conditions=react-server --env-file-if-exists=.env.local backend/worker/worker.ts",
+    "e2e": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/e2e.ts",
+    "seed:demo": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed-demo.ts",
+    "test:checkout": "tsx --env-file-if-exists=.env.local scripts/checkout-test.ts",
     "dev:web": "node scripts/next.mjs dev",
     "db:push": "node scripts/db-push.mjs",
-    "test:ui": "tsx --conditions=react-server --env-file=.env.local scripts/ui-flow-test.ts"
+    "test:ui": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/ui-flow-test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
