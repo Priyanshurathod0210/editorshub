@@ -73,7 +73,7 @@ through this product, so every item here has a test or a code pointer.
 
 - Rate limiter is in-memory: use Redis/Upstash when running more than one instance.
 - CSP ships as **Report-Only** (frontend/next.config.ts) alongside enforced nosniff, frame, referrer and permissions headers; switch it to enforcing once real traffic shows no violations.
-- Custom domains now require a DNS TXT proof (_relay.<domain> = relay-verify=<token>) before they attach (backend/src/domain/custom-domain.ts).
+- Custom domains now require a DNS TXT proof (_dailies.<domain> = dailies-verify=<token>) before they attach (backend/src/domain/custom-domain.ts).
 - Masters and shop files upload with resumable TUS (6 MB chunks, retry, resume). The Supabase project's global file-size limit (50 MB on the free plan) must be raised in the dashboard for real masters.
 - Malware scanning of shop files is not implemented.
 - Legal pages are drafts.

@@ -1,8 +1,8 @@
 @frontend/AGENTS.md
 
-# Relay — portfolio + client delivery SaaS for video editors
+# Dailies — portfolio + client delivery SaaS for video editors
 
-Working name "Relay", chosen by Priyanshu (see docs/DECISIONS.md D-01). Read this file, then
+Product name "Dailies", chosen by Priyanshu (see docs/DECISIONS.md D-01; formerly "Relay"). Read this file, then
 `docs/PHASES.md` (build log), `docs/DECISIONS.md`, `ARCHITECTURE.md` and
 `SECURITY.md` before changing anything. `PROJECT-SEED.md` is the original
 scope conversation and is the source of truth for intent.

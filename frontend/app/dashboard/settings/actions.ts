@@ -94,7 +94,7 @@ export async function subscribePlan(planKey: string, _: ActionResult): Promise<A
     }
     let rzpPlan = plan.razorpay_plan_id;
     if (!rzpPlan) {
-      rzpPlan = (await razorpay.createPlan(gw, { name: `Relay ${plan.name}`, amount: plan.price_paise, period: plan.interval, notes: { plan_key: plan.key } })).id;
+      rzpPlan = (await razorpay.createPlan(gw, { name: `Dailies ${plan.name}`, amount: plan.price_paise, period: plan.interval, notes: { plan_key: plan.key } })).id;
       await admin.from("plans").update({ razorpay_plan_id: rzpPlan }).eq("key", plan.key);
     }
     const sub = await razorpay.createSubscription(gw, {
