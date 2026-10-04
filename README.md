@@ -18,6 +18,8 @@ Start with `CLAUDE.md` (rules + design bar), then `ARCHITECTURE.md`, `SECURITY.m
 - Google Chrome (only for `scripts/shots.mjs` visual checks)
 
 `ffmpeg` is bundled via `ffmpeg-static`; set `FFMPEG_PATH` to use a system build instead.
+The Linux `ffmpeg-static` build has no `drawtext` filter, so on Linux (CI, a worker server)
+install the system package (`apt-get install ffmpeg`); the worker picks it up automatically.
 The watermark needs a bold TTF; it finds Arial/Segoe (Windows), DejaVu (Linux) or Arial
 (macOS), or set `WATERMARK_FONT=/path/to/font.ttf`.
 
