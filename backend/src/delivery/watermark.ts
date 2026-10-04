@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import ffmpegStatic from "ffmpeg-static";
@@ -14,7 +14,23 @@ import ffmpegStatic from "ffmpeg-static";
  * The preview is also capped at 720p and a modest bitrate.
  */
 
-export const FFMPEG = process.env.FFMPEG_PATH || (ffmpegStatic as unknown as string) || "ffmpeg";
+/**
+ * Which ffmpeg to run. FFMPEG_PATH wins when set. Otherwise the bundled build,
+ * unless it lacks the drawtext filter (the Linux ffmpeg-static build ships
+ * without libfreetype), in which case a system ffmpeg that has it is used.
+ */
+function hasDrawtext(bin: string) {
+  const r = spawnSync(bin, ["-hide_banner", "-filters"], { encoding: "utf8", windowsHide: true });
+  return r.status === 0 && /\sdrawtext\s/.test(r.stdout);
+}
+
+function resolveFfmpeg() {
+  if (process.env.FFMPEG_PATH) return process.env.FFMPEG_PATH;
+  const candidates = [ffmpegStatic as unknown as string | null, "ffmpeg"].filter(Boolean) as string[];
+  return candidates.find(hasDrawtext) ?? candidates[0];
+}
+
+export const FFMPEG = resolveFfmpeg();
 
 const FONT_CANDIDATES = [
   process.env.WATERMARK_FONT,
