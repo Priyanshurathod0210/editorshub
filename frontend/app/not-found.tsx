@@ -16,7 +16,7 @@ export default function NotFound() {
         <h1 className="display-md mt-2">This page isn&apos;t here</h1>
         <p className="mt-2 text-[15px] text-body">The link may be old, or the site may have moved to a new address.</p>
         <Link href="/" className="btn btn-primary mt-6">
-          Go to Relay
+          Go to Dailies
         </Link>
       </main>
     </div>

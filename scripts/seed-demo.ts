@@ -25,7 +25,7 @@ const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 const APP = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 const ROOT = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000";
 const EMAIL = "demo+relay@example.com";
-const SLUG = "relay-demo";
+const SLUG = "relay-demo"; // kept from the old name so the existing demo studio and its login keep working
 
 const admin = createClient(URL_, SERVICE, { auth: { persistSession: false } });
 
@@ -93,7 +93,7 @@ async function main() {
         slug: SLUG,
         display_name: "Mira Kapoor",
         headline: "Documentary and commercial editor cutting stories that breathe.",
-        bio: "Sample profile for the Relay demo studio. Nine years in edit suites from Mumbai to Lisbon, cutting documentaries, brand films and the occasional music video. Long takes, honest sound, endings that land.",
+        bio: "Sample profile for the Dailies demo studio. Nine years in edit suites from Mumbai to Lisbon, cutting documentaries, brand films and the occasional music video. Long takes, honest sound, endings that land.",
         location: "Mumbai, IN",
         contact_email: "hello@example.com",
         template_key: "timecode",

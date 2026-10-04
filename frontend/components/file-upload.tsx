@@ -23,7 +23,7 @@ function remembered(key: string): Signed | null {
 export async function uploadFile(file: File, purpose: Purpose, deliverableId?: string, onProgress?: (p: number) => void): Promise<Uploaded> {
   // Re-use the same signed target for the same file so an interrupted large
   // upload resumes instead of starting over.
-  const memoKey = `relay:sign:${purpose}:${deliverableId ?? ""}:${file.name}:${file.size}:${file.lastModified}`;
+  const memoKey = `dailies:sign:${purpose}:${deliverableId ?? ""}:${file.name}:${file.size}:${file.lastModified}`;
   let json: Signed | null = RESUMABLE.includes(purpose) ? remembered(memoKey) : null;
   if (!json) {
     const res = await fetch("/api/uploads/sign", {

@@ -13,7 +13,7 @@ export async function GET() {
   return new NextResponse(JSON.stringify({ account: { email: auth.user.email }, ...data }, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="relay-${editor.slug}-${new Date().toISOString().slice(0, 10)}.json"`,
+      "Content-Disposition": `attachment; filename="dailies-${editor.slug}-${new Date().toISOString().slice(0, 10)}.json"`,
       "Cache-Control": "no-store",
     },
   });

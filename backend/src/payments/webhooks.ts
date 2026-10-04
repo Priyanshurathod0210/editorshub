@@ -74,7 +74,7 @@ export async function handleEditorEvent(editorId: string, evt: RzpEvent) {
   return "ignored";
 }
 
-/** Platform-account webhooks: editors paying for their Relay plan. */
+/** Platform-account webhooks: editors paying for their Dailies plan. */
 export async function handlePlatformEvent(evt: RzpEvent) {
   const admin = createAdminClient();
   const sub = evt.payload.subscription?.entity;

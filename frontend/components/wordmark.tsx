@@ -1,4 +1,4 @@
-/** Working name "Relay": the handoff from editor to client. See docs/DECISIONS.md D-01. */
+/** Product name "Dailies" (Priyanshu, 2026-10-03). See docs/DECISIONS.md D-01. */
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 text-[17px] font-semibold tracking-[-0.4px] ${className}`}>
@@ -8,7 +8,7 @@ export function Wordmark({ className = "" }: { className?: string }) {
         <path d="M6 7v6l5-3z" fill="#fff" />
         <path d="M14.5 10H19M16.8 7.6 19.2 10l-2.4 2.4" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      Relay
+      Dailies
     </span>
   );
 }

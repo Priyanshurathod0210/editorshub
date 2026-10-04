@@ -5,8 +5,8 @@ Paste these into Supabase → Authentication → Emails → Templates. Both use 
 
 | Supabase template | File | Subject |
 |---|---|---|
-| **Magic Link** (used for "Email me a code" on sign-in) | `sign-in-code.html` | `Your Relay sign-in code: {{ .Token }}` |
-| **Confirm signup** (sent after creating an account) | `confirm-signup-code.html` | `Confirm your email for Relay: {{ .Token }}` |
+| **Magic Link** (used for "Email me a code" on sign-in) | `sign-in-code.html` | `Your Dailies sign-in code: {{ .Token }}` |
+| **Confirm signup** (sent after creating an account) | `confirm-signup-code.html` | `Confirm your email for Dailies: {{ .Token }}` |
 
 Settings that must match the copy in the emails:
 

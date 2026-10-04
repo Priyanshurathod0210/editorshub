@@ -20,7 +20,7 @@ function b64(s: string) {
 }
 
 function storeKey(file: File, path: string) {
-  return `relay:tus:${path}:${file.name}:${file.size}:${file.lastModified}`;
+  return `dailies:tus:${path}:${file.name}:${file.size}:${file.lastModified}`;
 }
 
 function safeStorage() {

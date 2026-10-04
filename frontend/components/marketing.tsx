@@ -62,7 +62,7 @@ export function MarketingFooter() {
           </div>
         ))}
       </div>
-      <div className="mx-auto max-w-[1200px] px-4 pb-10 text-[13px] text-muted md:px-8">© {new Date().getFullYear()} Relay. Made in India.</div>
+      <div className="mx-auto max-w-[1200px] px-4 pb-10 text-[13px] text-muted md:px-8">© {new Date().getFullYear()} Dailies. Made in India.</div>
     </footer>
   );
 }

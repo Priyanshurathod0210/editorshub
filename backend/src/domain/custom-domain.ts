@@ -5,7 +5,7 @@ import { env } from "../config/env";
 
 /**
  * Custom-domain ownership proof: before a domain is attached to a site, the
- * editor publishes a TXT record `_relay.<domain>` = `relay-verify=<token>`.
+ * editor publishes a TXT record `_dailies.<domain>` = `dailies-verify=<token>`.
  * The token is derived from the editor id, so nothing new is stored.
  */
 export function domainToken(editorId: string) {
@@ -13,7 +13,7 @@ export function domainToken(editorId: string) {
 }
 
 export function verificationRecord(editorId: string, domain: string) {
-  return { name: `_relay.${domain}`, value: `relay-verify=${domainToken(editorId)}` };
+  return { name: `_dailies.${domain}`, value: `dailies-verify=${domainToken(editorId)}` };
 }
 
 export async function verifyDomainOwnership(editorId: string, domain: string): Promise<boolean> {

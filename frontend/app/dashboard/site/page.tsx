@@ -39,7 +39,7 @@ export default async function SitePage() {
               <span className="h-11 border-l border-hairline bg-canvas-soft px-3 font-mono text-[13px] leading-[44px] text-body">.{root}</span>
             </div>
           </Field>
-          <Field label="Custom domain" name="custom_domain" hint={<>Point a CNAME at <span className="font-mono">cname.{root}</span>, and add a TXT record <span className="font-mono">_relay.&lt;your domain&gt;</span> = <span className="font-mono">relay-verify={domainToken(editor.id)}</span> to prove it&apos;s yours. Studio plan and up.</>}>
+          <Field label="Custom domain" name="custom_domain" hint={<>Point a CNAME at <span className="font-mono">cname.{root}</span>, and add a TXT record <span className="font-mono">_dailies.&lt;your domain&gt;</span> = <span className="font-mono">dailies-verify={domainToken(editor.id)}</span> to prove it&apos;s yours. Studio plan and up.</>}>
             <input id="custom_domain" name="custom_domain" defaultValue={editor.custom_domain ?? ""} placeholder="www.yourname.com" className="input" />
           </Field>
           <label className="flex items-center gap-3 text-[14px] md:col-span-2">

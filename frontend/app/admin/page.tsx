@@ -44,7 +44,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         <span className="badge badge-dark">Platform admin</span>
       </header>
       <main className="mx-auto max-w-[1200px] px-4 py-8 md:px-8">
-        <PageHeader title="Platform" description="Every editor on Relay, their plan, and the health of the pipeline." />
+        <PageHeader title="Platform" description="Every editor on Dailies, their plan, and the health of the pipeline." />
         <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Editors" value={(editors ?? []).length} sub={`${(editors ?? []).filter((e) => e.published).length} published`} />
           <Stat label="Paying" value={active.length} sub={`${(subs ?? []).filter((s) => s.status === "trialing").length} trialing`} />
