@@ -1,53 +1,72 @@
 import Link from "next/link";
 import { requireEditor, planFor } from "@/server/auth";
-import { Wordmark } from "@/components/wordmark";
+import { RecordWordmark, SundownMark } from "@/components/wordmark";
+import { ScrollProgress, TimecodeClock } from "@/components/dash/motion";
 import { siteUrl } from "@backend/domain/tenant";
 import { daysUntil } from "@/lib/time";
 import { signOut } from "@/app/(auth)/actions";
 import { NavLinks } from "./nav-links";
+import "./dashboard.css";
+
+const TRIAL_DAYS = 14;
 
 export default async function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
-  const { editor, user } = await requireEditor();
-  const plan = await planFor(editor.id);
+  const { supabase, editor, user } = await requireEditor();
+  const [plan, needs, unread] = await Promise.all([
+    planFor(editor.id),
+    supabase.from("deliverables").select("id", { count: "exact", head: true }).eq("status", "changes_requested"),
+    supabase.from("contact_messages").select("id", { count: "exact", head: true }).is("read_at", null),
+  ]);
   const url = siteUrl(editor.slug, process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000", process.env.NEXT_PUBLIC_APP_URL ?? "");
-  const trialDays = plan.sub.status === "trialing" && plan.sub.trial_ends_at
-    ? daysUntil(plan.sub.trial_ends_at)
-    : null;
+  const trialDays = plan.sub.status === "trialing" && plan.sub.trial_ends_at ? daysUntil(plan.sub.trial_ends_at) : null;
 
   return (
-    <div className="min-h-screen bg-canvas-soft md:flex">
-      <aside className="border-b border-hairline-strong bg-canvas md:sticky md:top-0 md:flex md:h-screen md:w-60 md:flex-col md:border-b-0 md:border-r">
-        <div className="flex h-16 items-center justify-between px-5">
-          <Link href="/dashboard">
-            <Wordmark />
+    <div className="dash">
+      <aside className="dash-side">
+        <div className="dash-brand">
+          <Link href="/dashboard" aria-label="Dailies overview" className="dash-brand-link">
+            <SundownMark size={26} className="text-sun" />
+            <RecordWordmark />
           </Link>
+          <span className="dash-studio" title={editor.display_name}>
+            {editor.display_name}
+          </span>
         </div>
-        <NavLinks />
-        <div className="hidden space-y-3 border-t border-hairline p-4 md:block md:mt-auto">
-          <div>
-            <p className="caption-upper text-body">Plan</p>
-            <p className="mt-1 text-[14px] font-medium">
-              {plan.plan.name}
-              {trialDays !== null && <span className="text-body"> · trial, {trialDays}d left</span>}
-              {!plan.active && <span className="text-error-ink"> · inactive</span>}
-            </p>
+        <NavLinks counts={{ needs: needs.count ?? 0, unread: unread.count ?? 0 }} />
+        <div className="dash-plan">
+          <div className="dash-plan-row">
+            <span className="caption-upper">Plan</span>
+            <span className={`dash-plan-state ${plan.active ? "" : "is-off"}`}>{plan.active ? (trialDays !== null ? "Trial" : "Active") : "Inactive"}</span>
           </div>
-          <p className="truncate text-[13px] text-body" title={user.email ?? ""}>
+          <p className="dash-plan-name">{plan.plan.name}</p>
+          {trialDays !== null && (
+            <div className="dash-trial" title={`${trialDays} days left in your trial`}>
+              <i style={{ ["--k" as string]: Math.min(1, Math.max(0, (TRIAL_DAYS - trialDays) / TRIAL_DAYS)) }} />
+              <span>{trialDays}d left</span>
+            </div>
+          )}
+          <p className="dash-email" title={user.email ?? ""}>
             {user.email}
           </p>
           <form action={signOut}>
-            <button className="text-[13px] text-body hover:text-ink">Sign out</button>
+            <button className="dash-signout">Sign out</button>
           </form>
         </div>
       </aside>
-      <div className="min-w-0 flex-1">
-        <div className="flex h-14 items-center justify-end gap-3 border-b border-hairline-strong bg-canvas px-6">
-          <span className={`badge badge-dot ${editor.published ? "badge-success" : ""}`}>{editor.published ? "Live" : "Draft"}</span>
-          <a href={url} target="_blank" rel="noreferrer" className="font-mono text-[13px] text-body hover:text-ink">
-            {url.replace(/^https?:\/\//, "")} ↗
-          </a>
-        </div>
-        <main className="mx-auto max-w-[1100px] px-4 py-8 md:px-8">{children}</main>
+      <div className="dash-main">
+        <header className="dash-top">
+          <span className="dash-tc">
+            <i className="dash-rec" /> <TimecodeClock />
+          </span>
+          <div className="dash-top-right">
+            <span className={`dash-live ${editor.published ? "is-live" : ""}`}>{editor.published ? "Live" : "Draft"}</span>
+            <a href={url} target="_blank" rel="noreferrer" className="dash-url">
+              {url.replace(/^https?:\/\//, "")} <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <ScrollProgress />
+        </header>
+        <main className="dash-page">{children}</main>
       </div>
     </div>
   );

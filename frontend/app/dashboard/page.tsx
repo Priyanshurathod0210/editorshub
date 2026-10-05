@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { requireEditor } from "@/server/auth";
 import { createAdminClient } from "@backend/db/admin";
-import { formatINR } from "@backend/domain/money";
-import { PageHeader, Stat, StatusBadge, fmtDate, EmptyState } from "@/components/ui";
+import { StatusBadge, fmtDate, EmptyState } from "@/components/ui";
+import { CountUp, SunGreeting } from "@/components/dash/motion";
 import type { Deliverable, Invoice } from "@backend/db/types";
 
 export const metadata = { title: "Overview" };
@@ -50,74 +50,117 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
     { done: (pay.count ?? 0) > 0, label: "Connect Razorpay to get paid", href: "/dashboard/settings#payments" },
   ];
 
+  const done = checklist.filter((c) => c.done).length;
+  const moneyActions = new Set(["invoice.paid", "order.paid", "retainer.cycle_opened"]);
+  const clientActions = new Set(["deliverable.approved", "deliverable.changes_requested"]);
+
   return (
     <>
       {sp.welcome && (
-        <div className="card-dark mb-8 p-6">
-          <p className="caption-upper text-on-dark-soft">Welcome</p>
-          <p className="display-sm mt-2">Your site exists. Now make it yours.</p>
+        <div className="card-dark mb-10 p-7">
+          <p className="caption-upper text-sun">Welcome</p>
+          <p className="display-sm mt-3">Your site exists. Now make it yours.</p>
           <p className="mt-2 max-w-xl text-[14px] text-on-dark-soft">Add a few projects, pick your palette, then publish. Clients and invoices are ready whenever you are.</p>
         </div>
       )}
-      <PageHeader title={`Hi, ${editor.display_name.split(" ")[0]}`} description="Here's what's moving across your clients." actions={<Link href="/dashboard/clients" className="btn btn-primary">New delivery</Link>} />
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Waiting on clients" value={inReview} sub="cuts in review" />
-        <Stat label="Needs you" value={needsYou.length} sub="change requests" />
-        <Stat label="Outstanding" value={formatINR(outstanding)} sub={`${openInv.data?.length ?? 0} open invoices`} />
-        <Stat label="Paid this month" value={formatINR(paidMonth)} sub={`${msgs.count ?? 0} unread messages`} />
+      <div className="dash-head">
+        <SunGreeting name={editor.display_name.split(" ")[0]} />
+        <div className="dash-head-row">
+          <p className="dash-head-desc !mt-0">Here&apos;s what&apos;s moving across your clients.</p>
+          <Link href="/dashboard/clients" className="btn btn-primary">
+            New delivery
+          </Link>
+        </div>
       </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <section className="card">
-          <div className="border-b border-hairline px-6 py-4">
-            <h2 className="text-[16px] font-semibold">Change requests</h2>
+      <div className="dash-strip">
+        <Link href="/dashboard/clients" className="dash-stat">
+          <p className="dash-stat-k">Waiting on clients</p>
+          <p className="dash-stat-v"><CountUp value={inReview} /></p>
+          <p className="dash-stat-sub">cuts in review</p>
+        </Link>
+        <a href="#changes" className={`dash-stat ${needsYou.length ? "is-hot" : ""}`}>
+          <p className="dash-stat-k">{needsYou.length > 0 && <b>●</b>}Needs you</p>
+          <p className="dash-stat-v"><CountUp value={needsYou.length} /></p>
+          <p className="dash-stat-sub">change requests</p>
+        </a>
+        <Link href="/dashboard/invoices" className="dash-stat">
+          <p className="dash-stat-k">Outstanding</p>
+          <p className="dash-stat-v"><CountUp value={outstanding} paise /></p>
+          <p className="dash-stat-sub">{openInv.data?.length ?? 0} open invoices</p>
+        </Link>
+        <Link href="/dashboard/messages" className="dash-stat">
+          <p className="dash-stat-k">Paid this month</p>
+          <p className="dash-stat-v"><CountUp value={paidMonth} paise /></p>
+          <p className="dash-stat-sub">{msgs.count ?? 0} unread messages</p>
+        </Link>
+      </div>
+
+      <div className="dash-cols">
+        <section id="changes">
+          <div className="dash-panel-h">
+            <h2>Change requests</h2>
+            <span>{needsYou.length} waiting on you</span>
           </div>
           {needsYou.length === 0 ? (
-            <div className="p-6">
+            <div className="pt-5">
               <EmptyState title="Nothing waiting on you" body="When a client leaves notes and asks for changes, the cut shows up here." />
             </div>
           ) : (
-            <ul>
-              {needsYou.map((d) => (
-                <li key={d.id} className="flex items-center justify-between border-b border-hairline px-6 py-4 last:border-0">
-                  <div>
-                    <Link href={`/dashboard/deliverables/${d.id}`} className="font-medium hover:underline">
-                      {d.title}
-                    </Link>
-                    <p className="text-[13px] text-body">{clientName.get(d.client_id)}</p>
-                  </div>
-                  <StatusBadge status={d.status} />
+            <ul className="dash-queue">
+              {needsYou.map((d, i) => (
+                <li key={d.id}>
+                  <Link href={`/dashboard/deliverables/${d.id}`}>
+                    <span className="dash-queue-tc">{String(i + 1).padStart(2, "0")}</span>
+                    <span>
+                      <span className="dash-queue-t block">{d.title}</span>
+                      <span className="dash-queue-c">{clientName.get(d.client_id)}</span>
+                    </span>
+                    <StatusBadge status={d.status} />
+                  </Link>
                 </li>
               ))}
             </ul>
           )}
         </section>
 
-        <div className="space-y-6">
+        <div className="space-y-10">
           {checklist.some((c) => !c.done) && (
-            <section className="card p-6">
-              <h2 className="text-[16px] font-semibold">Getting set up</h2>
-              <ul className="mt-4 space-y-3">
+            <section className="dash-checklist">
+              <div className="dash-panel-h">
+                <h2>Getting set up</h2>
+                <span>
+                  {done} / {checklist.length}
+                </span>
+              </div>
+              <div className="dash-reel" aria-hidden="true">
                 {checklist.map((c) => (
-                  <li key={c.label} className="flex items-center gap-3 text-[14px]">
-                    <span className={`grid h-5 w-5 place-items-center rounded-full border ${c.done ? "border-ink bg-ink text-white" : "border-hairline-strong"}`}>{c.done ? "✓" : ""}</span>
-                    {c.done ? <span className="text-body line-through">{c.label}</span> : <Link href={c.href} className="hover:underline">{c.label}</Link>}
+                  <i key={c.label} className={c.done ? "is-done" : ""} />
+                ))}
+              </div>
+              <ul className="dash-checks">
+                {checklist.map((c) => (
+                  <li key={c.label}>
+                    <span className={`dash-check ${c.done ? "is-done" : ""}`}>{c.done ? "✓" : ""}</span>
+                    {c.done ? <span className="text-body line-through">{c.label}</span> : <Link href={c.href} className="link">{c.label}</Link>}
                   </li>
                 ))}
               </ul>
             </section>
           )}
-          <section className="card p-6">
-            <h2 className="text-[16px] font-semibold">Activity</h2>
+          <section>
+            <div className="dash-panel-h">
+              <h2>Activity</h2>
+              <span>Latest first</span>
+            </div>
             {(log.data ?? []).length === 0 ? (
-              <p className="mt-3 text-[14px] text-body">No activity yet.</p>
+              <p className="mt-4 text-[14px] text-body">No activity yet.</p>
             ) : (
-              <ul className="mt-4 space-y-3">
+              <ul className="dash-log">
                 {(log.data ?? []).map((l) => (
-                  <li key={l.id} className="flex justify-between gap-4 text-[14px]">
+                  <li key={l.id} className={moneyActions.has(l.action) ? "is-money" : clientActions.has(l.action) ? "is-client" : ""}>
                     <span>{ACTIONS[l.action] ?? l.action}</span>
-                    <span className="shrink-0 text-[13px] text-body">{fmtDate(l.created_at)}</span>
+                    <time dateTime={l.created_at}>{fmtDate(l.created_at)}</time>
                   </li>
                 ))}
               </ul>

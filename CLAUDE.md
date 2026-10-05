@@ -76,8 +76,13 @@ node scripts/shots.mjs <url> <outDir>   # headless Chrome screenshots while scro
 ## Design: two systems, on purpose
 
 - Platform surfaces (marketing site, auth, dashboard, client portal, admin)
-  follow `DESIGN.md` (Expo-style: Inter, black CTAs, hairlines, 8px/12px radii).
-  Tokens are in `frontend/app/globals.css`.
+  follow the **Sundown** system in `DESIGN.md` (Priyanshu, 2026-10-04: they must
+  be as interactive and considered as the templates, so the design bar below now
+  applies to them too). Night + warm paper, one sundown accent, Instrument
+  Sans/Serif + JetBrains Mono, hand-rolled motion that serves navigation and
+  feedback. Tokens are in `frontend/app/globals.css`; brand marks in
+  `frontend/components/wordmark.tsx` (Sundown mark = logo 1, Record-dot
+  wordmark = logo 4).
 - Editor portfolio templates follow the design bar below. They do NOT use the
   platform tokens, Inter, or Tailwind utility styling; each template has its own
   stylesheet, palette set and display faces (`frontend/templates/<name>/`).

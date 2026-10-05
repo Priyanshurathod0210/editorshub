@@ -18,7 +18,8 @@ const csp = [
   `media-src 'self' blob: ${supabase} https:`,
   "font-src 'self' data:",
   `connect-src 'self' ${supabase} https://*.razorpay.com`,
-  "frame-src https://*.razorpay.com https://www.youtube-nocookie.com https://player.vimeo.com",
+  // 'self': the landing page shows the template samples (/demo/*) live in iframes.
+  "frame-src 'self' https://*.razorpay.com https://www.youtube-nocookie.com https://player.vimeo.com",
   "form-action 'self' https://*.razorpay.com",
   "base-uri 'self'",
   "object-src 'none'",

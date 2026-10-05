@@ -1,0 +1,97 @@
+/* Marketing chrome: nav, footer and the rate card. Sundown tokens from globals.css. */
+
+/* ---- nav ---------------------------------------------------------------- */
+.mk-nav {
+  position: fixed; inset: 0 0 auto 0; z-index: 50;
+  padding: 14px clamp(12px, 3vw, 28px);
+  transition: padding 420ms var(--ease-out-expo);
+}
+.mk-nav-in {
+  margin: 0 auto; max-width: 1360px; height: 52px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 0 10px 0 14px; border-radius: 6px; border: 1px solid transparent;
+  transition: background-color 420ms var(--ease-out-expo), border-color 420ms, color 420ms, max-width 600ms var(--ease-out-expo);
+}
+.mk-nav-dark { color: var(--color-paper); }
+.mk-nav-light { color: var(--color-ink); }
+.mk-nav.is-scrolled { padding-top: 10px; }
+.mk-nav.is-scrolled .mk-nav-in {
+  max-width: 1080px; color: var(--color-paper);
+  background: color-mix(in oklab, var(--color-night) 82%, transparent);
+  border-color: rgba(244, 239, 230, 0.1);
+  backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+.mk-nav-links { display: flex; gap: 28px; font-size: 14px; font-weight: 500; }
+.mk-nav-links a { position: relative; opacity: 0.78; transition: opacity 200ms; }
+.mk-nav-links a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 1.5px; background: var(--color-sun);
+  transform: scaleX(0); transform-origin: right; transition: transform 420ms var(--ease-out-expo);
+}
+.mk-nav-links a:hover { opacity: 1; }
+.mk-nav-links a:hover::after { transform: scaleX(1); transform-origin: left; }
+.mk-nav-cta { display: flex; align-items: center; gap: 14px; }
+.mk-nav-signin { font-size: 14px; font-weight: 500; opacity: 0.78; }
+.mk-nav-signin:hover { opacity: 1; }
+.mk-nav-dark .mk-nav-start, .mk-nav.is-scrolled .mk-nav-start { background: var(--color-paper); color: var(--color-night); }
+@media (max-width: 760px) {
+  .mk-nav-links, .mk-nav-signin { display: none; }
+}
+
+/* ---- footer ------------------------------------------------------------- */
+.mk-foot { position: relative; overflow: hidden; background: var(--color-night); color: var(--color-paper); }
+.mk-foot-in {
+  margin: 0 auto; max-width: 1360px; padding: 88px clamp(18px, 4vw, 48px) 40px;
+  display: grid; gap: 40px; grid-template-columns: 1.6fr repeat(4, 1fr);
+}
+@media (max-width: 860px) { .mk-foot-in { grid-template-columns: 1fr 1fr; } .mk-foot-brand { grid-column: 1 / -1; } }
+.mk-foot-brand p { margin-top: 14px; max-width: 24ch; font-size: 14px; color: var(--color-on-dark-soft); }
+.mk-foot-h { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-on-dark-soft); }
+.mk-foot ul { margin-top: 14px; display: grid; gap: 9px; font-size: 14px; }
+.mk-foot ul a { opacity: 0.86; transition: color 200ms, opacity 200ms; }
+.mk-foot ul a:hover { color: var(--color-sun); opacity: 1; }
+.mk-foot-word {
+  padding: 0 clamp(18px, 4vw, 48px); font-size: clamp(96px, 23vw, 380px); line-height: 0.8;
+  color: #1c1915; user-select: none; margin-bottom: -0.12em; white-space: nowrap;
+}
+.mk-foot-legal {
+  position: relative; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  margin: 0 auto; max-width: 1360px; padding: 18px clamp(18px, 4vw, 48px) 28px;
+  border-top: 1px solid rgba(244, 239, 230, 0.1);
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted);
+}
+
+/* ---- rate card ---------------------------------------------------------- */
+.mk-rates { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--color-ink); }
+@media (max-width: 900px) { .mk-rates { grid-template-columns: 1fr; } }
+.mk-rate {
+  position: relative; display: flex; flex-direction: column; padding: 28px clamp(18px, 2.4vw, 32px) 32px;
+  border-right: 1px solid var(--color-hairline-strong); transition: background-color 300ms;
+}
+.mk-rate:last-child { border-right: 0; }
+.mk-rate:not(.is-featured):hover { background: var(--color-canvas); }
+@media (max-width: 900px) { .mk-rate { border-right: 0; border-bottom: 1px solid var(--color-hairline-strong); } }
+.mk-rate.is-featured { background: var(--color-night); color: var(--color-paper); overflow: hidden; }
+.mk-rate.is-featured::after {
+  content: ""; position: absolute; right: -90px; top: -90px; width: 260px; height: 260px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 90, 31, 0.45), transparent 66%); pointer-events: none;
+}
+.mk-rate-top { display: flex; align-items: baseline; gap: 12px; }
+.mk-rate-n { font-family: var(--font-mono); font-size: 11px; color: var(--color-ember); }
+.is-featured .mk-rate-n { color: var(--color-sun); }
+.mk-rate-name { font-size: 15px; font-weight: 600; }
+.mk-rate-flag {
+  margin-left: auto; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--color-night); background: var(--color-sun); padding: 3px 7px; border-radius: 2px;
+}
+.mk-rate-blurb { margin-top: 10px; min-height: 3em; font-size: 14px; line-height: 1.5; color: var(--color-body); max-width: 30ch; }
+.is-featured .mk-rate-blurb, .is-featured li { color: var(--color-on-dark-soft); }
+.mk-rate-price { margin-top: 28px; display: flex; align-items: baseline; gap: 6px; }
+.mk-rate-price span { font-family: var(--font-display); font-size: clamp(52px, 5vw, 72px); line-height: 0.9; letter-spacing: -0.03em; }
+.mk-rate-price small { font-size: 14px; color: var(--color-body); }
+.is-featured .mk-rate-price small { color: var(--color-on-dark-soft); }
+.mk-rate ul { margin: 28px 0 32px; flex: 1; display: grid; gap: 10px; align-content: start; font-size: 14px; color: var(--color-body); }
+.mk-rate li { display: flex; gap: 10px; }
+.mk-rate li::before { content: ""; flex: none; width: 12px; height: 1.5px; margin-top: 0.62em; background: currentColor; opacity: 0.6; }
+.is-featured li::before { background: var(--color-sun); opacity: 1; }
+.mk-btn-sun { background: var(--color-sun); color: var(--color-night); }
+.mk-btn-sun::before { background: var(--color-paper); }
