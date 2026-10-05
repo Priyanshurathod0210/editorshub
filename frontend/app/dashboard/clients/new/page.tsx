@@ -46,7 +46,7 @@ export default async function NewClient() {
               <p className="cl-step-b">Their link, notes and invoices are addressed to this person.</p>
             </div>
             <div className="card cl-step-body">
-              <div className="grid gap-5 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <Field label="Name" name="name">
                   <input id="name" name="name" required className="input" autoComplete="off" />
                 </Field>

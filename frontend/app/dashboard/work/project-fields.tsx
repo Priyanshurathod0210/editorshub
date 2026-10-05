@@ -4,7 +4,7 @@ import type { PortfolioProject } from "@backend/db/types";
 
 export function ProjectFields({ p }: { p?: Partial<PortfolioProject> }) {
   return (
-    <div className="grid gap-5 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       <Field label="Title" name="title">
         <input id="title" name="title" defaultValue={p?.title ?? ""} required className="input" />
       </Field>
@@ -16,7 +16,7 @@ export function ProjectFields({ p }: { p?: Partial<PortfolioProject> }) {
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Year" name="year">
-          <input id="year" name="year" type="number" defaultValue={p?.year ?? new Date().getFullYear()} className="input" />
+          <input id="year" name="year" type="number" defaultValue={p?.year ?? new Date().getFullYear()} className="input tabular" />
         </Field>
         <Field label="Aspect" name="aspect">
           <select id="aspect" name="aspect" defaultValue={p?.aspect ?? "16:9"} className="input">
@@ -40,12 +40,14 @@ export function ProjectFields({ p }: { p?: Partial<PortfolioProject> }) {
       <Field label="Still / thumbnail">
         <FileUpload purpose="thumbnail" name="thumbnail_url" defaultValue={p?.thumbnail_url} accept="image/*" />
       </Field>
-      <div className="flex flex-col justify-end gap-2 text-[14px]">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="featured" defaultChecked={p?.featured ?? false} className="h-4 w-4 accent-black" /> Featured in hero
+      <div className="grid content-end gap-1">
+        <label className="toggle">
+          <input type="checkbox" name="featured" defaultChecked={p?.featured ?? false} className="switch" />
+          <span>Featured in hero</span>
         </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="published" defaultChecked={p?.published ?? true} className="h-4 w-4 accent-black" /> Visible on site
+        <label className="toggle">
+          <input type="checkbox" name="published" defaultChecked={p?.published ?? true} className="switch" />
+          <span>Visible on site</span>
         </label>
       </div>
     </div>

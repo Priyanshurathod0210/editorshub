@@ -1,12 +1,16 @@
 import { requireEditor } from "@/server/auth";
 import { ActionForm, Submit } from "@/components/action-form";
-import { Field, PageHeader, Section } from "@/components/ui";
+import { Field, PageHeader, Section, StatusBadge } from "@/components/ui";
+import { CopyButton } from "@/components/copy-button";
+import { Icon } from "@/components/icons/icon";
 import { FileUpload } from "@/components/file-upload";
 import { CHARACTERS, Character, characterCss } from "@/components/characters";
 import { TEMPLATES } from "@/templates/registry";
 import { siteUrl } from "@backend/domain/tenant";
 import { domainToken } from "@backend/domain/custom-domain";
 import { saveContent, saveDesign, saveProfile, savePublishing } from "./actions";
+import { TemplatePicker } from "./template-picker";
+import "./site.css";
 
 export const metadata = { title: "Site" };
 
@@ -17,6 +21,8 @@ export default async function SitePage() {
   const c = editor.content ?? {};
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000";
   const url = siteUrl(editor.slug, root, process.env.NEXT_PUBLIC_APP_URL ?? "");
+  const host = url.replace(/^https?:\/\//, "");
+  const token = `dailies-verify=${domainToken(editor.id)}`;
 
   return (
     <>
@@ -26,84 +32,85 @@ export default async function SitePage() {
         description="Everything visitors see on your portfolio. Changes go live as soon as you save."
         actions={
           <a href={url} target="_blank" rel="noreferrer" className="btn btn-secondary">
-            View site ↗
+            View site <Icon name="external" size={14} />
           </a>
         }
       />
 
-      <Section title="Publishing" description="Your address, and whether the site is visible.">
-        <ActionForm action={savePublishing} className="grid gap-5 md:grid-cols-2">
-          <Field label="Address" name="slug">
-            <div className="flex items-center overflow-hidden rounded-[8px] border border-hairline-strong focus-within:border-ink">
-              <input id="slug" name="slug" defaultValue={editor.slug} required className="h-11 flex-1 px-4 text-[15px] outline-none" />
-              <span className="h-11 border-l border-hairline bg-canvas-soft px-3 font-mono text-[13px] leading-[44px] text-body">.{root}</span>
+      <Section title="Publishing" icon="globe" description="Your address, and whether the site is visible.">
+        <ActionForm action={savePublishing} className="st-pub">
+          <div className="st-pub-state">
+            <label className="toggle">
+              <input type="checkbox" name="published" defaultChecked={editor.published} className="switch" />
+              <span className="toggle-t">
+                Site is public
+                <small>{editor.published ? "Anyone with the address can see it." : "A draft: only you can see it."}</small>
+              </span>
+            </label>
+            <span className={`st-host ${editor.published ? "is-live" : ""}`}>
+              <i aria-hidden="true" />
+              <span>{host}</span>
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="slug">
+                Address
+              </label>
+              <div className="st-addr">
+                <input id="slug" name="slug" defaultValue={editor.slug} required autoComplete="off" spellCheck={false} aria-describedby="slug-root" />
+                <span id="slug-root">.{root}</span>
+              </div>
+              <p className="hint">Lowercase letters, numbers and dashes. Old links stop working when you change it.</p>
             </div>
-          </Field>
-          <Field label="Custom domain" name="custom_domain" hint={<>Point a CNAME at <span className="font-mono">cname.{root}</span>, and add a TXT record <span className="font-mono">_dailies.&lt;your domain&gt;</span> = <span className="font-mono">dailies-verify={domainToken(editor.id)}</span> to prove it&apos;s yours. Studio plan and up.</>}>
-            <input id="custom_domain" name="custom_domain" defaultValue={editor.custom_domain ?? ""} placeholder="www.yourname.com" className="input" />
-          </Field>
-          <label className="flex items-center gap-3 text-[14px] md:col-span-2">
-            <input type="checkbox" name="published" defaultChecked={editor.published} className="h-4 w-4 accent-black" />
-            Site is public
-          </label>
-          <div className="md:col-span-2">
+            <div>
+              <label className="label" htmlFor="custom_domain">
+                Custom domain <span className="font-normal text-muted">(Studio plan and up)</span>
+              </label>
+              <input id="custom_domain" name="custom_domain" defaultValue={editor.custom_domain ?? ""} placeholder="www.yourname.com" className="input" spellCheck={false} />
+              {editor.custom_domain ? (
+                <p className="st-domain-state">
+                  <StatusBadge status="active" label="Connected" /> Verified and serving your site.
+                </p>
+              ) : (
+                <p className="hint">Add these two records at your domain&apos;s DNS, then save.</p>
+              )}
+            </div>
+          </div>
+          {!editor.custom_domain && (
+            <div className="st-dns" role="group" aria-label="DNS records for a custom domain">
+              <p className="st-dns-h">DNS records</p>
+              <div className="st-dns-row">
+                <span className="st-dns-t">CNAME</span>
+                <code>your domain</code>
+                <code>cname.{root}</code>
+                <CopyButton value={`cname.${root}`} />
+              </div>
+              <div className="st-dns-row">
+                <span className="st-dns-t">TXT</span>
+                <code>_dailies.your domain</code>
+                <code title={token}>{token}</code>
+                <CopyButton value={token} />
+              </div>
+            </div>
+          )}
+          <div>
             <Submit>Save publishing</Submit>
           </div>
         </ActionForm>
       </Section>
 
-      <Section title="Template" description="Each template is its own design, not a colour swap. You choose within its curated palettes and type.">
+      <Section title="Template" icon="templates" description="Each template is its own design, not a colour swap. You choose within its curated palettes and type.">
         <ActionForm action={saveDesign}>
-          <div className="grid gap-4 lg:grid-cols-3">
-            {TEMPLATES.map((t) => {
-              const active = editor.template_key === t.key;
-              return (
-                <div key={t.key} className="rounded-[12px] border border-hairline-strong p-4 has-[input[name=template_key]:checked]:border-ink has-[input[name=template_key]:checked]:shadow-[0_0_0_1px_#171717]">
-                  <label className="flex cursor-pointer items-baseline justify-between gap-2">
-                    <span className="flex items-center gap-2">
-                      <input type="radio" name="template_key" value={t.key} defaultChecked={active} className="h-4 w-4 accent-black" />
-                      <span className="text-[16px] font-semibold">{t.name}</span>
-                    </span>
-                    {active && <span className="badge">Current</span>}
-                  </label>
-                  <p className="mt-1 text-[13px] text-body">{t.description}</p>
-                  <p className="caption-upper mt-4 text-body">Palette</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {t.palettes.map((p, i) => (
-                      <label key={p.key} className="flex cursor-pointer items-center gap-2 rounded-[6px] border border-hairline px-2 py-1 text-[12px] has-[:checked]:border-ink">
-                        <input type="radio" name={`palette_${t.key}`} value={p.key} defaultChecked={active ? editor.theme?.palette === p.key || (!editor.theme?.palette && i === 0) : i === 0} className="sr-only" />
-                        <span className="flex h-4 w-8 overflow-hidden rounded-[3px] border border-hairline">
-                          <span className="flex-1" style={{ background: p.bg }} />
-                          <span className="w-2" style={{ background: p.accent }} />
-                        </span>
-                        {p.name}
-                      </label>
-                    ))}
-                  </div>
-                  <p className="caption-upper mt-4 text-body">Display type</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {t.displays.map((d, i) => (
-                      <label key={d.key} className="cursor-pointer rounded-[6px] border border-hairline px-2 py-1 text-[12px] has-[:checked]:border-ink">
-                        <input type="radio" name={`display_${t.key}`} value={d.key} defaultChecked={active ? editor.theme?.display === d.key || (!editor.theme?.display && i === 0) : i === 0} className="sr-only" />
-                        {d.name}
-                      </label>
-                    ))}
-                  </div>
-                  <a href={`/preview/${t.key}`} target="_blank" className="link mt-4 inline-block text-[13px]">
-                    Preview with your content ↗
-                  </a>
-                </div>
-              );
-            })}
-          </div>
+          <TemplatePicker templates={TEMPLATES} current={editor.template_key} theme={editor.theme ?? {}} />
           <div className="mt-5">
             <Submit>Use this template</Submit>
           </div>
         </ActionForm>
       </Section>
 
-      <Section title="Profile">
-        <ActionForm action={saveProfile} className="grid gap-5 md:grid-cols-2">
+      <Section title="Profile" icon="clients" description="Who you are, as your template introduces you.">
+        <ActionForm action={saveProfile} className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <Field label="Name" name="display_name">
             <input id="display_name" name="display_name" defaultValue={editor.display_name} required className="input" />
           </Field>
@@ -127,13 +134,13 @@ export default async function SitePage() {
             <FileUpload purpose="avatar" name="avatar_url" defaultValue={editor.avatar_url} accept="image/*" />
           </Field>
           <fieldset className="md:col-span-2">
-            <p className="label">Character</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <legend className="label">Character</legend>
+            <div className="st-chars">
               {CHARACTERS.map((ch) => (
-                <label key={ch.key} className="flex cursor-pointer flex-col items-center rounded-[12px] border border-hairline-strong p-3 has-[:checked]:border-ink has-[:checked]:shadow-[0_0_0_1px_#171717]">
+                <label key={ch.key} className="pick">
                   <input type="radio" name="character_key" value={ch.key} defaultChecked={editor.character_key === ch.key} className="sr-only" />
                   <Character k={ch.key} size={56} />
-                  <span className="mt-1 text-[12px]">{ch.name}</span>
+                  <span>{ch.name}</span>
                 </label>
               ))}
             </div>
@@ -144,19 +151,27 @@ export default async function SitePage() {
         </ActionForm>
       </Section>
 
-      <Section title="Sections" description={<>One item per line. Use <span className="font-mono">Title | description</span>.</>}>
-        <ActionForm action={saveContent} className="grid gap-5 md:grid-cols-2">
+      <Section
+        title="Sections"
+        icon="versions"
+        description={
+          <>
+            One item per line. Use <span className="font-mono text-ink">Title | description</span>.
+          </>
+        }
+      >
+        <ActionForm action={saveContent} className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <Field label="Services" name="services">
-            <textarea id="services" name="services" rows={5} className="input font-mono text-[13px]" defaultValue={lines(c.services?.map((s) => ({ a: s.title, b: s.body })))} />
+            <textarea id="services" name="services" rows={5} className="input st-mono-area" defaultValue={lines(c.services?.map((s) => ({ a: s.title, b: s.body })))} />
           </Field>
           <Field label="Process" name="process">
-            <textarea id="process" name="process" rows={5} className="input font-mono text-[13px]" defaultValue={lines(c.process?.map((s) => ({ a: s.title, b: s.body })))} />
+            <textarea id="process" name="process" rows={5} className="input st-mono-area" defaultValue={lines(c.process?.map((s) => ({ a: s.title, b: s.body })))} />
           </Field>
           <Field label="Numbers" name="stats" hint="Up to 4, e.g. 120+ | films delivered">
-            <textarea id="stats" name="stats" rows={4} className="input font-mono text-[13px]" defaultValue={lines(c.stats?.map((s) => ({ a: s.value, b: s.label })))} />
+            <textarea id="stats" name="stats" rows={4} className="input st-mono-area" defaultValue={lines(c.stats?.map((s) => ({ a: s.value, b: s.label })))} />
           </Field>
           <Field label="Links" name="socials" hint="e.g. Instagram | https://instagram.com/you">
-            <textarea id="socials" name="socials" rows={4} className="input font-mono text-[13px]" defaultValue={lines(c.socials?.map((s) => ({ a: s.label, b: s.url })))} />
+            <textarea id="socials" name="socials" rows={4} className="input st-mono-area" defaultValue={lines(c.socials?.map((s) => ({ a: s.label, b: s.url })))} />
           </Field>
           <Field label="Tools" name="tools" hint="Comma separated.">
             <input id="tools" name="tools" className="input" defaultValue={(c.tools ?? []).join(", ")} />

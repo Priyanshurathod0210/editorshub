@@ -125,6 +125,8 @@
   .dash-search kbd { display: none; }
 }
 
+/* in-page anchors (#plan, #payments) clear the floating top bar */
+.dash-page [id] { scroll-margin-top: 92px; }
 .dash-page { margin: 0 auto; max-width: 1180px; padding: clamp(28px, 4vw, 52px) clamp(8px, 2.4vw, 32px) 128px; }
 @media (min-width: 960px) { .dash-page { padding-bottom: 96px; } }
 

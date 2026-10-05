@@ -168,7 +168,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/dashboa
               first.
             </p>
           ) : (
-            <ActionForm action={createManualInvoice} className="grid gap-5 md:grid-cols-3">
+            <ActionForm action={createManualInvoice} className="grid grid-cols-1 gap-5 md:grid-cols-3">
               <Field label="Client" name="client_id">
                 <select id="client_id" name="client_id" className="input" required>
                   {(clients ?? []).map((c) => (

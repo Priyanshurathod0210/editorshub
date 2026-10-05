@@ -2,14 +2,19 @@ import { requireEditor, planFor } from "@/server/auth";
 import { createAdminClient } from "@backend/db/admin";
 import { ActionForm, Submit } from "@/components/action-form";
 import { CopyButton } from "@/components/copy-button";
-import { Field, PageHeader, Section, StatusBadge, fmtDate } from "@/components/ui";
+import { Disclose, Field, PageHeader, Section, StatusBadge, fmtDate } from "@/components/ui";
+import { Icon } from "@/components/icons/icon";
+import { daysUntil } from "@/lib/time";
 import { formatINR } from "@backend/domain/money";
 import { env } from "@backend/config/env";
 import type { Plan } from "@backend/db/types";
 import { GB, formatBytes, storageUsedBytes } from "@backend/billing/storage-quota";
 import { cancelPlan, deleteAccount, disconnectPayments, saveBusiness, savePaymentKeys, subscribePlan } from "./actions";
+import "../site/site.css";
 
 export const metadata = { title: "Settings" };
+
+const TRIAL_DAYS = 14;
 
 const FEATURES: [keyof Plan["features"], string][] = [
   ["portfolio", "Portfolio site with all templates"],
@@ -17,6 +22,8 @@ const FEATURES: [keyof Plan["features"], string][] = [
   ["shop", "Shop for LUTs, presets and templates"],
   ["client_delivery", "Client review, invoices and paid unlocks"],
 ];
+
+const EVENTS = ["payment.captured", "order.paid", "subscription.charged", "subscription.pending", "subscription.halted", "subscription.cancelled", "subscription.completed"];
 
 export default async function SettingsPage() {
   const { editor } = await requireEditor();
@@ -30,125 +37,181 @@ export default async function SettingsPage() {
   const limit = state.plan.storage_gb * GB;
   const pct = Math.min(100, (used / limit) * 100);
   const webhookUrl = `${env.appUrl()}/api/webhooks/razorpay/${editor.id}`;
+  const trialDays = state.sub.status === "trialing" && state.sub.trial_ends_at ? daysUntil(state.sub.trial_ends_at) : null;
 
   return (
     <>
-      <PageHeader title="Settings" />
+      <PageHeader title="Settings" description="Your plan, how clients pay you, and the details printed on invoices." />
 
-      <div id="plan">
-        <Section
-          title="Plan"
-          description={
-            <>
-              You&apos;re on <strong className="text-ink">{state.plan.name}</strong> <StatusBadge status={state.sub.status} />
-              {state.sub.status === "trialing" && state.sub.trial_ends_at && ` until ${fmtDate(state.sub.trial_ends_at)}`}
-              {state.sub.current_period_end && state.sub.status !== "trialing" && ` · renews ${fmtDate(state.sub.current_period_end)}`}
-              {state.sub.cancel_at_period_end && " · ends at period close"}
-            </>
-          }
-        >
-          <div className="mb-6">
-            <div className="flex justify-between text-[13px]">
-              <span className="font-medium">Storage</span>
-              <span className="text-body">
-                {formatBytes(used)} of {state.plan.storage_gb} GB
-              </span>
-            </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-strong">
-              <div className={`h-full ${pct > 90 ? "bg-error-ink" : "bg-ink"}`} style={{ width: `${Math.max(1, pct)}%` }} />
-            </div>
-          </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {((plans ?? []) as Plan[]).map((p) => {
-              const current = p.key === state.plan.key && state.sub.status === "active";
-              const featured = p.key === "pro";
-              return (
-                <div key={p.key} className={`${featured ? "card-dark" : "card"} flex flex-col p-6`}>
-                  <p className="text-[16px] font-semibold">{p.name}</p>
-                  <p className="mt-2">
-                    <span className="display-md">{formatINR(p.price_paise)}</span>
-                    <span className={featured ? "text-on-dark-soft" : "text-body"}>/month</span>
-                  </p>
-                  <ul className={`mt-4 flex-1 space-y-2 text-[13px] ${featured ? "text-on-dark-soft" : "text-body"}`}>
-                    {FEATURES.filter(([k]) => p.features[k]).map(([, label]) => (
-                      <li key={label}>✓ {label}</li>
-                    ))}
-                    <li>✓ {p.storage_gb} GB storage</li>
-                  </ul>
-                  <ActionForm action={subscribePlan.bind(null, p.key)} className="mt-5">
-                    {current ? (
-                      <span className="badge">Current plan</span>
-                    ) : (
-                      <Submit variant={featured ? "secondary" : "primary"} className="w-full">
-                        {state.sub.status === "active" ? `Switch to ${p.name}` : `Choose ${p.name}`}
-                      </Submit>
-                    )}
-                  </ActionForm>
+      <Section
+        id="plan"
+        title="Plan"
+        icon="card"
+        description={
+          <>
+            You&apos;re on <strong className="text-ink">{state.plan.name}</strong>
+            {state.sub.cancel_at_period_end && ", ending when this period closes"}.
+          </>
+        }
+        actions={<StatusBadge status={state.sub.status} />}
+      >
+        <div className="st-now">
+          <div>
+            <p className="st-now-k">{trialDays !== null ? "Trial" : "Billing"}</p>
+            {trialDays !== null ? (
+              <>
+                <p className="st-now-v tabular">
+                  {trialDays} {trialDays === 1 ? "day" : "days"} left
+                </p>
+                <div className="meter" role="meter" aria-label="Trial used" aria-valuenow={TRIAL_DAYS - trialDays} aria-valuemin={0} aria-valuemax={TRIAL_DAYS}>
+                  <i style={{ ["--k" as string]: Math.min(1, Math.max(0, (TRIAL_DAYS - trialDays) / TRIAL_DAYS)) }} />
                 </div>
-              );
-            })}
+                <p className="st-now-s">Ends {fmtDate(state.sub.trial_ends_at)}. Choose a plan below to keep everything running.</p>
+              </>
+            ) : (
+              <>
+                <p className="st-now-v">
+                  <span className="tabular">{formatINR(state.plan.price_paise)}</span>
+                  <span className="text-[13px] font-medium tracking-normal text-muted [font-stretch:100%]">a month</span>
+                </p>
+                <p className="st-now-s">
+                  {state.sub.current_period_end ? `${state.sub.cancel_at_period_end ? "Ends" : "Renews"} ${fmtDate(state.sub.current_period_end)}` : "No renewal date"}
+                </p>
+              </>
+            )}
           </div>
-          {state.sub.status === "active" && !state.sub.cancel_at_period_end && (
-            <ActionForm action={cancelPlan} confirm="Cancel at the end of this billing period?" className="mt-5">
-              <Submit variant="danger">Cancel plan</Submit>
-            </ActionForm>
-          )}
-        </Section>
-      </div>
-
-      <div id="payments">
-        <Section
-          title="Get paid: Razorpay"
-          description="Client payments go straight to your own Razorpay account. The platform never holds your money."
-          actions={acct ? <StatusBadge status={acct.mode === "live" ? "active" : "trialing"} label={acct.mode === "live" ? "Live" : "Test mode"} /> : undefined}
-        >
-          {acct && (
-            <p className="mb-5 text-[14px]">
-              Connected as <span className="font-mono">{acct.razorpay_key_id}</span>
-              {!acct.razorpay_webhook_secret_enc && <span className="text-warning"> · add a webhook secret so retainers and missed payments sync automatically</span>}
-            </p>
-          )}
-          <ActionForm action={savePaymentKeys} className="grid gap-4 md:grid-cols-3">
-            <Field label="Key ID" name="key_id" hint="Razorpay Dashboard → Account & Settings → API keys">
-              <input id="key_id" name="key_id" defaultValue={acct?.razorpay_key_id ?? ""} placeholder="rzp_test_…" className="input font-mono text-[13px]" required />
-            </Field>
-            <Field label="Key Secret" name="key_secret" hint="Stored encrypted. Never shown again.">
-              <input id="key_secret" name="key_secret" type="password" autoComplete="off" className="input font-mono text-[13px]" required />
-            </Field>
-            <Field label="Webhook secret" name="webhook_secret" hint="The secret you set on the webhook below.">
-              <input id="webhook_secret" name="webhook_secret" type="password" autoComplete="off" className="input font-mono text-[13px]" />
-            </Field>
-            <div className="md:col-span-3">
-              <p className="label">Webhook URL</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <code className="rounded-[8px] bg-surface-dark px-3 py-2 font-mono text-[12px] text-white">{webhookUrl}</code>
-                <CopyButton value={webhookUrl} />
+          <div>
+            <p className="st-now-k">Storage</p>
+            <div className="st-now-row">
+              <span className="text-body">
+                <b className="text-ink">{formatBytes(used)}</b> of {state.plan.storage_gb} GB
+              </span>
+              <span className={`tabular ${pct > 90 ? "text-error-ink" : "text-muted"}`}>{Math.round(pct)}%</span>
+            </div>
+            <div className={`meter ${pct > 90 ? "is-hot" : ""}`} role="meter" aria-label="Storage used" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+              <i style={{ ["--k" as string]: Math.max(0.01, pct / 100) }} />
+            </div>
+            <p className="st-now-s">{pct > 90 ? "Nearly full. Delete old masters or move up a plan." : "Masters, shop files and site images. Previews don't count."}</p>
+          </div>
+        </div>
+        <div className="st-plans">
+          {((plans ?? []) as Plan[]).map((p) => {
+            const current = p.key === state.plan.key && state.sub.status === "active";
+            return (
+              <div key={p.key} className={`st-plan ${p.key === "pro" ? "is-pro" : ""} ${current ? "is-current" : ""}`}>
+                <div className="st-plan-h">
+                  <p>{p.name}</p>
+                  {current ? <span className="badge badge-success badge-dot">Current</span> : p.key === "pro" ? <span className="badge">Everything</span> : null}
+                </div>
+                <p className="st-plan-p">
+                  <b className="tabular">{formatINR(p.price_paise)}</b> <span>a month</span>
+                </p>
+                <ul>
+                  {FEATURES.filter(([k]) => p.features[k]).map(([, label]) => (
+                    <li key={label}>
+                      <Icon name="check" size={14} weight={2.4} /> {label}
+                    </li>
+                  ))}
+                  <li>
+                    <Icon name="check" size={14} weight={2.4} /> {p.storage_gb} GB storage
+                  </li>
+                </ul>
+                <ActionForm action={subscribePlan.bind(null, p.key)}>
+                  {current ? (
+                    <span className="is-here">
+                      <Icon name="check" size={15} weight={2.2} /> Your plan
+                    </span>
+                  ) : (
+                    <Submit variant={p.key === "pro" ? "primary" : "secondary"} className="w-full">
+                      {state.sub.status === "active" ? `Switch to ${p.name}` : `Choose ${p.name}`}
+                    </Submit>
+                  )}
+                </ActionForm>
               </div>
-              <p className="hint">
-                Events: <span className="font-mono">payment.captured, order.paid, subscription.charged, subscription.pending, subscription.halted, subscription.cancelled, subscription.completed</span>
-              </p>
-            </div>
-            <div className="md:col-span-3">
-              <Submit>{acct ? "Update keys" : "Connect Razorpay"}</Submit>
-            </div>
-          </ActionForm>
-          {acct && (
-            <ActionForm action={disconnectPayments} confirm="Disconnect? Clients won't be able to pay online until you reconnect." className="mt-4">
-              <Submit variant="danger">Disconnect</Submit>
+            );
+          })}
+        </div>
+        {state.sub.status === "active" && !state.sub.cancel_at_period_end && (
+          <div className="st-quiet-row">
+            <span>Cancelling keeps everything working until the end of the period you&apos;ve paid for.</span>
+            <ActionForm action={cancelPlan} confirm="Cancel at the end of this billing period?">
+              <Submit variant="danger" className="btn-sm">
+                Cancel plan
+              </Submit>
             </ActionForm>
-          )}
-        </Section>
-      </div>
+          </div>
+        )}
+      </Section>
 
-      <Section title="Invoicing and retainer defaults" description="New retainers start with these. You can override them per client.">
-        <ActionForm action={saveBusiness} className="grid gap-4 md:grid-cols-3">
-          <Field label="Invoice prefix" name="invoice_prefix">
+      <Section
+        id="payments"
+        title="Get paid: Razorpay"
+        icon="rupee"
+        description="Client payments go straight to your own Razorpay account. The platform never holds your money."
+        actions={acct ? <StatusBadge status={acct.mode === "live" ? "active" : "trialing"} label={acct.mode === "live" ? "Live" : "Test mode"} /> : undefined}
+      >
+        {acct ? (
+          <div className="st-conn">
+            <span className="st-conn-dot" aria-hidden="true" />
+            <span>
+              Connected as <code>{acct.razorpay_key_id}</code>
+            </span>
+            <span className="text-muted">· updated {fmtDate(acct.updated_at)}</span>
+          </div>
+        ) : (
+          <p className="note note-info mb-5">Not connected yet. Until you add your keys, clients can&apos;t pay invoices online and videos only unlock when you mark invoices paid.</p>
+        )}
+        {acct && !acct.razorpay_webhook_secret_enc && <p className="note note-warn mb-5">Add a webhook secret so retainers and missed payments sync automatically.</p>}
+        <ActionForm action={savePaymentKeys} className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <Field label="Key ID" name="key_id" hint="Razorpay Dashboard, Account & Settings, API keys.">
+            <input id="key_id" name="key_id" defaultValue={acct?.razorpay_key_id ?? ""} placeholder="rzp_test_…" className="input font-mono text-[13px]" required spellCheck={false} />
+          </Field>
+          <Field label="Key Secret" name="key_secret" hint="Stored encrypted. Never shown again.">
+            <input id="key_secret" name="key_secret" type="password" autoComplete="off" className="input font-mono text-[13px]" required />
+          </Field>
+          <Field label="Webhook secret" name="webhook_secret" hint="The secret you set on the webhook below.">
+            <input id="webhook_secret" name="webhook_secret" type="password" autoComplete="off" className="input font-mono text-[13px]" />
+          </Field>
+          <div className="md:col-span-3">
+            <p className="label" id="hook-l">
+              Webhook URL
+            </p>
+            <div className="st-hook" aria-labelledby="hook-l">
+              <code title={webhookUrl}>{webhookUrl}</code>
+              <CopyButton value={webhookUrl} />
+            </div>
+            <p className="hint">Turn on these events for it:</p>
+            <div className="st-events">
+              {EVENTS.map((e) => (
+                <code key={e}>{e}</code>
+              ))}
+            </div>
+          </div>
+          <div className="dash-actions md:col-span-3">
+            <Submit>{acct ? "Update keys" : "Connect Razorpay"}</Submit>
+          </div>
+        </ActionForm>
+        {acct && (
+          <div className="st-quiet-row">
+            <span>Disconnecting stops online payments until you reconnect. Paid work stays unlocked.</span>
+            <ActionForm action={disconnectPayments} confirm="Disconnect? Clients won't be able to pay online until you reconnect.">
+              <Submit variant="danger" className="btn-sm">
+                Disconnect
+              </Submit>
+            </ActionForm>
+          </div>
+        )}
+      </Section>
+
+      <Section title="Invoicing and retainer defaults" icon="invoices" description="New retainers start with these. You can override them per client.">
+        <ActionForm action={saveBusiness} className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <Field label="Invoice prefix" name="invoice_prefix" hint="Numbers run on from here, e.g. MK-0007.">
             <input id="invoice_prefix" name="invoice_prefix" defaultValue={editor.invoice_prefix} className="input font-mono" />
           </Field>
           <Field label="GSTIN" name="gstin" hint="Optional. Printed on invoices.">
             <input id="gstin" name="gstin" defaultValue={editor.gstin ?? ""} className="input font-mono" />
           </Field>
-          <div />
+          <div className="hidden md:block" />
           <div className="md:col-span-3">
             <Field label="Business address" name="business_address">
               <textarea id="business_address" name="business_address" rows={2} defaultValue={editor.business_address ?? ""} className="input" />
@@ -178,26 +241,34 @@ export default async function SettingsPage() {
           </div>
         </ActionForm>
       </Section>
-      <Section title="Your data" description="Everything we hold about your studio belongs to you.">
-        <div className="flex flex-wrap items-center gap-3">
+
+      <Section title="Your data" icon="shield" description="Everything we hold about your studio belongs to you.">
+        <div className="st-export">
           <a href="/api/account/export" className="btn btn-secondary">
-            Download all my data (JSON)
+            Download all my data
           </a>
-          <span className="text-[13px] text-body">Site, work, clients, projects, comments, invoices, shop orders and activity.</span>
+          <p>One JSON file: site, work, clients, projects, comments, invoices, shop orders and activity.</p>
         </div>
-        <details className="mt-6 rounded-[12px] border border-hairline-strong p-4">
-          <summary className="cursor-pointer text-[14px] font-medium text-error-ink">Delete my account</summary>
-          <p className="mt-3 max-w-xl text-[14px] text-body">
-            This permanently deletes your site, clients, every uploaded file and all invoices, and cancels your plan. Clients lose access to their links. It can&apos;t be undone, so download your data first.
-          </p>
-          <ActionForm action={deleteAccount} confirm="Delete everything permanently?" className="mt-4 flex flex-wrap items-end gap-3">
-            <Field label={`Type ${editor.slug} to confirm`} name="confirm">
-              <input id="confirm" name="confirm" autoComplete="off" className="input w-64" />
-            </Field>
-            <Submit variant="danger">Delete account</Submit>
-          </ActionForm>
-        </details>
       </Section>
+
+      <div className="dash-danger">
+        <div className="st-delete w-full">
+          <div>
+            <p className="dash-danger-h">Delete my account</p>
+            <p className="dash-danger-b">
+              Permanently deletes your site, clients, every uploaded file and all invoices, and cancels your plan. Clients lose access to their links. It can&apos;t be undone, so download your data first.
+            </p>
+          </div>
+          <Disclose title="I understand, delete it" icon="arrow">
+            <ActionForm action={deleteAccount} confirm="Delete everything permanently?">
+              <Field label={`Type ${editor.slug} to confirm`} name="confirm">
+                <input id="confirm" name="confirm" autoComplete="off" spellCheck={false} className="input font-mono" />
+              </Field>
+              <Submit variant="danger">Delete account</Submit>
+            </ActionForm>
+          </Disclose>
+        </div>
+      </div>
     </>
   );
 }

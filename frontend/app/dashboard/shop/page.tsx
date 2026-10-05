@@ -13,7 +13,7 @@ export const metadata = { title: "Shop" };
 function ProductFields({ p }: { p?: Product }) {
   const key = p?.id ?? "new";
   return (
-    <div className="grid gap-5 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       <Field label="Title" name={`title-${key}`}>
         <input id={`title-${key}`} name="title" defaultValue={p?.title} required className="input" placeholder="Teal & Tungsten LUT pack" />
       </Field>
