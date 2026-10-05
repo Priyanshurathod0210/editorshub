@@ -3,6 +3,9 @@
 import { useActionState, useMemo, useRef, useState } from "react";
 import type { Comment } from "@backend/db/types";
 import type { ActionResult } from "@/components/action-form";
+import { Monogram } from "@/components/ui";
+import { Icon } from "@/components/icons/icon";
+import "@/app/c/[token]/portal.css";
 
 type Props = {
   src: string | null;
@@ -55,10 +58,12 @@ export function ReviewPlayer({ src, poster, duration, comments, canComment, view
     video.current.pause();
   };
 
+  const pct = (sec: number) => `${Math.min(100, Math.max(0, (sec / dur) * 100))}%`;
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+    <div className="pt-player">
       <div>
-        <div className="relative overflow-hidden rounded-[12px] bg-black">
+        <div className="pt-well">
           {src ? (
             <video
               ref={video}
@@ -72,20 +77,20 @@ export function ReviewPlayer({ src, poster, duration, comments, canComment, view
               onContextMenu={(e) => e.preventDefault()}
               onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
               onLoadedMetadata={(e) => setDur(e.currentTarget.duration || duration || 0)}
-              className="aspect-video w-full"
             />
           ) : (
-            <div className="grid aspect-video place-items-center text-center text-[14px] text-on-dark-soft">
+            <div className="pt-wait" role="status">
               <div>
-                <div className="mx-auto mb-3 h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-white" />
+                <div className="pt-spin" aria-hidden="true" />
                 {processing ?? "Preparing preview…"}
               </div>
             </div>
           )}
         </div>
-        {/* Marker rail */}
-        <div className="relative mt-3 h-6 rounded-[6px] bg-surface-strong" aria-label="Comment markers">
-          {dur > 0 && <div className="absolute inset-y-0 left-0 rounded-[6px] bg-hairline-strong" style={{ width: `${(t / dur) * 100}%` }} />}
+        {/* Notes on the timeline: client notes solid, editor notes hollow, done ones small and grey. */}
+        <div className="pt-rail" role="group" aria-label="Notes on the timeline">
+          {dur > 0 && <div className="pt-done" style={{ width: pct(t) }} />}
+          {dur > 0 && <div className="pt-head" style={{ left: pct(t) }} />}
           {dur > 0 &&
             top
               .filter((c) => c.timestamp_seconds != null)
@@ -94,45 +99,66 @@ export function ReviewPlayer({ src, poster, duration, comments, canComment, view
                   key={c.id}
                   type="button"
                   title={`${tc(c.timestamp_seconds!)} ${c.body.slice(0, 60)}`}
+                  aria-label={`Go to ${tc(c.timestamp_seconds!)}: note by ${c.author_name}${c.resolved ? ", done" : ""}`}
                   onClick={() => seek(c.timestamp_seconds!)}
-                  className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ${c.resolved ? "bg-muted" : c.author_type === "client" ? "bg-preview" : "bg-ink"}`}
-                  style={{ left: `${(c.timestamp_seconds! / dur) * 100}%` }}
+                  className={`pt-mark ${c.resolved ? "is-done" : c.author_type === "client" ? "is-client" : "is-editor"}`}
+                  style={{ left: pct(c.timestamp_seconds!) }}
                 />
               ))}
         </div>
-        <p className="mt-2 font-mono text-[12px] text-body">
-          {tc(t)} / {tc(dur)}
-        </p>
+        <div className="pt-meta">
+          <p className="pt-tc tabular">
+            {tc(t)} <span>/ {tc(dur)}</span>
+          </p>
+          <p className="pt-key" aria-hidden="true">
+            <span>
+              <i className="is-client" /> Client
+            </span>
+            <span>
+              <i className="is-editor" /> Editor
+            </span>
+            <span>
+              <i className="is-done" /> Done
+            </span>
+          </p>
+        </div>
       </div>
 
-      <aside className="card flex max-h-[640px] flex-col">
-        <div className="border-b border-hairline px-4 py-3">
-          <p className="text-[14px] font-semibold">Notes ({top.length})</p>
+      <aside className="card pt-notes" aria-label="Notes">
+        <div className="pt-notes-h">
+          <h2>Notes</h2>
+          <span className="tabular">{top.length}</span>
         </div>
-        <ul className="flex-1 space-y-1 overflow-y-auto p-2">
-          {top.length === 0 && <li className="p-3 text-[13px] text-body">No notes yet. Pause on a frame and write what you&apos;d change.</li>}
+        <ul className="pt-list">
+          {top.length === 0 && <li className="pt-empty">No notes yet. Pause on a frame and write what you&apos;d change.</li>}
           {top.map((c) => (
-            <li key={c.id} className={`rounded-[8px] p-3 ${c.resolved ? "opacity-50" : ""} hover:bg-canvas-soft`}>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[13px] font-semibold">
-                  {c.author_name}
-                  <span className="ml-1 font-normal text-body">{c.author_type === "editor" ? "· editor" : ""}</span>
+            <li key={c.id} className={`pt-note ${c.resolved ? "is-done" : ""}`}>
+              <div className="pt-note-h">
+                <Monogram name={c.author_name} />
+                <p className="pt-who">
+                  <span>{c.author_name}</span>
+                  <span className="pt-role">{c.author_type === "editor" ? "Editor" : "Client"}</span>
+                  {c.resolved && <span className="pt-role">· Done</span>}
                 </p>
                 {c.timestamp_seconds != null && (
-                  <button type="button" onClick={() => seek(c.timestamp_seconds!)} className="rounded-[4px] bg-surface-strong px-1.5 py-0.5 font-mono text-[11px] hover:bg-hairline-strong">
+                  <button type="button" onClick={() => seek(c.timestamp_seconds!)} className="pt-at tabular" aria-label={`Go to ${tc(c.timestamp_seconds)}`}>
                     {tc(c.timestamp_seconds)}
                   </button>
                 )}
               </div>
-              <p className="mt-1 whitespace-pre-wrap text-[14px] text-ink">{c.body}</p>
+              <p className="pt-body">{c.body}</p>
               {(replies.get(c.id) ?? []).map((r) => (
-                <div key={r.id} className="mt-2 border-l-2 border-hairline-strong pl-3">
-                  <p className="text-[12px] font-semibold">{r.author_name}</p>
-                  <p className="whitespace-pre-wrap text-[13px]">{r.body}</p>
+                <div key={r.id} className="pt-reply">
+                  <p>
+                    {r.author_name}
+                    <span>{r.author_type === "editor" ? "Editor" : "Client"}</span>
+                  </p>
+                  <p>{r.body}</p>
                 </div>
               ))}
               {viewer === "editor" && onResolve && (
-                <button type="button" onClick={() => onResolve(c.id, !c.resolved)} className="mt-2 text-[12px] text-body hover:text-ink">
+                <button type="button" onClick={() => onResolve(c.id, !c.resolved)} className="pt-resolve">
+                  <Icon name={c.resolved ? "retainer" : "check"} size={13} weight={2.2} />
                   {c.resolved ? "Reopen" : "Mark done"}
                 </button>
               )}
@@ -147,30 +173,40 @@ export function ReviewPlayer({ src, poster, duration, comments, canComment, view
               setPinnedAt(null);
               return action(fd);
             }}
-            className="border-t border-hairline p-3"
+            className="pt-compose"
           >
+            <label htmlFor="note-body" className="sr-only">
+              Your note
+            </label>
             <textarea
+              id="note-body"
               name="body"
               required
               maxLength={4000}
               rows={3}
               placeholder={viewer === "client" ? "What should change here?" : "Reply or add a note"}
-              className="input text-[14px]"
+              className="input"
               onFocus={() => {
                 video.current?.pause();
                 setPinnedAt(video.current?.currentTime ?? 0);
               }}
             />
-            <div className="mt-2 flex items-center justify-between">
-              <label className="flex items-center gap-2 text-[12px] text-body">
-                <input type="checkbox" checked={pin} onChange={(e) => setPin(e.target.checked)} className="accent-black" />
-                at <span className="font-mono">{tc(pinnedAt ?? t)}</span>
+            <div className="pt-compose-f">
+              <label className="pt-pin">
+                <input type="checkbox" checked={pin} onChange={(e) => setPin(e.target.checked)} className="check" />
+                <span>
+                  Pin at <b className="tabular">{tc(pinnedAt ?? t)}</b>
+                </span>
               </label>
               <button className="btn btn-primary btn-sm" disabled={pending}>
                 {pending ? "Sending…" : "Add note"}
               </button>
             </div>
-            {state?.error && <p className="mt-2 text-[12px] text-error-ink">{state.error}</p>}
+            {state?.error && (
+              <p role="alert" className="note note-error pt-err">
+                {state.error}
+              </p>
+            )}
           </form>
         )}
       </aside>

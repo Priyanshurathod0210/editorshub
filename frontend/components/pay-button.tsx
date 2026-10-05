@@ -50,7 +50,10 @@ export function PayButton({ label, orderEndpoint, verifyEndpoint, simulateEndpoi
         name: o.name,
         description: o.description,
         prefill: o.prefill,
-        theme: { color: "#000000" },
+        // Razorpay can't read CSS variables, so this is the one literal colour in
+        // the app: the Night ground (--color-canvas). The checkout sheet is light,
+        // so it gives a near-black header and buttons that match the portal.
+        theme: { color: "#0b0b0c" },
         handler: async (r: Record<string, string>) => {
           const v = await fetch(verifyEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, ...r }) });
           const j = await v.json();
@@ -79,13 +82,17 @@ export function PayButton({ label, orderEndpoint, verifyEndpoint, simulateEndpoi
   }
 
   return (
-    <div>
-      <button type="button" onClick={pay} disabled={busy} className="btn btn-primary h-12 w-full text-[15px]">
+    <div className="pay">
+      <button type="button" onClick={pay} disabled={busy} className="btn btn-primary">
         {busy ? "Opening checkout…" : label}
       </button>
-      {err && <p className="mt-3 text-[13px] text-error-ink">{err}</p>}
+      {err && (
+        <p role="alert" className="note note-error pay-err">
+          {err}
+        </p>
+      )}
       {canSimulate && simulateEndpoint && (
-        <button type="button" onClick={simulate} disabled={busy} className="btn btn-secondary mt-3 w-full">
+        <button type="button" onClick={simulate} disabled={busy} className="btn btn-secondary pay-sim">
           Simulate payment (development only)
         </button>
       )}

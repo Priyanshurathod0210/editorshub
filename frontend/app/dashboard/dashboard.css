@@ -300,16 +300,6 @@ a.dash-check-t:hover svg, a.dash-check-t:focus-visible svg { opacity: 1; transfo
 .dash-log time { font-size: 12px; color: var(--color-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* ---- building blocks shared by the screens ------------------------------- */
-/* A person in initials (clients, message senders). */
-.dash-mono {
-  --ms: 36px;
-  flex: none; display: grid; place-items: center; width: var(--ms); height: var(--ms); border-radius: 50%;
-  font-family: var(--font-display); font-stretch: 112%; font-weight: 620; font-size: calc(var(--ms) * 0.34); line-height: 1; letter-spacing: -0.02em;
-  color: var(--color-ink); background: radial-gradient(circle at 35% 25%, #36363c, #18181b 72%);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1) inset, 0 1px 0 rgb(255 255 255 / 0.12) inset;
-}
-.dash-mono-lg { --ms: 48px; }
-
 /* Rows whose title is a link: the link's ::after stretches over the row, so
    the whole row is clickable while there is still exactly one link to tab
    to and to read out. Controls inside a row sit above the stretch. */

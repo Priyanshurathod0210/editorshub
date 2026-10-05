@@ -309,6 +309,16 @@
     .glass { background: var(--color-surface-strong); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   }
 
+  /* A person in initials (clients, message senders, note authors). components/ui.tsx#Monogram. */
+  .dash-mono {
+    --ms: 36px;
+    flex: none; display: grid; place-items: center; width: var(--ms); height: var(--ms); border-radius: 50%;
+    font-family: var(--font-display); font-stretch: 112%; font-weight: 620; font-size: calc(var(--ms) * 0.34); line-height: 1; letter-spacing: -0.02em;
+    color: var(--color-ink); background: radial-gradient(circle at 35% 25%, #36363c, #18181b 72%);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1) inset, 0 1px 0 rgb(255 255 255 / 0.12) inset;
+  }
+  .dash-mono-lg { --ms: 48px; }
+
   /* ---- badges --------------------------------------------------------- */
   .badge {
     --tone: var(--color-body);
