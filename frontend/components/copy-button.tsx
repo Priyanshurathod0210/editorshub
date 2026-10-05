@@ -1,20 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/icons/icon";
 
-export function CopyButton({ value, label = "Copy" }: { value: string; label?: string }) {
+/** Copies a value and says so: the label turns to "Copied" and screen readers hear it. */
+export function CopyButton({ value, label = "Copy", className = "" }: { value: string; label?: string; className?: string }) {
   const [done, setDone] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   return (
     <button
       type="button"
-      className="btn btn-secondary btn-sm"
+      className={`btn btn-secondary btn-sm copy ${done ? "is-done" : ""} ${className}`}
       onClick={async () => {
-        await navigator.clipboard.writeText(value);
+        try {
+          await navigator.clipboard.writeText(value);
+        } catch {
+          return;
+        }
         setDone(true);
-        setTimeout(() => setDone(false), 1500);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setDone(false), 1600);
       }}
     >
-      {done ? "Copied" : label}
+      <Icon name={done ? "check" : "copy"} size={14} weight={done ? 2.4 : 1.8} />
+      <span>{done ? "Copied" : label}</span>
+      <span className="sr-only" aria-live="polite">
+        {done ? "Copied to clipboard" : ""}
+      </span>
     </button>
   );
 }

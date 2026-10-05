@@ -12,7 +12,7 @@ merges PRs himself.
 
 ## 1. Where things stand
 
-**Status as of 2026-10-05 18:26 UTC.** The thread that wrote this file updates
+**Status as of 2026-10-05 19:00 UTC.** The thread that wrote this file updates
 this block in every checkpoint commit. If the block is older than the latest
 commit on the branch, trust `git log` over the block.
 
@@ -24,22 +24,23 @@ commit on the branch, trust `git log` over the block.
 | Shared building blocks: `Segmented`, `.pick`, `.note`, `.meter`, `Section icon=` | Done. On `main`, live. |
 | Motion engine, glass engine, depth icons | Done. On `main`, live. |
 | Docs: DESIGN.md "Night", DECISIONS D-02 and D-22 to D-24, CLAUDE.md | Done. On `main`. |
-| Group **clients** (clients, projects, editor review screen) | In progress, not committed yet. |
-| Group **money** (invoices, inbox, shop, invoice document) | In progress, not committed yet. |
+| Group **clients** (clients, projects, editor review screen) | Done. On `claude/zealous-bell-numr8r` (checkpoint "Night: clients, projects and the review screen"). |
+| Group **money** (invoices, inbox, shop, invoice document) | Next. Not committed yet. |
 | Group **site** (site, portfolio work, settings) | Not started. |
 | Group **auth** (sign in, sign up, code entry, onboarding, error pages) | Not started. |
 | Group **portal** (the client portal) | Not started. |
 | Group **admin** (platform admin, icon, demo and preview bars) | Not started. |
 | Integration, checks, screenshot QA, review, Phase 14 log, PR | Not started. |
 
-**Branch:** `claude/interactive-redesign-ne059t`. PR #7 was merged from it.
-Priyanshu chose (2026-10-05) to push the follow-up commits on top of this
-branch and open a **new** PR from it to `main`. `main` already contains every
-commit below the new work, so the new PR shows only the new screens. Do not
-reset, rebase or force-push the branch.
+**Branch:** the remaining groups are being built on `claude/zealous-bell-numr8r`
+(the branch the continuing cloud session was assigned), branched from `main`
+after PR #8, with a new draft PR from it to `main`. `main` already contains
+every earlier commit, so the PR shows only the new screens. PRs #7 and #8 were
+merged from `claude/interactive-redesign-ne059t`. Do not reset, rebase or
+force-push either branch.
 
 **Anything that is not in a commit on the branch was lost** when the thread
-stopped (cloud containers are thrown away). Check `git log origin/claude/interactive-redesign-ne059t`:
+stopped (cloud containers are thrown away). Check `git log origin/claude/zealous-bell-numr8r`:
 each checkpoint commit says which groups it contains. Redo any group that is
 not there, from its brief in section 3.
 
@@ -74,7 +75,7 @@ Calm, precise, consistent. Not a reskin with darker colours.
 
 ```
 git fetch origin
-git checkout claude/interactive-redesign-ne059t
+git checkout claude/zealous-bell-numr8r
 git pull --ff-only
 npm ci
 npm run dev:web                     # http://localhost:3000

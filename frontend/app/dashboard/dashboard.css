@@ -297,6 +297,71 @@ a.dash-check-t:hover svg, a.dash-check-t:focus-visible svg { opacity: 1; transfo
 .dash-log li.is-client::before { box-shadow: 0 0 0 1.5px var(--color-ink) inset; }
 .dash-log time { font-size: 12px; color: var(--color-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
+/* ---- building blocks shared by the screens ------------------------------- */
+/* A person in initials (clients, message senders). */
+.dash-mono {
+  --ms: 36px;
+  flex: none; display: grid; place-items: center; width: var(--ms); height: var(--ms); border-radius: 50%;
+  font-family: var(--font-display); font-stretch: 112%; font-weight: 620; font-size: calc(var(--ms) * 0.34); line-height: 1; letter-spacing: -0.02em;
+  color: var(--color-ink); background: radial-gradient(circle at 35% 25%, #36363c, #18181b 72%);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1) inset, 0 1px 0 rgb(255 255 255 / 0.12) inset;
+}
+.dash-mono-lg { --ms: 48px; }
+
+/* Rows whose title is a link: the link's ::after stretches over the row, so
+   the whole row is clickable while there is still exactly one link to tab
+   to and to read out. Controls inside a row sit above the stretch. */
+.dash-rows > li { position: relative; transition: background-color 160ms; }
+.dash-rows > li + li { border-top: 1px solid var(--color-hairline-soft); }
+.dash-rows > li:hover { background: rgb(255 255 255 / 0.025); }
+.dash-stretch::after { content: ""; position: absolute; inset: 0; z-index: 0; }
+.dash-stretch:focus-visible { outline: none; }
+.dash-rows > li:has(.dash-stretch:focus-visible) { outline: 2px solid rgb(255 255 255 / 0.85); outline-offset: -2px; border-radius: 10px; }
+.dash-rows :is(input, select, button, label, a:not(.dash-stretch)) { position: relative; z-index: 1; }
+
+/* A disclosure for secondary forms ("add a project", "history"). */
+.dash-disclose { border-radius: 14px; background: rgb(255 255 255 / 0.015); box-shadow: 0 0 0 1px var(--color-hairline) inset; transition: background-color 200ms, box-shadow 200ms; }
+.dash-disclose > summary {
+  list-style: none; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-radius: inherit;
+  font-size: 14px; font-weight: 550; color: var(--color-body); cursor: pointer; transition: color 200ms;
+}
+.dash-disclose > summary::-webkit-details-marker { display: none; }
+.dash-disclose > summary:hover, .dash-disclose[open] > summary { color: var(--color-ink); }
+.dash-disclose-i {
+  flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: var(--color-ink);
+  background: rgb(255 255 255 / 0.06); box-shadow: 0 0 0 1px var(--color-hairline) inset; transition: transform 420ms var(--ease-out-expo);
+}
+.dash-disclose-hint { margin-left: auto; font-size: 12.5px; font-weight: 400; color: var(--color-muted); }
+.dash-disclose[open] { background: rgb(255 255 255 / 0.025); box-shadow: 0 0 0 1px var(--color-hairline-strong) inset; }
+.dash-disclose[open] .dash-disclose-i { transform: rotate(45deg); }
+.dash-disclose[open] .dash-disclose-i.is-arrow { transform: rotate(90deg); }
+.dash-disclose-body { padding: 6px 16px 18px; }
+
+/* The main column, with a rail beside it on wide screens. */
+.dash-split { display: grid; gap: 24px; align-items: start; }
+.dash-split > * { min-width: 0; }
+@media (min-width: 1120px) { .dash-split { grid-template-columns: minmax(0, 1fr) 340px; } }
+.dash-split-main, .dash-split-rail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start; }
+.dash-split-main > .card, .dash-split-rail > .card { margin-bottom: 0; }
+
+/* Facts as label and value. */
+.dash-kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--color-hairline-soft); font-size: 13.5px; }
+.dash-kv > div:first-child { border-top: 0; padding-top: 0; }
+.dash-kv > div:last-child { padding-bottom: 0; }
+.dash-kv dt { flex: none; color: var(--color-body); }
+.dash-kv dd { min-width: 0; text-align: right; color: var(--color-ink); overflow-wrap: anywhere; }
+
+/* A quiet place for what can't be undone. */
+.dash-danger {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 18px 20px; border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--color-error) 3%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-error) 16%, transparent) inset;
+}
+.dash-danger-h { font-size: 14px; font-weight: 600; }
+.dash-danger-b { margin-top: 3px; max-width: 62ch; font-size: 13px; line-height: 1.5; color: var(--color-body); }
+
+/* A row of actions under a form or panel. */
+.dash-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
 /* ---- loading ------------------------------------------------------------- */
 .dash-loading { display: grid; gap: 14px; padding-top: 6px; }
 .dash-loading i {

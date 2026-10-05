@@ -66,6 +66,37 @@ export function EmptyState({ title, body, action, icon = "play" }: { title: stri
   );
 }
 
+export function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const s = (parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "");
+  return s.toUpperCase() || "?";
+}
+
+/** A person in initials. Decorative: the name is always written next to it. */
+export function Monogram({ name, large = false }: { name: string; large?: boolean }) {
+  return (
+    <span className={`dash-mono ${large ? "dash-mono-lg" : ""}`} aria-hidden="true">
+      {initials(name)}
+    </span>
+  );
+}
+
+/** A secondary form or list folded away until it's wanted. */
+export function Disclose({ title, hint, open, id, icon = "plus", children }: { title: ReactNode; hint?: ReactNode; open?: boolean; id?: string; icon?: "plus" | "arrow"; children: ReactNode }) {
+  return (
+    <details className="dash-disclose" open={open} id={id}>
+      <summary>
+        <span className={`dash-disclose-i ${icon === "arrow" ? "is-arrow" : ""}`} aria-hidden="true">
+          <Icon name={icon} size={14} weight={2.2} />
+        </span>
+        {title}
+        {hint && <span className="dash-disclose-hint">{hint}</span>}
+      </summary>
+      <div className="dash-disclose-body">{children}</div>
+    </details>
+  );
+}
+
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="card stat">
@@ -102,6 +133,7 @@ const statusStyles: Record<string, string> = {
 };
 
 const statusLabels: Record<string, string> = {
+  issued: "Open",
   in_review: "In review",
   changes_requested: "Changes requested",
   past_due: "Past due",
@@ -112,7 +144,8 @@ const statusLabels: Record<string, string> = {
 };
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
-  return <span className={`badge badge-dot ${statusStyles[status] ?? ""}`}>{label ?? statusLabels[status] ?? status.replace(/_/g, " ")}</span>;
+  const text = label ?? statusLabels[status] ?? status.replace(/_/g, " ");
+  return <span className={`badge badge-dot ${statusStyles[status] ?? ""}`}>{text[0]?.toUpperCase() + text.slice(1)}</span>;
 }
 
 export function billingLabel(b: string) {
