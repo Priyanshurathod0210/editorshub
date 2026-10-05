@@ -1,74 +1,91 @@
 import { formatINR } from "@backend/domain/money";
 import { fmtDate, StatusBadge } from "@/components/ui";
 import type { Client, Editor, Invoice, InvoiceItem } from "@backend/db/types";
+import "@/app/dashboard/invoices/invoices.css";
 
-/** Printable invoice, shared by the editor dashboard and client portal. */
+/**
+ * The invoice as a document, shared by the editor dashboard and the client
+ * portal. On screen it sits on a lit slab; on paper it prints black on white
+ * with nothing around it (invoices.css, @media print).
+ */
 export function InvoiceView({ inv, items, editor, client }: { inv: Invoice; items: InvoiceItem[]; editor: Editor; client: Client }) {
   return (
-    <article className="card p-8 print:border-0 print:p-0">
-      <div className="flex flex-wrap items-start justify-between gap-6">
+    <article className="card iv-doc" aria-label={`Invoice ${inv.number}`}>
+      <header className="iv-doc-top">
         <div>
-          <p className="caption-upper text-body">Invoice</p>
-          <p className="display-sm mt-1 font-mono">{inv.number}</p>
+          <p className="iv-doc-from">{editor.display_name}</p>
+          {(editor.business_address || editor.gstin || editor.contact_email) && (
+            <p className="iv-doc-addr">
+              {[editor.business_address, editor.gstin && `GSTIN ${editor.gstin}`, editor.contact_email].filter(Boolean).join("\n")}
+            </p>
+          )}
         </div>
-        <StatusBadge status={inv.status} />
-      </div>
-      <div className="mt-8 grid gap-6 text-[14px] sm:grid-cols-3">
+        <div className="iv-doc-id">
+          <p className="iv-doc-k">Invoice</p>
+          <p className="iv-doc-no">{inv.number}</p>
+          <StatusBadge status={inv.status} />
+        </div>
+      </header>
+
+      <dl className="iv-doc-meta">
         <div>
-          <p className="caption-upper text-body">From</p>
-          <p className="mt-1 font-medium">{editor.display_name}</p>
-          {editor.business_address && <p className="whitespace-pre-line text-body">{editor.business_address}</p>}
-          {editor.gstin && <p className="text-body">GSTIN {editor.gstin}</p>}
-          {editor.contact_email && <p className="text-body">{editor.contact_email}</p>}
+          <dt className="iv-doc-k">Billed to</dt>
+          <dd>
+            {client.name}
+            {client.company && <span>{client.company}</span>}
+            {client.email && <span>{client.email}</span>}
+          </dd>
         </div>
         <div>
-          <p className="caption-upper text-body">To</p>
-          <p className="mt-1 font-medium">{client.name}</p>
-          {client.company && <p className="text-body">{client.company}</p>}
-          {client.email && <p className="text-body">{client.email}</p>}
+          <dt className="iv-doc-k">Issued</dt>
+          <dd>{fmtDate(inv.issued_at)}</dd>
         </div>
         <div>
-          <p className="caption-upper text-body">Dates</p>
-          <p className="mt-1">Issued {fmtDate(inv.issued_at)}</p>
-          {inv.status === "paid" ? <p className="text-success">Paid {fmtDate(inv.paid_at)}</p> : <p className="text-body">Due {fmtDate(inv.due_at)}</p>}
+          <dt className="iv-doc-k">{inv.status === "paid" ? "Paid" : "Due"}</dt>
+          <dd className={inv.status === "paid" ? "is-paid" : ""}>{inv.status === "paid" ? fmtDate(inv.paid_at) : fmtDate(inv.due_at)}</dd>
         </div>
-      </div>
-      <table className="table mt-8">
+      </dl>
+
+      <table className="iv-lines">
         <thead>
           <tr>
-            <th>Description</th>
-            <th className="text-right">Amount</th>
+            <th scope="col">Description</th>
+            <th scope="col" className="is-amt">
+              Amount
+            </th>
           </tr>
         </thead>
         <tbody>
           {items.map((it) => (
             <tr key={it.id}>
               <td>{it.description}</td>
-              <td className="text-right">{formatINR(it.amount_paise)}</td>
+              <td className="is-amt tabular">{formatINR(it.amount_paise)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <div className="ml-auto mt-4 max-w-xs space-y-1 text-[14px]">
+
+      <div className="iv-sum">
         {inv.tax_paise > 0 && (
           <>
-            <div className="flex justify-between text-body">
+            <div>
               <span>Subtotal</span>
-              <span>{formatINR(inv.subtotal_paise)}</span>
+              <span className="tabular">{formatINR(inv.subtotal_paise)}</span>
             </div>
-            <div className="flex justify-between text-body">
+            <div>
               <span>Tax</span>
-              <span>{formatINR(inv.tax_paise)}</span>
+              <span className="tabular">{formatINR(inv.tax_paise)}</span>
             </div>
           </>
         )}
-        <div className="flex justify-between border-t border-hairline-strong pt-2 text-[18px] font-semibold">
+        <div className="is-total">
           <span>Total</span>
-          <span>{formatINR(inv.total_paise)}</span>
+          <span className="tabular">{formatINR(inv.total_paise)}</span>
         </div>
       </div>
-      {inv.notes && <p className="mt-8 whitespace-pre-line text-[14px] text-body">{inv.notes}</p>}
-      {inv.status === "paid" && inv.razorpay_payment_id && <p className="mt-6 font-mono text-[12px] text-muted">Payment ref {inv.razorpay_payment_id}</p>}
+
+      {inv.notes && <p className="iv-doc-notes">{inv.notes}</p>}
+      {inv.status === "paid" && inv.razorpay_payment_id && <p className="iv-doc-ref">Payment ref {inv.razorpay_payment_id}</p>}
     </article>
   );
 }

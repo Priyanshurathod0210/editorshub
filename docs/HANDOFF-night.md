@@ -12,7 +12,7 @@ merges PRs himself.
 
 ## 1. Where things stand
 
-**Status as of 2026-10-05 19:00 UTC.** The thread that wrote this file updates
+**Status as of 2026-10-05 19:40 UTC.** The thread that wrote this file updates
 this block in every checkpoint commit. If the block is older than the latest
 commit on the branch, trust `git log` over the block.
 
@@ -25,8 +25,8 @@ commit on the branch, trust `git log` over the block.
 | Motion engine, glass engine, depth icons | Done. On `main`, live. |
 | Docs: DESIGN.md "Night", DECISIONS D-02 and D-22 to D-24, CLAUDE.md | Done. On `main`. |
 | Group **clients** (clients, projects, editor review screen) | Done. On `claude/zealous-bell-numr8r` (checkpoint "Night: clients, projects and the review screen"). |
-| Group **money** (invoices, inbox, shop, invoice document) | Next. Not committed yet. |
-| Group **site** (site, portfolio work, settings) | Not started. |
+| Group **money** (invoices, inbox, shop, invoice document) | Done. On `claude/zealous-bell-numr8r` (checkpoint "Night: invoices, the invoice document, inbox and shop"). The portal invoice page is checked with the portal group. |
+| Group **site** (site, portfolio work, settings) | Next. |
 | Group **auth** (sign in, sign up, code entry, onboarding, error pages) | Not started. |
 | Group **portal** (the client portal) | Not started. |
 | Group **admin** (platform admin, icon, demo and preview bars) | Not started. |
