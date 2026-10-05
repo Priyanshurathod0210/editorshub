@@ -198,3 +198,24 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
 - Error pages (app, dashboard, portal), a branded 404, and loading skeletons.
 - Batched note emails: the editor hears about new client notes, and the client about editor
   replies, at most once per video per 15 minutes.
+
+## Phase 13 — Sundown: landing page, dashboard and brand (2026-10-04)
+
+- Priyanshu: the site and dashboard were "way too basic" next to the templates; make them as
+  interactive and beautiful. He chose logo 1 (Sundown) for the platform and logo 4 (Record dot)
+  for the hero and wordmarks. Built entirely in a cloud session.
+- **Brand**: `SundownMark`, `RecordWordmark` and the nav lockup; favicon (16/32/48 ICO), SVG icon
+  that adapts to dark tabs, Apple icon, install manifest with 192/512 icons.
+- **Platform system "Sundown"** (DESIGN.md, D-02 updated): new tokens, Instrument Sans/Serif,
+  hairline tables, sweep buttons. Every platform screen re-themes from `globals.css`.
+- **Landing page** rebuilt: canvas sunset hero, pinned delivery-loop story, watermark wipe,
+  scroll-driven billing tracks, template film strip with the live samples (`/demo/*?embed=1`;
+  CSP `frame-src` now allows `'self'`), rate card, closing sunrise. Pricing page and auth screens
+  restyled to match.
+- **Dashboard**: night sidebar with grouped, numbered nav, spring playhead, unread/needs-you
+  badges, trial bar; sticky top bar with time-of-day timecode and scroll progress; screen
+  entrance; overview with time-of-day greeting and sun dial, count-up stat strip, change-request
+  queue and activity timeline; shared PageHeader/EmptyState restyled.
+- Verified: typecheck, lint, 52 tests and production build pass. Visual review in headless Chrome
+  at 1440×900 and 390×844. Live Supabase isn't reachable from the cloud sandbox, so dashboard
+  screens were rendered against a local stand-in serving sample rows (not committed).

@@ -1,21 +1,23 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SundownMark } from "@/components/wordmark";
 
-export function PageHeader({ title, description, actions, back }: { title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+export function PageHeader({ title, description, actions, back }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
   return (
-    <div className="mb-8">
+    <div className="dash-head">
       {back && (
-        <Link href={back.href} className="text-[13px] text-body hover:text-ink">
-          ← {back.label}
+        <Link href={back.href} className="dash-back">
+          <span aria-hidden="true">←</span> {back.label}
         </Link>
       )}
-      <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <div className="dash-head-row">
+        <div className="min-w-0">
           <h1 className="display-md">{title}</h1>
-          {description && <p className="mt-2 max-w-2xl text-[15px] text-body">{description}</p>}
+          {description && <p className="dash-head-desc">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
+      <div className="dash-rule" aria-hidden="true" />
     </div>
   );
 }
@@ -25,7 +27,7 @@ export function Section({ title, description, children, actions }: { title: stri
     <section className="card mb-6">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline px-6 py-5">
         <div>
-          <h2 className="text-[16px] font-semibold">{title}</h2>
+          <h2 className="text-[16px] font-semibold tracking-[-0.01em]">{title}</h2>
           {description && <p className="mt-1 text-[14px] text-body">{description}</p>}
         </div>
         {actions}
@@ -47,10 +49,12 @@ export function Field({ label, name, hint, children }: { label: string; name?: s
   );
 }
 
+/** Empty states sit on a faint Sundown mark: nothing here yet, the day hasn't started. */
 export function EmptyState({ title, body, action }: { title: string; body: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-[12px] border border-dashed border-hairline-strong px-6 py-12 text-center">
-      <p className="text-[16px] font-semibold">{title}</p>
+    <div className="empty">
+      <SundownMark size={40} className="empty-mark" />
+      <p className="mt-4 text-[16px] font-semibold">{title}</p>
       <p className="mx-auto mt-2 max-w-md text-[14px] text-body">{body}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -61,8 +65,8 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
   return (
     <div className="card p-5">
       <p className="caption-upper text-body">{label}</p>
-      <p className="display-sm mt-2">{value}</p>
-      {sub && <p className="mt-1 text-[13px] text-body">{sub}</p>}
+      <p className="mt-3 font-display text-[40px] leading-[0.9] tracking-[-0.02em]">{value}</p>
+      {sub && <p className="mt-2 text-[13px] text-body">{sub}</p>}
     </div>
   );
 }

@@ -19,8 +19,11 @@ export default async function Demo({ params, searchParams }: PageProps<"/demo/[t
   if (!meta) notFound();
   const site = demoSite(template, typeof sp.palette === "string" ? sp.palette : undefined, typeof sp.display === "string" ? sp.display : undefined);
   const T = templateModule(template);
+  // ?embed=1: the landing page shows the sample live inside its film strip, without the gallery bar.
+  const embed = sp.embed === "1";
   return (
     <div className={allFontVars}>
+      {!embed && (
       <div className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 flex-wrap items-center gap-3 rounded-[10px] bg-black px-4 py-2.5 text-[13px] text-white shadow-lg">
         <span className="opacity-70">Sample site ·</span>
         <strong>{meta.name}</strong>
@@ -36,6 +39,7 @@ export default async function Demo({ params, searchParams }: PageProps<"/demo/[t
           Use this
         </Link>
       </div>
+      )}
       <T.Home site={site} />
     </div>
   );

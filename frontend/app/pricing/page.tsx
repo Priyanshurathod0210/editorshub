@@ -13,25 +13,30 @@ const FAQ = [
 
 export default function PricingPage() {
   return (
-    <div className="bg-canvas">
-      <MarketingNav />
-      <main className="px-4 py-20">
-        <div className="mx-auto max-w-[1200px]">
-          <div className="text-center">
-            <h1 className="display-xl">Pricing</h1>
-            <p className="mx-auto mt-4 max-w-[560px] text-[17px] text-body">Every plan starts with 14 days of Pro, no card needed.</p>
+    <div className="bg-paper">
+      <MarketingNav tone="light" />
+      <main className="px-4 pb-24 pt-36 md:px-8">
+        <div className="mx-auto max-w-[1300px]">
+          <div className="grid items-end gap-6 md:grid-cols-[1.3fr_1fr]">
+            <div>
+              <p className="caption-upper text-ember">Pricing</p>
+              <h1 className="display-xl mt-4">
+                Pay for the desk, <em>keep every rupee</em> your clients send.
+              </h1>
+            </div>
+            <p className="max-w-[440px] text-[17px] text-body">Every plan starts with 14 days of Pro, no card needed. Clients pay into your own Razorpay; we take no cut.</p>
           </div>
           <div className="mt-14">
             <PricingCards />
           </div>
-          <div className="mx-auto mt-24 max-w-[760px]">
-            <h2 className="display-md">Questions</h2>
-            <div className="mt-6 divide-y divide-hairline border-y border-hairline">
+          <div className="mt-28 grid gap-8 md:grid-cols-[1fr_2fr]">
+            <h2 className="display-md">Questions, <em>answered.</em></h2>
+            <div className="divide-y divide-hairline-strong border-y border-ink">
               {FAQ.map(([q, a]) => (
                 <details key={q} className="group py-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between text-[16px] font-semibold">
                     {q}
-                    <span className="text-body transition-transform group-open:rotate-45">+</span>
+                    <span className="text-[22px] font-normal text-ember transition-transform duration-500 group-open:rotate-45">+</span>
                   </summary>
                   <p className="mt-3 text-[15px] text-body">{a}</p>
                 </details>

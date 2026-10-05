@@ -264,7 +264,53 @@ components:
     typography: "{typography.body-sm}"
 ---
 
-## Overview
+## Sundown — the current platform system (2026-10-04)
+
+> **This section supersedes everything below it for the platform.** The Expo-style spec that
+> follows is kept as history. Priyanshu asked for the landing page and the whole dashboard to be
+> "as interactive and beautiful as the templates", so the template design bar now applies here.
+
+**Idea.** Dailies are watched at the end of the day. The brand is the Sundown mark (a D laid on
+its side as a setting sun over three horizon lines) and the lowercase "dailies" wordmark with a red
+record dot as its full stop. Everything else follows from that: night and warm paper, one sundown
+accent, the record red reserved for "live"/recording signals.
+
+**Colour** (tokens in `frontend/app/globals.css`, names kept from the first system so every screen
+re-themes from one place):
+
+| Role | Token | Value |
+|---|---|---|
+| Night (dark surfaces, sidebar, hero) | `night` / `surface-dark` | #0d0c0b / #12100e |
+| Paper (light canvas) | `paper` / `canvas-soft`, cards `canvas` | #f4efe6, #fcfaf5 |
+| Ink / body / muted | `ink`, `body`, `muted` | #16130f, #6a6257, #9a9185 |
+| Hairlines | `hairline`, `hairline-strong` | #e7e0d3, #d5cbbb |
+| Sundown accent (CTAs on dark, playheads, focus) | `sun` | #ff5a1f |
+| Ember (accent on paper: italics, links, numbers) | `ember` | #c23a18 |
+| Record red (the wordmark dot, REC lights only) | `rec` | #e8402a |
+
+**Type.** Instrument Serif for display (`.display-*`, italics in ember for the turn of a phrase),
+Instrument Sans for UI and the wordmark (700, tight tracking), JetBrains Mono for timecodes, money,
+eyebrows, table heads and badges (uppercase, wide tracking).
+
+**Shape and depth.** Small radii (2–8px), hairline rules instead of shadows, tables ruled like an
+edit decision list (ink rule under the header). No rounded-card-with-shadow look.
+
+**Motion** (hand-rolled, `frontend/templates/motion-utils.ts` + `Scrub`; no libraries; all of it
+off under `prefers-reduced-motion`; loops pause off-screen):
+- Landing: a live canvas sunset hero (scroll sets the sun, pointer moves light on the water, the
+  clock is the viewer's time as timecode); a pinned scroll story of the delivery loop (upload →
+  review → revise → approve → paid → unlock); a drag-to-compare watermark wipe; billing tracks with
+  a scroll-driven playhead; the real template samples running in a sideways film strip.
+- Buttons: the sundown sweeps in from the left on hover; press scales to 0.98.
+- Dashboard: the sidebar playhead springs to the active screen; screens enter with a short rise;
+  stat numbers count up once; a scroll-progress line under the top bar; a sun dial that follows the
+  editor's time of day. Motion is for navigation and feedback and never blocks input.
+
+**Marks.** `SundownMark`, `RecordWordmark`, `Wordmark` (lockup) in
+`frontend/components/wordmark.tsx`; favicon `frontend/app/favicon.ico` + `icon.svg`, app icons
+`apple-icon.png` and `public/icons/*`, manifest `app/manifest.ts`.
+
+## Overview (Expo-style spec, superseded)
 
 Expo's marketing site reads like a quietly-confident React-Native developer platform. The base canvas is **pure white** (`{colors.canvas}` — #ffffff) with a soft **sky-blue gradient atmospheric wash** behind the hero band. Near-black ink `{colors.ink}` (#171717) carries body and display alike. The single brand voltage is **pure black** (`{colors.primary}` — #000000) for primary CTAs — minimal and editorial-feeling. A small blue text-link accent (`{colors.text-link}` — #0d74ce) is reserved for inline body links, never as a CTA.
 

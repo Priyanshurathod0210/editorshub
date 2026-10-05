@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { resolvePortal } from "@backend/delivery/portal";
-import { Wordmark } from "@/components/wordmark";
+import { RecordWordmark, SundownMark } from "@/components/wordmark";
 import { Character, characterCss } from "@/components/characters";
 
 export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -50,7 +50,7 @@ export default async function PortalLayout({ children, params }: LayoutProps<"/c
       <footer className="mx-auto flex max-w-[1200px] items-center justify-between px-4 pb-10 text-[12px] text-muted md:px-8">
         <span>Private to you. Please don&apos;t share this link.</span>
         <span className="flex items-center gap-1 text-muted">
-          Delivered with <Wordmark className="!text-[12px]" />
+          Delivered with <SundownMark size={14} className="text-sun" /> <RecordWordmark className="text-[13px] text-ink" />
         </span>
       </footer>
     </div>
