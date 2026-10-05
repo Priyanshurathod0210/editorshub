@@ -28,7 +28,7 @@
 .au-horizon { --h-sun: var(--color-sun); --h-rec: var(--color-rec); --h-ink: var(--color-ink); position: absolute; inset: 0; width: 100%; height: 100%; }
 .au-panel-copy { position: absolute; left: clamp(28px, 3.4vw, 48px); right: clamp(28px, 3.4vw, 48px); bottom: clamp(28px, 3.4vw, 44px); display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; pointer-events: none; }
 .au-panel-h { max-width: 15ch; font-family: var(--font-display); font-stretch: 125%; font-weight: 560; font-size: clamp(30px, 2.9vw, 44px); line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
-.au-panel-h em { font-style: normal; color: var(--color-muted); }
+.au-panel-h em { font-style: normal; color: var(--color-faint); }
 .au-panel-k { font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-muted); white-space: nowrap; }
 .au-panel-top { position: absolute; left: clamp(28px, 3.4vw, 48px); top: clamp(24px, 3vw, 36px); font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-muted); }
 .au-panel-top i { display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--color-rec); box-shadow: 0 0 8px color-mix(in oklab, var(--color-rec) 70%, transparent); vertical-align: 1px; }

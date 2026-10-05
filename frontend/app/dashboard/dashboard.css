@@ -229,7 +229,7 @@
   font-family: var(--font-display); font-stretch: 125%; font-weight: 560;
   font-size: clamp(30px, 3.8vw, 52px); line-height: 1; letter-spacing: -0.04em; text-wrap: balance;
 }
-.dash-greet-h em { font-style: normal; color: var(--color-muted); }
+.dash-greet-h em { font-style: normal; color: var(--color-faint); }
 .dash-dial { flex: none; width: 92px; height: auto; opacity: 0; transition: opacity 600ms; }
 .dash-dial.is-ready { opacity: 1; }
 .dash-dial-arc { fill: none; stroke: var(--color-hairline-strong); stroke-width: 1; stroke-dasharray: 2 3; }

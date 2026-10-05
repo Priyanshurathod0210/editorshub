@@ -61,6 +61,15 @@ export async function uploadFile(file: File, purpose: Purpose, deliverableId?: s
   return { path: json.path, publicUrl: json.publicUrl, size: file.size, name: file.name };
 }
 
+function baseName(value: string) {
+  const last = value.split("?")[0].split("/").pop() || value;
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+}
+
 /**
  * Uploads an image or file and writes its public URL (or storage path) into a
  * hidden input. A small drop zone: drop a file on it or choose one; shows the
@@ -74,7 +83,7 @@ export function FileUpload({ purpose, name, defaultValue, accept, usePath = fals
   const [err, setErr] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const isImage = !usePath && /\.(png|jpe?g|webp|gif)(\?|$)/i.test(value);
-  const fileName = value ? decodeURIComponent(value.split("?")[0].split("/").pop() ?? value) : "";
+  const fileName = value ? baseName(value) : "";
 
   async function take(f: File) {
     setBusy(true);

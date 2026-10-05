@@ -143,9 +143,9 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/dashboa
           <div className="iv-foot">
             <span>
               {invoices.length} {invoices.length === 1 ? "invoice" : "invoices"}
-              {status === "all" && count("void") > 0 && ", voided ones not counted"}
+              {status === "all" && count("void") > 0 && ", total leaves out voided ones"}
             </span>
-            <b className="tabular">{formatINR(listed)}</b>
+            {status !== "void" && <b className="tabular">{formatINR(listed)}</b>}
           </div>
         </section>
       )}

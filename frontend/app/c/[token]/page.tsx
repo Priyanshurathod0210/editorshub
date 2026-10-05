@@ -33,7 +33,8 @@ export default async function PortalHome({ params }: PageProps<"/c/[token]">) {
 
   // Poster frames of each shared cut, so the page shows the work. Posters come
   // from the watermarked previews the client can already watch.
-  const shown = deliverables.filter((d) => d.current_version_id && d.status !== "draft");
+  const hidden = new Set(needsConsent.map((g) => g.id));
+  const shown = deliverables.filter((d) => d.current_version_id && d.status !== "draft" && !hidden.has(d.engagement_id));
   const posters = new Map<string, string>();
   if (shown.length) {
     const { data: vs } = await admin

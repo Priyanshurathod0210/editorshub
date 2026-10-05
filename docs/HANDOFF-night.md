@@ -12,7 +12,7 @@ merges PRs himself.
 
 ## 1. Where things stand
 
-**Status as of 2026-10-05 22:05 UTC.** The thread that wrote this file updates
+**Status as of 2026-10-05 20:05 UTC.** The thread that wrote this file updates
 this block in every checkpoint commit. If the block is older than the latest
 commit on the branch, trust `git log` over the block.
 
@@ -24,20 +24,26 @@ commit on the branch, trust `git log` over the block.
 | Shared building blocks: `Segmented`, `.pick`, `.note`, `.meter`, `Section icon=` | Done. On `main`, live. |
 | Motion engine, glass engine, depth icons | Done. On `main`, live. |
 | Docs: DESIGN.md "Night", DECISIONS D-02 and D-22 to D-24, CLAUDE.md | Done. On `main`. |
-| Group **clients** (clients, projects, editor review screen) | Done. On `claude/zealous-bell-numr8r` (checkpoint "Night: clients, projects and the review screen"). |
-| Group **money** (invoices, inbox, shop, invoice document) | Done. On `claude/zealous-bell-numr8r` (checkpoint "Night: invoices, the invoice document, inbox and shop"). The portal invoice page is checked with the portal group. |
-| Group **site** (site, portfolio work, settings) | Done. On `claude/zealous-bell-numr8r` (checkpoint "Night: site, work and settings"). |
-| Group **auth** (sign in, sign up, code entry, onboarding, error pages) | Done. On `claude/zealous-bell-numr8r` (checkpoint "Night: the front door"). |
-| Group **portal** (the client portal) | Done. On `claude/zealous-bell-numr8r` (checkpoint "Night: the client portal and the review player"). |
-| Group **admin** (platform admin, icon, demo and preview bars) | Done. On `claude/zealous-bell-numr8r` (checkpoint "Night: platform admin and loose ends"). |
-| Integration, checks, screenshot QA, review, Phase 14 log, PR | In progress. Draft PR #9 is open from `claude/zealous-bell-numr8r`. |
+| Group **clients** (clients, projects, editor review screen) | Done. On `main` (PR #9, merged 2026-10-05 with this group only). |
+| Group **money** (invoices, inbox, shop, invoice document) | Done. In PR #10. |
+| Group **site** (site, portfolio work, settings) | Done. In PR #10. |
+| Group **auth** (sign in, sign up, code entry, onboarding, error pages) | Done. In PR #10. |
+| Group **portal** (the client portal) | Done. In PR #10. |
+| Group **admin** (platform admin, icon, demo and preview bars) | Done. In PR #10. |
+| Integration, checks, screenshot QA, review, Phase 14 log, PR | Steps 1 to 6 done in the cloud (see below). PR #10 is a draft waiting on CI, then step 7. Steps 4 (real data, Firefox, Safari) and 8 need Priyanshu's machine. |
 
-**Branch:** the remaining groups are being built on `claude/zealous-bell-numr8r`
-(the branch the continuing cloud session was assigned), branched from `main`
-after PR #8, with a new draft PR from it to `main`. `main` already contains
-every earlier commit, so the PR shows only the new screens. PRs #7 and #8 were
-merged from `claude/interactive-redesign-ne059t`. Do not reset, rebase or
-force-push either branch.
+**Branch:** `claude/zealous-bell-numr8r`. PR #9 from it merged into `main` with the clients
+group only; the later commits on the same branch are in **PR #10** (a new PR from the same
+branch; GitHub shows only the unmerged commits). PRs #7 and #8 were merged from
+`claude/interactive-redesign-ne059t`. Push new commits on top of `claude/zealous-bell-numr8r`
+as fast-forwards; don't rebase or force-push either branch.
+
+**Cloud checks done for PR #10** (2026-10-05): typecheck, lint, 81 tests and the production
+build pass; the backend and `actions.ts` diffs against `main` are empty; every screen checked at
+1440×900 and 390×844 against a local Supabase stand-in; print emulation of both invoices;
+reduced motion; a keyboard walk; a console sweep with no errors and no `[glass]` warnings; the
+editor site and demos pixel-diffed against `main`. Screenshots are in
+`docs/screenshots/2026-10-05-night/`, the log in `docs/PHASES.md` Phase 14.
 
 **Anything that is not in a commit on the branch was lost** when the thread
 stopped (cloud containers are thrown away). Check `git log origin/claude/zealous-bell-numr8r`:
