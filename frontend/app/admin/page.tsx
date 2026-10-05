@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { requirePlatformAdmin } from "@/server/auth";
 import { createAdminClient } from "@backend/db/admin";
-import { Wordmark } from "@/components/wordmark";
+import { RecordWordmark, SundownMark } from "@/components/wordmark";
+import { Icon } from "@/components/icons/icon";
 import { ActionForm, Submit } from "@/components/action-form";
-import { PageHeader, Section, Stat, StatusBadge, fmtDate } from "@/components/ui";
+import { PageHeader, Section, StatusBadge, fmtDate } from "@/components/ui";
 import { formatINR } from "@backend/domain/money";
 import { siteUrl } from "@backend/domain/tenant";
 import { overridePlan, retryJob, setSuspended } from "./actions";
+import "./admin.css";
 
 export const metadata = { title: "Platform admin" };
 
@@ -37,70 +39,113 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000";
   const list = (editors ?? []).filter((e) => !q || e.slug.includes(q) || e.display_name.toLowerCase().includes(q));
 
+  const failed = (jobs ?? []).filter((j) => j.status === "failed").length;
+
   return (
-    <div className="min-h-screen bg-canvas-soft">
-      <header className="flex h-16 items-center justify-between border-b border-hairline-strong bg-canvas px-6">
-        <Wordmark />
-        <span className="badge badge-dark">Platform admin</span>
+    <div className="ad">
+      <header className="ad-top">
+        <span className="flex items-center gap-4">
+          <Link href="/admin" className="ad-brand" aria-label="Platform admin">
+            <SundownMark size={24} />
+            <RecordWordmark />
+          </Link>
+          <span className="ad-role">
+            <Icon name="shield" size={13} weight={2} /> Platform admin
+          </span>
+        </span>
+        <Link href="/dashboard" className="ad-out">
+          My dashboard
+        </Link>
       </header>
-      <main className="mx-auto max-w-[1200px] px-4 py-8 md:px-8">
+      <main className="ad-main" id="main">
         <PageHeader title="Platform" description="Every editor on Dailies, their plan, and the health of the pipeline." />
-        <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="Editors" value={(editors ?? []).length} sub={`${(editors ?? []).filter((e) => e.published).length} published`} />
-          <Stat label="Paying" value={active.length} sub={`${(subs ?? []).filter((s) => s.status === "trialing").length} trialing`} />
-          <Stat label="MRR" value={formatINR(mrr)} sub="active plans × list price" />
-          <Stat label="Client GMV" value={formatINR(gmv)} sub={`${clientCount ?? 0} clients, paid to editors`} />
+        <div className="card ad-figs">
+          <div className="ad-fig">
+            <p className="ad-fig-k">Editors</p>
+            <p className="ad-fig-v tabular">{(editors ?? []).length}</p>
+            <p className="ad-fig-s">{(editors ?? []).filter((e) => e.published).length} published</p>
+          </div>
+          <div className="ad-fig">
+            <p className="ad-fig-k">Paying</p>
+            <p className="ad-fig-v tabular">{active.length}</p>
+            <p className="ad-fig-s">{(subs ?? []).filter((s) => s.status === "trialing").length} trialing</p>
+          </div>
+          <div className="ad-fig">
+            <p className="ad-fig-k">MRR</p>
+            <p className="ad-fig-v tabular">{formatINR(mrr)}</p>
+            <p className="ad-fig-s">Active plans at list price</p>
+          </div>
+          <div className="ad-fig">
+            <p className="ad-fig-k">Client GMV</p>
+            <p className="ad-fig-v tabular">{formatINR(gmv)}</p>
+            <p className="ad-fig-s">{clientCount ?? 0} clients, paid to editors</p>
+          </div>
         </div>
 
-        <Section title="Editors" actions={<form><input name="q" defaultValue={q} placeholder="Search slug or name" className="input h-9 w-56 text-[13px]" /></form>}>
-          <div className="overflow-x-auto">
+        <Section
+          title="Editors"
+          icon="clients"
+          description={q ? `${list.length} matching "${q}"` : `${list.length} newest first`}
+          actions={
+            <form className="ad-search" role="search">
+              <Icon name="search" size={15} />
+              <input name="q" defaultValue={q} placeholder="Search slug or name" aria-label="Search editors" className="input" />
+            </form>
+          }
+        >
+          <div className="ad-table">
             <table className="table">
               <thead>
                 <tr>
                   <th>Editor</th>
                   <th>Plan</th>
                   <th>Joined</th>
-                  <th>Override</th>
-                  <th />
+                  <th>Override plan</th>
+                  <th className="text-right">Access</th>
                 </tr>
               </thead>
               <tbody>
                 {list.map((e) => {
                   const s = subBy.get(e.id);
                   return (
-                    <tr key={e.id}>
+                    <tr key={e.id} className={e.suspended ? "ad-row-off" : ""}>
                       <td>
-                        <a href={siteUrl(e.slug, root, process.env.NEXT_PUBLIC_APP_URL ?? "")} target="_blank" rel="noreferrer" className="font-medium hover:underline">
-                          {e.display_name}
-                        </a>
-                        <p className="font-mono text-[12px] text-body">{e.slug}</p>
+                        <span className="ad-ed">
+                          <a href={siteUrl(e.slug, root, process.env.NEXT_PUBLIC_APP_URL ?? "")} target="_blank" rel="noreferrer">
+                            {e.display_name}
+                          </a>
+                          <span>{e.slug}</span>
+                        </span>
                       </td>
                       <td>
-                        {s?.plan_key} <StatusBadge status={s?.status ?? "expired"} />
-                        {e.suspended && <StatusBadge status="failed" label="Suspended" />}
+                        <span className="ad-plan">
+                          <b>{s?.plan_key ?? "none"}</b>
+                          <StatusBadge status={s?.status ?? "expired"} />
+                          {e.suspended && <StatusBadge status="failed" label="Suspended" />}
+                        </span>
                       </td>
-                      <td className="text-body">{fmtDate(e.created_at)}</td>
+                      <td className="whitespace-nowrap text-body">{fmtDate(e.created_at)}</td>
                       <td>
-                        <ActionForm action={overridePlan.bind(null, e.id)} className="flex items-center gap-1">
-                          <select name="plan_key" defaultValue={s?.plan_key} className="input h-8 w-24 px-2 text-[12px]">
+                        <ActionForm action={overridePlan.bind(null, e.id)} className="ad-ov">
+                          <select name="plan_key" defaultValue={s?.plan_key} className="input" aria-label={`Plan for ${e.display_name}`}>
                             <option>portfolio</option>
                             <option>studio</option>
                             <option>pro</option>
                           </select>
-                          <select name="status" defaultValue={s?.status} className="input h-8 w-24 px-2 text-[12px]">
+                          <select name="status" defaultValue={s?.status} className="input" aria-label={`Status for ${e.display_name}`}>
                             <option>trialing</option>
                             <option>active</option>
                             <option>past_due</option>
                             <option>cancelled</option>
                             <option>expired</option>
                           </select>
-                          <input name="days" defaultValue={30} className="input h-8 w-14 px-2 text-[12px]" aria-label="days" />
+                          <input name="days" defaultValue={30} className="input tabular" aria-label="Days" title="Days" />
                           <Submit variant="secondary" className="btn-sm">
                             Set
                           </Submit>
                         </ActionForm>
                       </td>
-                      <td>
+                      <td className="text-right">
                         <form action={setSuspended.bind(null, e.id, !e.suspended)}>
                           <button className={`btn btn-sm ${e.suspended ? "btn-secondary" : "btn-danger"}`}>{e.suspended ? "Restore" : "Suspend"}</button>
                         </form>
@@ -113,46 +158,51 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           </div>
         </Section>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Section title="Watermark queue">
+        <div className="ad-cols">
+          <Section title="Watermark queue" icon="watermark" description={(jobs ?? []).length ? `${(jobs ?? []).length} in the queue${failed ? `, ${failed} failed` : ""}` : undefined}>
             {(jobs ?? []).length === 0 ? (
-              <p className="text-[14px] text-body">Queue is empty.</p>
+              <p className="ad-quiet">Queue is empty.</p>
             ) : (
-              <ul className="space-y-3 text-[13px]">
+              <ul className="ad-jobs">
                 {(jobs ?? []).map((j) => (
-                  <li key={j.id} className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <StatusBadge status={j.status} /> <span className="text-body">attempt {j.attempts} · {fmtDate(j.created_at, true)}</span>
-                      {j.last_error && <p className="mt-1 truncate font-mono text-[11px] text-error-ink">{j.last_error}</p>}
+                  <li key={j.id} className={j.status === "failed" ? "is-failed" : ""}>
+                    <div className="ad-job-m">
+                      <StatusBadge status={j.status} />
+                      <span>
+                        Attempt {j.attempts} · {fmtDate(j.created_at, true)}
+                      </span>
                     </div>
-                    {j.status === "failed" && (
+                    {j.status === "failed" ? (
                       <form action={retryJob.bind(null, j.id)}>
                         <button className="btn btn-secondary btn-sm">Retry</button>
                       </form>
+                    ) : (
+                      <span />
                     )}
+                    {j.last_error && <p className="ad-job-err">{j.last_error}</p>}
                   </li>
                 ))}
               </ul>
             )}
           </Section>
-          <Section title="Payment events">
-            <ul className="space-y-2 text-[13px]">
-              {(events ?? []).map((e) => (
-                <li key={e.id} className="flex justify-between gap-3">
-                  <span className="font-mono">{e.event_type}</span>
-                  <span className="text-body">
-                    {e.source} · {fmtDate(e.created_at, true)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+          <Section title="Payment events" icon="rupee" description="The latest 25, from checkouts, webhooks and offline records.">
+            {(events ?? []).length === 0 ? (
+              <p className="ad-quiet">No payment events yet.</p>
+            ) : (
+              <ul className="ad-events">
+                {(events ?? []).map((e) => (
+                  <li key={e.id}>
+                    <span className={`ad-ev-t ${/fail|halt/.test(e.event_type) ? "is-bad" : ""}`}>{e.event_type}</span>
+                    <span className="ad-ev-v tabular">{e.amount_paise != null ? formatINR(e.amount_paise) : ""}</span>
+                    <span className="ad-ev-s">
+                      {e.source} · {fmtDate(e.created_at, true)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Section>
         </div>
-        <p className="mt-6 text-[13px] text-body">
-          <Link href="/dashboard" className="link">
-            Back to my dashboard
-          </Link>
-        </p>
       </main>
     </div>
   );

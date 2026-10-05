@@ -354,6 +354,42 @@ the site link). On phones a glass tab bar holds the four daily places plus "More
 `input`, `card`, `card-dark`, `badge*`, `table`, `seg`, `pick` (a choice as a tile), `note*`
 (inline notices), `meter` (a quantity against a limit).
 
+**Screens and their stylesheets (2026-10-05).** Each group of screens has one stylesheet whose
+classes share a prefix, imported by the pages (or the shared component) that need it:
+
+| Group | Stylesheet | Prefix | Also styles |
+|---|---|---|---|
+| Clients, projects, the editor's review screen | `app/dashboard/clients/clients.css` | `cl-` | `engagement-fields.tsx`, `version-upload.tsx` |
+| Invoices, inbox, shop | `app/dashboard/invoices/invoices.css` | `iv-` | `components/invoice-view.tsx` (imports it; also on the portal) |
+| Site, work, settings | `app/dashboard/site/site.css` | `st-` | `components/file-upload.tsx` (imports it) |
+| Sign in, sign up, code, onboarding | `app/(auth)/auth.css` | `au-` | `components/otp-input.tsx`, `(auth)/horizon.tsx` |
+| Client portal | `app/c/[token]/portal.css` | `pt-` | `components/review-player.tsx` (imports it; also on the dashboard) |
+| Admin, sample and preview bars, paused site | `app/admin/admin.css` | `ad-` | `components/site-bar.tsx`, `app/s/[site]/paused.tsx` |
+
+Group stylesheets are unlayered, so they beat Tailwind utilities: don't pair a group class that
+sets a property with a utility that sets the same one (`print:hidden` on an element whose group
+class sets `display` loses; hide it in the group's `@media print` instead).
+
+Shared pieces added with the screens: `.check` (checkbox), `.switch` and `.toggle` (an on/off
+setting with its label), `.input-suffix` (an input with a fixed suffix such as the root domain),
+`.action-note` (a form's result line), the calm-page classes (`.au-calm*`, in `globals.css` so the
+root boundaries don't pull in the auth stylesheet); in `dashboard.css`: `dash-rows` and
+`dash-stretch` (rows whose title link stretches over the row, one tab stop per row),
+`dash-disclose` (`Disclose` in `ui.tsx`), `dash-split` (a main column with a 340px rail),
+`dash-kv` (facts as label and value), `dash-danger` (a quiet place for what can't be undone);
+in `ui.tsx`: `Monogram` (`.dash-mono`, in `globals.css`), `Disclose`; and
+`components/template-sketch.tsx` (each template's layout sketched in one of its palettes).
+
+Text tokens: `muted` is tertiary text and passes AA on every surface; `faint` is only for the
+dimmed half of large display type (D-25). Glass declares `transition-property: none`, so the
+reduced-motion rule can't animate a pane's switch to liquid glass; glass that transitions (the
+lens) declares its own.
+
+The front door's picture (`(auth)/horizon.tsx`) is the Sundown mark as a landscape: a half sun
+breathing on the horizon over water, its reflection following the cursor's light. Canvas 2D on
+the shared ticker, paused off screen, one still frame under reduced motion, colours read from
+tokens on the canvas.
+
 ## Sundown: the platform system (2026-10-04)
 
 > Superseded by Night (above) on 2026-10-05.

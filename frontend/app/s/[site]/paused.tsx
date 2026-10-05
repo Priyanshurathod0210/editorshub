@@ -1,10 +1,14 @@
+import "@/app/admin/admin.css";
+
+/** On the editor's own domain while their plan is paused: neutral, nothing of the platform's look. */
 export function Paused({ name }: { name: string }) {
   return (
-    <div className="grid min-h-screen place-items-center bg-canvas-soft px-4 text-center">
+    <main className="ad-paused">
       <div>
-        <p className="display-sm">{name}</p>
-        <p className="mt-2 text-[15px] text-body">This site is taking a short break. Check back soon.</p>
+        <i aria-hidden="true" />
+        <h1>{name}</h1>
+        <p>This site is taking a short break. Check back soon.</p>
       </div>
-    </div>
+    </main>
   );
 }

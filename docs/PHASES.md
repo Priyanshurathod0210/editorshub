@@ -219,3 +219,53 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
 - Verified: typecheck, lint, 52 tests and production build pass. Visual review in headless Chrome
   at 1440×900 and 390×844. Live Supabase isn't reachable from the cloud sandbox, so dashboard
   screens were rendered against a local stand-in serving sample rows (not committed).
+
+## Phase 14: Night (2026-10-05)
+
+- Priyanshu: the dashboard looked "vibe coded"; he asked for real scroll mechanics, a cursor- and
+  scroll-interactive landing page that is beautiful but minimal, a minimal and professional
+  dashboard in the same vibe, liquid glass wherever possible and icons with real-time depth.
+  Quality bar: Linear, Vercel, Frame.io. Built in cloud sessions; docs/HANDOFF-night.md carried
+  the work across threads.
+- **Built, PR #7**: the Night system (DESIGN.md "Night": near-black, white type, the record red
+  as the only accent; Mona Sans expanded, Inter, JetBrains Mono), the motion engine (one shared
+  ticker, springs, scroll scenes, the page light), liquid glass (`lib/glass`), depth icons, the
+  new landing page, the dashboard shell (glass sidebar, top bar, Ctrl K palette, phone tab bar)
+  and the overview.
+- **Built, PR #9**: clients, a client, new client in two steps, projects (one-time, retainer,
+  open tab) and the editor's review screen. Shared: `.check`, `.switch`, form results as notes,
+  `Monogram`, `Disclose`, rows that are links (`dash-rows`), a main column with a rail.
+- **Built, PR #10**: invoices (figures, rows with due state, the invoice as a document that
+  prints black on white), inbox, shop; the site editor (template tiles that sketch each
+  template in the chosen palette, DNS records with copy), work, settings (plan and storage
+  meters); sign in, sign up, the code screen and onboarding on a split screen with the Sundown
+  mark drawn as a sunset over water that follows the cursor's light; calm 404 and error pages;
+  the client portal (editor-branded glass bar, what to review and pay first, poster frames, a
+  real review player); platform admin; glass bars over sample and preview sites; icons and
+  manifest in the Night ground.
+- **Decided**: D-22 (type), D-23 (liquid glass), D-24 (glass paints nothing outside itself),
+  D-25 (`muted` raised to AA, `faint` for display emphasis), D-26 (poster frames on the portal).
+- **Bugs**:
+  - Chromium shifts `backdrop-filter: url()` by the element's ink overflow, so an outer shadow
+    moved the refraction and left an unfiltered band. Fixed by casting shadows from siblings,
+    with a development warning in `lib/glass/overflow.ts`.
+  - An ancestor with opacity or a filter becomes the backdrop root; the marketing nav's fade
+    moved onto the glass itself.
+  - Under reduced motion the global 1ms transition rule animated every glass pane's switch to
+    `.is-liquid`, so its outer shadow painted outside the box for a frame (the dev check caught
+    it on the dashboard top bar). Glass now declares `transition-property: none`.
+  - Single-column form grids sized their implicit track to the longest unbreakable value (a
+    webhook URL), widening phone pages. Form grids now pin `grid-cols-1` (`minmax(0, 1fr)`).
+  - The root error and not-found boundaries imported the auth stylesheet, so Next preloaded it
+    on every page; their few styles now live in `globals.css`.
+  - Group stylesheets are unlayered, so they beat Tailwind utilities: `print:hidden` lost to a
+    rail's `display: grid`. Print rules in the group stylesheets hide it explicitly.
+- **Verified**: typecheck, lint, 81 tests and the production build pass; `git diff main --
+  backend/` and `-- '*actions.ts'` are empty. Every screen checked in headless Chromium at
+  1440×900 and 390×844 against a local stand-in for Supabase with sample rows (not committed),
+  plus print emulation of dashboard and portal invoices, reduced motion, a keyboard walk of the
+  review screen, and a console sweep (no errors, no `[glass]` warnings). The editor site and the
+  three demos were diffed pixel by pixel against `main` and are unchanged (Broadcast differs from
+  itself between loads by about the same amount). Screenshots: `docs/screenshots/2026-10-05-night/`.
+  Not checked here: Firefox and Safari (not installed in the cloud container), real data, and
+  Razorpay test checkout; those are steps 4 and 8 of the handoff, on Priyanshu's machine.

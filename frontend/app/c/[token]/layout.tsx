@@ -1,8 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { resolvePortal } from "@backend/delivery/portal";
-import { RecordWordmark, SundownMark } from "@/components/wordmark";
+import { RecordWordmark, SundownMark, Wordmark } from "@/components/wordmark";
 import { Character, characterCss } from "@/components/characters";
+import { Glass } from "@/components/glass/glass";
+import { Icon } from "@/components/icons/icon";
+import { SetSun } from "@/components/error-panel";
+import "./portal.css";
 
 export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
 
@@ -19,39 +23,50 @@ export default async function PortalLayout({ children, params }: LayoutProps<"/c
   if ("error" in s) {
     const [title, body] = MESSAGES[s.error];
     return (
-      <div className="grid min-h-screen place-items-center bg-canvas-soft px-4">
-        <div className="card max-w-md p-8 text-center">
-          <p className="display-sm">{title}</p>
-          <p className="mt-2 text-[14px] text-body">{body}</p>
-        </div>
+      <div className="pt-gone">
+        <header className="au-head">
+          <Wordmark />
+        </header>
+        <main className="au-calm" id="main">
+          <SetSun />
+          <p className="au-calm-k">Private link</p>
+          <h1 className="au-calm-h">{title}</h1>
+          <p className="au-calm-b">{body}</p>
+        </main>
       </div>
     );
   }
   return (
-    <div className="min-h-screen bg-canvas-soft">
+    <div className="pt">
       <style>{characterCss}</style>
-      <header className="border-b border-hairline-strong bg-canvas">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 md:px-8">
-          <Link href={`/c/${token}`} className="flex items-center gap-3">
+      <Glass as="header" className="pt-bar" radius={18} bezel={16} strength={20} blur={1.4} saturate={1.7}>
+        <Link href={`/c/${token}`} className="pt-brand">
+          <span className="pt-av" aria-hidden="true">
             {s.editor.avatar_url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={s.editor.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover" />
+              <img src={s.editor.avatar_url} alt="" />
             ) : (
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-surface-strong text-ink">
-                <Character k={s.editor.character_key} size={22} />
-              </span>
+              <Character k={s.editor.character_key} size={26} />
             )}
-            <span className="text-[15px] font-semibold">{s.editor.display_name}</span>
-          </Link>
-          <span className="text-[13px] text-body">for {s.client.name}</span>
-        </div>
-      </header>
-      <main className="mx-auto max-w-[1200px] px-4 py-8 md:px-8">{children}</main>
-      <footer className="mx-auto flex max-w-[1200px] items-center justify-between px-4 pb-10 text-[12px] text-muted md:px-8">
-        <span>Private to you. Please don&apos;t share this link.</span>
-        <span className="flex items-center gap-1 text-muted">
-          Delivered with <SundownMark size={14} className="text-sun" /> <RecordWordmark className="text-[13px] text-ink" />
+          </span>
+          <span className="min-w-0">
+            <span className="pt-ed">{s.editor.display_name}</span>
+            <span className="pt-for">For {s.client.name}</span>
+          </span>
+        </Link>
+        <span className="pt-private">
+          <Icon name="lock" size={14} />
+          <span>Private link</span>
         </span>
+      </Glass>
+      <main className="pt-main" id="main">
+        {children}
+      </main>
+      <footer className="pt-foot">
+        <span>Private to you. Please don&apos;t share this link.</span>
+        <a href="/" className="pt-credit" target="_blank" rel="noreferrer">
+          Delivered with <SundownMark size={14} /> <RecordWordmark />
+        </a>
       </footer>
     </div>
   );

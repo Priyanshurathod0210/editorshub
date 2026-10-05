@@ -145,7 +145,7 @@ const statusLabels: Record<string, string> = {
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const text = label ?? statusLabels[status] ?? status.replace(/_/g, " ");
-  return <span className={`badge badge-dot ${statusStyles[status] ?? ""}`}>{text[0]?.toUpperCase() + text.slice(1)}</span>;
+  return <span className={`badge badge-dot ${statusStyles[status] ?? ""}`}>{text && text[0].toUpperCase() + text.slice(1)}</span>;
 }
 
 export function billingLabel(b: string) {

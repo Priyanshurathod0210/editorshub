@@ -7,6 +7,8 @@ import { InvoiceView } from "@/components/invoice-view";
 import { PayButton } from "@/components/pay-button";
 import { env } from "@backend/config/env";
 import { PrintButton } from "@/components/print-button";
+import { Icon } from "@/components/icons/icon";
+import { fmtDate } from "@/components/ui";
 import type { Invoice, InvoiceItem } from "@backend/db/types";
 
 export default async function PortalInvoice({ params }: PageProps<"/c/[token]/invoices/[id]">) {
@@ -17,15 +19,16 @@ export default async function PortalInvoice({ params }: PageProps<"/c/[token]/in
   const { data: items } = await createAdminClient().from("invoice_items").select("*").eq("invoice_id", inv.id).order("created_at");
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <Link href={`/c/${token}`} className="text-[13px] text-body hover:text-ink">
-        ← All projects
+    <>
+      <Link href={`/c/${token}`} className="pt-back">
+        <Icon name="arrow" size={15} /> All projects
       </Link>
-      <div className="mt-4 grid gap-6 md:grid-cols-[1fr_260px]">
-        <InvoiceView inv={inv} items={(items ?? []) as InvoiceItem[]} editor={s.editor} client={s.client} />
-        <aside className="space-y-3 print:hidden">
+      <div className="pt-inv">
+        <aside className="pt-pay-rail" aria-label="Payment">
           {inv.status === "issued" ? (
-            <>
+            <section className="card pt-paybox">
+              <p className="pt-paybox-k">Amount due{inv.due_at && ` by ${fmtDate(inv.due_at)}`}</p>
+              <p className="pt-paybox-v tabular">{formatINR(inv.total_paise)}</p>
               <PayButton
                 label={`Pay ${formatINR(inv.total_paise)}`}
                 orderEndpoint="/api/pay/order"
@@ -33,20 +36,26 @@ export default async function PortalInvoice({ params }: PageProps<"/c/[token]/in
                 simulateEndpoint={env.simulatorEnabled() ? "/api/pay/simulate" : undefined}
                 body={{ token, invoiceId: inv.id }}
               />
-              <p className="text-[12px] text-body">UPI, cards and netbanking via Razorpay. Files unlock the moment payment is confirmed.</p>
-            </>
+              <p className="pt-paybox-s">
+                <Icon name="shield" size={15} />
+                <span>UPI, cards and netbanking via Razorpay. Paid straight to {s.editor.display_name}. Files unlock the moment payment is confirmed.</span>
+              </p>
+            </section>
           ) : (
-            <div className="card p-4 text-[14px]">
-              <p className="font-semibold text-success">Paid. Thank you.</p>
-              <Link href={`/c/${token}`} className="link mt-2 inline-block">
+            <section className="card pt-paid-box">
+              <p>
+                <Icon name="approve" size={18} /> Paid. Thank you.
+              </p>
+              <p>Received {fmtDate(inv.paid_at)}. Your files are ready.</p>
+              <Link href={`/c/${token}`} className="btn btn-secondary">
                 Go to your downloads
               </Link>
-            </div>
+            </section>
           )}
           <PrintButton />
         </aside>
+        <InvoiceView inv={inv} items={(items ?? []) as InvoiceItem[]} editor={s.editor} client={s.client} />
       </div>
-    </div>
+    </>
   );
 }
-

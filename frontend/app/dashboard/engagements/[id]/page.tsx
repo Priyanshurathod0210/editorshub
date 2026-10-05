@@ -261,7 +261,7 @@ export default async function EngagementPage({ params }: PageProps<"/dashboard/e
         {g.status !== "cancelled" && (
           <div className="mt-5">
             <Disclose title="Add a video" open={deliverables.length === 0}>
-              <ActionForm action={createDeliverable.bind(null, g.id)} className="grid gap-4 md:grid-cols-[2fr_1fr]">
+              <ActionForm action={createDeliverable.bind(null, g.id)} className="grid grid-cols-1 gap-4 md:grid-cols-[2fr_1fr]">
                 <Field label="Title" name="title">
                   <input id="title" name="title" required className="input" placeholder="Launch film, 60s cut" />
                 </Field>
@@ -283,7 +283,7 @@ export default async function EngagementPage({ params }: PageProps<"/dashboard/e
       </Section>
 
       <Section title="Settings" icon="settings">
-        <ActionForm action={updateEngagement.bind(null, g.id)} className="grid gap-5 md:grid-cols-3">
+        <ActionForm action={updateEngagement.bind(null, g.id)} className="grid grid-cols-1 gap-5 md:grid-cols-3">
           <Field label="Project name" name="title">
             <input id="title" name="title" defaultValue={g.title} className="input" />
           </Field>

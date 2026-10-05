@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
 import { resumableUpload } from "@/lib/resumable-upload";
+import { Icon } from "@/components/icons/icon";
+import "@/app/dashboard/site/site.css";
 
 type Purpose = "avatar" | "thumbnail" | "cover" | "shop-file" | "master" | "work-video";
 export type Uploaded = { path: string; publicUrl: string | null; size: number; name: string };
@@ -59,51 +61,104 @@ export async function uploadFile(file: File, purpose: Purpose, deliverableId?: s
   return { path: json.path, publicUrl: json.publicUrl, size: file.size, name: file.name };
 }
 
-/** Uploads an image/file and writes its public URL (or storage path) into a hidden input. */
+function baseName(value: string) {
+  const last = value.split("?")[0].split("/").pop() || value;
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+}
+
+/**
+ * Uploads an image or file and writes its public URL (or storage path) into a
+ * hidden input. A small drop zone: drop a file on it or choose one; shows the
+ * image, or the file's name, and progress while it uploads.
+ */
 export function FileUpload({ purpose, name, defaultValue, accept, usePath = false, label = "Upload" }: { purpose: Purpose; name: string; defaultValue?: string | null; accept?: string; usePath?: boolean; label?: string }) {
   const [value, setValue] = useState(defaultValue ?? "");
   const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const isImage = !usePath && /\.(png|jpe?g|webp|gif)(\?|$)/i.test(value);
+  const fileName = value ? baseName(value) : "";
+
+  async function take(f: File) {
+    setBusy(true);
+    setErr(null);
+    setProgress(0);
+    try {
+      const up = await uploadFile(f, purpose, undefined, setProgress);
+      setValue(usePath ? up.path : (up.publicUrl ?? up.path));
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <input type="hidden" name={name} value={value} />
-      {isImage && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={value} alt="" className="h-14 w-14 rounded-[8px] border border-hairline object-cover" />
-      )}
-      {!isImage && value && <span className="max-w-[240px] truncate font-mono text-[12px] text-body">{value.split("/").pop()}</span>}
-      <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? "Uploading…" : value ? "Replace" : label}
-      </button>
-      {value && (
-        <button type="button" className="text-[13px] text-body hover:text-ink" onClick={() => setValue("")}>
-          Remove
-        </button>
-      )}
-      <input
-        ref={input}
-        type="file"
-        accept={accept}
-        className="hidden"
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          setBusy(true);
-          setErr(null);
-          try {
-            const up = await uploadFile(f, purpose);
-            setValue(usePath ? up.path : (up.publicUrl ?? up.path));
-          } catch (x) {
-            setErr((x as Error).message);
-          } finally {
-            setBusy(false);
-            e.target.value = "";
-          }
+    <div>
+      <div
+        className={`st-file ${over ? "is-over" : ""}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!busy) setOver(true);
         }}
-      />
-      {err && <p className="w-full text-[13px] text-error-ink">{err}</p>}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setOver(false);
+          const f = e.dataTransfer.files?.[0];
+          if (f && !busy) void take(f);
+        }}
+      >
+        <input type="hidden" name={name} value={value} />
+        <span className="st-file-thumb" aria-hidden="true">
+          {isImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={value} alt="" />
+          ) : (
+            <Icon name={value ? "check" : "upload"} size={18} />
+          )}
+        </span>
+        <span className="st-file-t">
+          <span className={`st-file-n ${value ? "" : "is-empty"}`}>{busy ? "Uploading…" : value ? fileName : "No file yet"}</span>
+          <span className="st-file-s tabular">{busy ? `${Math.round(progress * 100)}%` : value ? (isImage ? "Image" : "Uploaded") : "Drop a file here, or choose one"}</span>
+          {busy && (
+            <span className="meter" role="progressbar" aria-label="Upload progress" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+              <i style={{ ["--k" as string]: Math.max(0.02, progress) }} />
+            </span>
+          )}
+        </span>
+        <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => input.current?.click()}>
+          {value ? "Replace" : label}
+        </button>
+        {value && !busy && (
+          <button type="button" className="st-file-x" onClick={() => setValue("")} aria-label="Remove file" title="Remove">
+            <Icon name="close" size={15} />
+          </button>
+        )}
+        <input
+          ref={input}
+          type="file"
+          accept={accept}
+          className="hidden"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            await take(f);
+            e.target.value = "";
+          }}
+        />
+      </div>
+      {err && (
+        <p role="alert" className="note note-error st-file-err">
+          {err}
+        </p>
+      )}
     </div>
   );
 }

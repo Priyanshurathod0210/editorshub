@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { templateModule } from "@/templates";
 import { TEMPLATES } from "@/templates/registry";
 import { allFontVars } from "@/templates/fonts";
 import { demoSite } from "@/templates/demo-data";
+import { SiteBar } from "@/components/site-bar";
 
 export const metadata = { robots: { index: false } };
 
@@ -15,6 +17,17 @@ export default async function DemoProject({ params }: PageProps<"/demo/[template
   const T = templateModule(template);
   return (
     <div data-site className={allFontVars}>
+      <SiteBar label="Sample site">
+        <span className="ad-bar-k">Sample site</span>
+        <strong>{TEMPLATES.find((t) => t.key === template)?.name}</strong>
+        <span className="ad-bar-sep" aria-hidden="true" />
+        <Link href={`/demo/${template}`} className="ad-bar-link">
+          All work
+        </Link>
+        <Link href="/signup" className="ad-bar-go">
+          Use this
+        </Link>
+      </SiteBar>
       <T.Project site={site} project={site.projects[i]} next={site.projects[(i + 1) % site.projects.length]} />
     </div>
   );

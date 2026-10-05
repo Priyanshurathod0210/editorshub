@@ -4,6 +4,7 @@ import { loadSite } from "@/server/site";
 import { templateModule } from "@/templates";
 import { TEMPLATES } from "@/templates/registry";
 import { allFontVars } from "@/templates/fonts";
+import { SiteBar } from "@/components/site-bar";
 
 export const metadata = { robots: { index: false } };
 
@@ -20,9 +21,15 @@ export default async function Preview({ params }: PageProps<"/preview/[template]
   const T = templateModule(template);
   return (
     <div data-site className={allFontVars}>
-      <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-[8px] bg-black px-4 py-2 text-[13px] text-white shadow-lg">
-        Previewing {s.template.name} with your content · <a href="/dashboard/site" className="underline">Back to dashboard</a>
-      </div>
+      <SiteBar label="Preview">
+        <span className="ad-bar-k">Previewing</span>
+        <strong>{s.template.name}</strong>
+        <span className="ad-bar-k">with your content</span>
+        <span className="ad-bar-sep" aria-hidden="true" />
+        <a href="/dashboard/site" className="ad-bar-go">
+          Back to dashboard
+        </a>
+      </SiteBar>
       <T.Home site={s} />
     </div>
   );

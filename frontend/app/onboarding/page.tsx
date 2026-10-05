@@ -1,11 +1,15 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/server/auth";
 import { ActionForm, Submit } from "@/components/action-form";
 import { Field } from "@/components/ui";
 import { Wordmark } from "@/components/wordmark";
+import { TemplateSketch } from "@/components/template-sketch";
 import { TEMPLATES } from "@/templates/registry";
 import { CHARACTERS, Character, characterCss } from "@/components/characters";
 import { createEditor } from "./actions";
+import { SlugField } from "./slug-field";
+import "../(auth)/auth.css";
 
 export const metadata = { title: "Set up your site" };
 
@@ -18,72 +22,70 @@ export default async function Onboarding() {
   const name = (user.user_metadata?.full_name as string | undefined) ?? "";
 
   return (
-    <div className="min-h-screen bg-canvas-soft">
+    <div className="au-ob">
       <style>{characterCss}</style>
-      <header className="flex h-16 items-center px-6">
-        <Wordmark />
+      <header className="au-head">
+        <Link href="/" aria-label="Dailies home">
+          <Wordmark />
+        </Link>
       </header>
-      <main className="mx-auto max-w-3xl px-4 pb-24 pt-6">
-        <p className="caption-upper text-body">Step 1 of 1</p>
-        <h1 className="display-lg mt-2">Set up your site</h1>
-        <p className="mt-2 text-[15px] text-body">You can change every one of these later from the dashboard.</p>
+      <main className="au-ob-main" id="main">
+        <p className="au-ob-k">One step, then you&apos;re in</p>
+        <h1 className="au-ob-h">Set up your site</h1>
+        <p className="au-ob-sub">Your name, your address and a starting look. You can change every one of these later from the dashboard.</p>
 
-        <ActionForm action={createEditor} className="mt-8 space-y-6">
-          <div className="card space-y-5 p-6">
-            <Field label="Name on your site" name="display_name">
-              <input id="display_name" name="display_name" defaultValue={name} required maxLength={60} className="input" />
-            </Field>
-            <Field label="Your address" name="slug" hint="Lowercase letters, numbers and dashes. This is the link you send clients.">
-              <div className="flex items-center overflow-hidden rounded-[8px] border border-hairline-strong focus-within:border-ink">
-                <input id="slug" name="slug" required pattern="[a-z0-9][a-z0-9-]{1,30}[a-z0-9]" className="h-11 flex-1 px-4 text-[15px] outline-none" placeholder="yourname" />
-                <span className="h-11 border-l border-hairline bg-canvas-soft px-3 font-mono text-[13px] leading-[44px] text-body">.{root}</span>
-              </div>
-            </Field>
-            <Field label="One line about your work" name="headline">
-              <input id="headline" name="headline" maxLength={120} className="input" placeholder="Documentary and commercial editor in Mumbai" />
-            </Field>
-          </div>
+        <ActionForm action={createEditor} className="au-ob-form">
+          <section className="card au-ob-card" aria-labelledby="ob-you">
+            <h2 id="ob-you">Your site</h2>
+            <p>The name and address clients will see.</p>
+            <div className="au-ob-fields mt-5">
+              <Field label="Name on your site" name="display_name">
+                <input id="display_name" name="display_name" defaultValue={name} required maxLength={60} className="input" />
+              </Field>
+              <SlugField root={root} />
+              <Field label="One line about your work" name="headline">
+                <input id="headline" name="headline" maxLength={120} className="input" placeholder="Documentary and commercial editor in Mumbai" />
+              </Field>
+            </div>
+          </section>
 
-          <fieldset className="card p-6">
+          <fieldset className="card au-ob-card">
             <legend className="sr-only">Template</legend>
-            <p className="text-[16px] font-semibold">Pick a starting template</p>
-            <div className="mt-4 grid gap-3 md:grid-cols-3">
+            <h2>Pick a starting template</h2>
+            <p>Each one is its own design. Palettes and type are yours to change later.</p>
+            <div className="au-tpls">
               {TEMPLATES.map((t, i) => (
-                <label key={t.key} className="relative cursor-pointer rounded-[12px] border border-hairline-strong p-4 has-[:checked]:border-ink has-[:checked]:shadow-[0_0_0_1px_#171717]">
+                <label key={t.key} className="pick">
                   <input type="radio" name="template_key" value={t.key} defaultChecked={i === 0} className="sr-only" />
-                  <div className="mb-3 flex h-20 overflow-hidden rounded-[8px]">
-                    {t.palettes[0] && (
-                      <div className="flex flex-1 items-end p-2" style={{ background: t.palettes[0].bg, color: t.palettes[0].fg }}>
-                        <span className="text-[20px] leading-none" style={{ color: t.palettes[0].accent }}>
-                          ■
-                        </span>
-                        <span className="ml-1 text-[12px]">{t.name}</span>
-                      </div>
-                    )}
-                  </div>
-                  <p className="text-[14px] font-semibold">{t.name}</p>
-                  <p className="mt-1 text-[13px] text-body">{t.tagline}</p>
+                  <span className="au-tpl-prev">
+                    <TemplateSketch template={t.key} p={t.palettes[0]} />
+                  </span>
+                  <span className="au-tpl-t">{t.name}</span>
+                  <span className="au-tpl-b">{t.tagline}</span>
                 </label>
               ))}
             </div>
           </fieldset>
 
-          <fieldset className="card p-6">
+          <fieldset className="card au-ob-card">
             <legend className="sr-only">Character</legend>
-            <p className="text-[16px] font-semibold">Pick a character</p>
-            <p className="mt-1 text-[14px] text-body">It stands in for your photo until you upload one.</p>
-            <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <h2>Pick a character</h2>
+            <p>It stands in for your photo until you upload one.</p>
+            <div className="au-chars">
               {CHARACTERS.map((c, i) => (
-                <label key={c.key} className="flex cursor-pointer flex-col items-center rounded-[12px] border border-hairline-strong p-4 text-ink has-[:checked]:border-ink has-[:checked]:shadow-[0_0_0_1px_#171717]">
+                <label key={c.key} className="pick">
                   <input type="radio" name="character_key" value={c.key} defaultChecked={i === 0} className="sr-only" />
-                  <Character k={c.key} size={72} />
-                  <span className="mt-2 text-[13px]">{c.name}</span>
+                  <Character k={c.key} size={64} />
+                  <span>{c.name}</span>
                 </label>
               ))}
             </div>
           </fieldset>
 
-          <Submit className="w-full md:w-auto">Create my site</Submit>
+          <div className="au-ob-go">
+            <Submit pendingLabel="Creating…">Create my site</Submit>
+            <p>It starts as a draft. Nothing is public until you publish.</p>
+          </div>
         </ActionForm>
       </main>
     </div>

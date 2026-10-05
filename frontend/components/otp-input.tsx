@@ -32,8 +32,9 @@ export function OtpInput({ name = "token", length = 6 }: { name?: string; length
   return (
     <div>
       <input type="hidden" name={name} value={digits.join("")} />
-      <div className="flex justify-between gap-2" role="group" aria-label="6-digit code">
-        {digits.map((d, i) => (
+      <div className="au-otp" role="group" aria-label="6-digit code">
+        {digits.map((d, i) => [
+          i === length / 2 && <span key="gap" className="au-otp-gap" aria-hidden="true" />,
           <input
             key={i}
             ref={(el) => {
@@ -45,7 +46,7 @@ export function OtpInput({ name = "token", length = 6 }: { name?: string; length
             autoFocus={i === 0}
             maxLength={length}
             aria-label={`Digit ${i + 1}`}
-            className="h-14 w-full min-w-0 rounded-[8px] border border-hairline-strong bg-white text-center font-mono text-[24px] font-semibold outline-none focus:border-ink focus:shadow-[0_0_0_1px_#171717]"
+            className={`au-digit ${d ? "is-set" : ""}`}
             onChange={(e) => {
               const v = e.target.value;
               if (v.length > 1) return fill(i, v); // autofill / fast typing
@@ -63,8 +64,8 @@ export function OtpInput({ name = "token", length = 6 }: { name?: string; length
               e.preventDefault();
               fill(i, e.clipboardData.getData("text"));
             }}
-          />
-        ))}
+          />,
+        ])}
       </div>
     </div>
   );

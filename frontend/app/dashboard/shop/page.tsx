@@ -1,25 +1,28 @@
 import { requireEditor } from "@/server/auth";
 import { ActionForm, Submit } from "@/components/action-form";
-import { EmptyState, Field, PageHeader, Section, StatusBadge, fmtDate } from "@/components/ui";
+import { Disclose, EmptyState, Field, PageHeader, Section, StatusBadge, fmtDate } from "@/components/ui";
+import { Icon } from "@/components/icons/icon";
 import { FileUpload } from "@/components/file-upload";
 import { formatINR } from "@backend/domain/money";
 import type { Order, Product } from "@backend/db/types";
 import { createProduct, toggleShop, updateProduct } from "./actions";
+import "../invoices/invoices.css";
 
 export const metadata = { title: "Shop" };
 
 function ProductFields({ p }: { p?: Product }) {
+  const key = p?.id ?? "new";
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <Field label="Title" name="title">
-        <input id="title" name="title" defaultValue={p?.title} required className="input" placeholder="Teal & Tungsten LUT pack" />
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+      <Field label="Title" name={`title-${key}`}>
+        <input id={`title-${key}`} name="title" defaultValue={p?.title} required className="input" placeholder="Teal & Tungsten LUT pack" />
       </Field>
-      <Field label="Price (₹)" name="price">
-        <input id="price" name="price" defaultValue={p ? p.price_paise / 100 : ""} required inputMode="decimal" className="input" />
+      <Field label="Price (₹)" name={`price-${key}`}>
+        <input id={`price-${key}`} name="price" defaultValue={p ? p.price_paise / 100 : ""} required inputMode="decimal" className="input tabular" />
       </Field>
       <div className="md:col-span-2">
-        <Field label="Description" name="description">
-          <textarea id="description" name="description" defaultValue={p?.description ?? ""} rows={3} className="input" />
+        <Field label="Description" name={`description-${key}`}>
+          <textarea id={`description-${key}`} name="description" defaultValue={p?.description ?? ""} rows={3} className="input" />
         </Field>
       </div>
       <Field label="Cover image">
@@ -28,8 +31,12 @@ function ProductFields({ p }: { p?: Product }) {
       <Field label="The file buyers get" hint="Zip it if there's more than one.">
         <FileUpload purpose="shop-file" name="file_path" defaultValue={p?.file_path} usePath label="Upload file" />
       </Field>
-      <label className="flex items-center gap-2 text-[14px]">
-        <input type="checkbox" name="published" defaultChecked={p?.published ?? false} className="h-4 w-4 accent-black" /> Listed in shop
+      <label className="toggle md:col-span-2">
+        <input type="checkbox" name="published" defaultChecked={p?.published ?? false} className="switch" />
+        <span className="toggle-t">
+          Listed in shop
+          <small>Buyers only see listed products that have a file attached.</small>
+        </span>
       </label>
     </div>
   );
@@ -44,70 +51,128 @@ export default async function ShopPage() {
   const ps = (products ?? []) as Product[];
   const os = (orders ?? []) as Order[];
   const title = new Map(ps.map((p) => [p.id, p.title]));
+  const paid = os.filter((o) => o.status === "paid");
+  const sales = paid.reduce((a, o) => a + o.amount_paise, 0);
 
   return (
     <>
-      <PageHeader title="Shop" description="Sell LUTs, presets, templates or sound packs from your site. Paid straight into your Razorpay." />
-      <Section title="Shop visibility">
-        <ActionForm action={toggleShop} className="flex flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2 text-[14px]">
-            <input type="checkbox" name="shop_enabled" defaultChecked={editor.shop_enabled} className="h-4 w-4 accent-black" /> Show the shop on my site
+      <PageHeader
+        title="Shop"
+        description="Sell LUTs, presets, templates or sound packs from your site. Paid straight into your Razorpay."
+        actions={
+          <a href="#add-product" className="btn btn-primary">
+            <Icon name="plus" size={16} weight={2} /> Add product
+          </a>
+        }
+      />
+
+      <section className="card iv-shopbar" aria-label="Shop visibility">
+        <ActionForm action={toggleShop}>
+          <label className="toggle">
+            <input type="checkbox" name="shop_enabled" defaultChecked={editor.shop_enabled} className="switch" />
+            <span className="toggle-t">
+              Show the shop on my site
+              <small>{editor.shop_enabled ? "Visitors can buy from your site now." : "Hidden from visitors. Products stay as they are."}</small>
+            </span>
           </label>
-          <Submit variant="secondary">Save</Submit>
+          <Submit variant="secondary" className="btn-sm">
+            Save
+          </Submit>
         </ActionForm>
-      </Section>
-      <Section title="Products">
+        <div className="iv-shopbar-figs">
+          <span>
+            <b className="tabular">{formatINR(sales)}</b>
+            from {paid.length} {paid.length === 1 ? "sale" : "sales"}
+          </span>
+          <span>
+            <b className="tabular">{ps.filter((p) => p.published).length}</b>
+            listed of {ps.length}
+          </span>
+        </div>
+      </section>
+
+      <Section title="Products" icon="shop">
         {ps.length === 0 ? (
-          <EmptyState title="Nothing for sale yet" body="Add your first digital product below." />
+          <EmptyState icon="shop" title="Nothing for sale yet" body="Add your first digital product below. Buyers pay with Razorpay and get a download link by email." />
         ) : (
-          <div className="space-y-3">
+          <ul className="iv-products">
             {ps.map((p) => (
-              <details key={p.id} className="rounded-[12px] border border-hairline-strong p-4">
-                <summary className="flex cursor-pointer items-center justify-between gap-3">
-                  <span className="font-medium">{p.title}</span>
-                  <span className="flex items-center gap-3 text-[14px]">
-                    {formatINR(p.price_paise)} <StatusBadge status={p.published ? "active" : "draft"} label={p.published ? "Listed" : "Hidden"} />
-                  </span>
-                </summary>
-                <ActionForm action={updateProduct.bind(null, p.id)} className="mt-4">
-                  <ProductFields p={p} />
-                  <div className="mt-4">
-                    <Submit variant="secondary">Save</Submit>
+              <li key={p.id}>
+                <details className="iv-product">
+                  <summary>
+                    <span className="iv-cover" aria-hidden="true">
+                      {p.cover_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={p.cover_url} alt="" />
+                      ) : (
+                        <Icon name="shop" size={18} />
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="iv-p-t">{p.title}</span>
+                      <span className="iv-p-d">{p.description || (p.file_path ? "File attached" : "No file yet")}</span>
+                    </span>
+                    <span className="iv-p-price tabular">{formatINR(p.price_paise)}</span>
+                    <StatusBadge status={p.published ? "active" : "draft"} label={p.published ? "Listed" : "Hidden"} />
+                    <Icon name="arrow" size={15} className="iv-p-go" />
+                  </summary>
+                  <div className="iv-p-form">
+                    <ActionForm action={updateProduct.bind(null, p.id)}>
+                      <ProductFields p={p} />
+                      <div className="mt-5">
+                        <Submit variant="secondary">Save product</Submit>
+                      </div>
+                    </ActionForm>
                   </div>
-                </ActionForm>
-              </details>
+                </details>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-        <details className="mt-5 rounded-[12px] border border-dashed border-hairline-strong p-4" open={ps.length === 0}>
-          <summary className="cursor-pointer text-[14px] font-medium">Add a product</summary>
-          <ActionForm action={createProduct} resetOnSuccess className="mt-4">
-            <ProductFields />
-            <div className="mt-4">
-              <Submit>Add product</Submit>
-            </div>
-          </ActionForm>
-        </details>
+        <div className="mt-5">
+          <Disclose id="add-product" title="Add a product" open={ps.length === 0}>
+            <ActionForm action={createProduct} resetOnSuccess>
+              <ProductFields />
+              <div className="mt-5">
+                <Submit>Add product</Submit>
+              </div>
+            </ActionForm>
+          </Disclose>
+        </div>
       </Section>
-      <Section title="Orders">
+
+      <Section title="Orders" icon="rupee" description={os.length ? "The last 100, newest first." : undefined}>
         {os.length === 0 ? (
-          <p className="text-[14px] text-body">No orders yet.</p>
+          <p className="text-[14px] text-body">No orders yet. Sales show up here the moment they&apos;re paid.</p>
         ) : (
-          <table className="table">
-            <tbody>
+          <div className="iv-orders">
+            <div className="iv-ocols" aria-hidden="true">
+              <span>Product</span>
+              <span>Buyer</span>
+              <span>Date</span>
+              <span>Downloads</span>
+              <span>Status</span>
+              <span className="text-right">Amount</span>
+            </div>
+            <ul className="iv-olist">
               {os.map((o) => (
-                <tr key={o.id}>
-                  <td>{title.get(o.product_id)}</td>
-                  <td className="text-body">{o.buyer_email}</td>
-                  <td className="text-body">{fmtDate(o.created_at)}</td>
-                  <td>
-                    <StatusBadge status={o.status === "paid" ? "paid" : o.status} />
-                  </td>
-                  <td className="text-right">{formatINR(o.amount_paise)}</td>
-                </tr>
+                <li key={o.id} className="iv-order">
+                  <span className="iv-order-p">{title.get(o.product_id) ?? "Removed product"}</span>
+                  <span className="iv-buyer">
+                    <span>{o.buyer_name ?? o.buyer_email.split("@")[0]}</span>
+                    <span>{o.buyer_email}</span>
+                  </span>
+                  <span className="iv-order-d">{fmtDate(o.created_at)}</span>
+                  <span className="iv-order-n tabular">
+                    <span className="sr-only">Downloads: </span>
+                    {o.status === "paid" ? `${o.download_count} of ${o.max_downloads}` : "-"}
+                  </span>
+                  <StatusBadge status={o.status} label={o.status === "created" ? "Not paid" : undefined} />
+                  <span className="iv-order-v tabular">{formatINR(o.amount_paise)}</span>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          </div>
         )}
       </Section>
     </>
