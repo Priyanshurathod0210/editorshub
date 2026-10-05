@@ -12,7 +12,7 @@ merges PRs himself.
 
 ## 1. Where things stand
 
-**Status as of 2026-10-05 21:25 UTC.** The thread that wrote this file updates
+**Status as of 2026-10-05 22:05 UTC.** The thread that wrote this file updates
 this block in every checkpoint commit. If the block is older than the latest
 commit on the branch, trust `git log` over the block.
 
@@ -29,8 +29,8 @@ commit on the branch, trust `git log` over the block.
 | Group **site** (site, portfolio work, settings) | Done. On `claude/zealous-bell-numr8r` (checkpoint "Night: site, work and settings"). |
 | Group **auth** (sign in, sign up, code entry, onboarding, error pages) | Done. On `claude/zealous-bell-numr8r` (checkpoint "Night: the front door"). |
 | Group **portal** (the client portal) | Done. On `claude/zealous-bell-numr8r` (checkpoint "Night: the client portal and the review player"). |
-| Group **admin** (platform admin, icon, demo and preview bars) | Next. |
-| Integration, checks, screenshot QA, review, Phase 14 log, PR | Not started. |
+| Group **admin** (platform admin, icon, demo and preview bars) | Done. On `claude/zealous-bell-numr8r` (checkpoint "Night: platform admin and loose ends"). |
+| Integration, checks, screenshot QA, review, Phase 14 log, PR | In progress. Draft PR #9 is open from `claude/zealous-bell-numr8r`. |
 
 **Branch:** the remaining groups are being built on `claude/zealous-bell-numr8r`
 (the branch the continuing cloud session was assigned), branched from `main`

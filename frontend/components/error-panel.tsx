@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import "@/app/(auth)/auth.css";
 
 /** The Sundown mark after sunset: the horizon strokes, and only a sliver of sun left above them. */
 export function SetSun() {

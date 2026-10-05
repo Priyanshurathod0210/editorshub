@@ -495,6 +495,25 @@ html.has-cursor iframe { cursor: auto; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
+/* ---- calm pages: a missing page, an error, a link that no longer works ----
+   (components/error-panel.tsx, app/not-found.tsx, app/error.tsx, the portal).
+   Here rather than in (auth)/auth.css because the root error and not-found
+   boundaries would otherwise pull that stylesheet into every page. */
+.au-head { display: flex; align-items: center; height: 72px; padding: 0 clamp(20px, 3vw, 36px); }
+.au-head a { display: inline-flex; color: var(--color-ink); }
+.au-ob { min-height: 100dvh; background: var(--color-canvas); }
+.au-calm { display: grid; justify-items: center; gap: 0; padding: clamp(48px, 10vh, 120px) 20px; text-align: center; }
+.au-calm svg { width: 132px; height: auto; margin-bottom: 28px; }
+.au-calm-k { font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-muted); }
+.au-calm-h { margin-top: 12px; max-width: 18ch; font-family: var(--font-display); font-stretch: 125%; font-weight: 560; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; }
+.au-calm-b { margin-top: 12px; max-width: 46ch; font-size: 14.5px; line-height: 1.55; color: var(--color-body); }
+.au-calm-ref { margin-top: 12px; font: 12px/1.4 var(--font-mono); color: var(--color-muted); }
+.au-calm-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
+.au-set-sun { fill: var(--color-ink); }
+.au-set-line { stroke: var(--color-ink); }
+.au-set-g0 { stop-color: var(--color-sun); stop-opacity: 0.4; }
+.au-set-g1 { stop-color: var(--color-sun); stop-opacity: 0; }
+
 /* ---- page header, sections, empty states (components/ui.tsx) ------------ */
 .dash-head { margin-bottom: clamp(24px, 3.4vw, 40px); }
 .dash-back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-body); transition: color 200ms, gap 300ms var(--ease-out-expo); }

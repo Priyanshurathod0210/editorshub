@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/wordmark";
 import { SetSun } from "@/components/error-panel";
-import "./(auth)/auth.css";
 
 export const metadata = { title: "Not found" };
 
