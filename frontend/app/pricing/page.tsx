@@ -13,13 +13,13 @@ const FAQ = [
 
 export default function PricingPage() {
   return (
-    <div className="bg-paper">
-      <MarketingNav tone="light" />
+    <div className="bg-canvas">
+      <MarketingNav />
       <main className="px-4 pb-24 pt-36 md:px-8">
         <div className="mx-auto max-w-[1300px]">
           <div className="grid items-end gap-6 md:grid-cols-[1.3fr_1fr]">
             <div>
-              <p className="caption-upper text-ember">Pricing</p>
+              <p className="text-[13px] font-medium text-muted">Pricing</p>
               <h1 className="display-xl mt-4">
                 Pay for the desk, <em>keep every rupee</em> your clients send.
               </h1>
@@ -31,14 +31,14 @@ export default function PricingPage() {
           </div>
           <div className="mt-28 grid gap-8 md:grid-cols-[1fr_2fr]">
             <h2 className="display-md">Questions, <em>answered.</em></h2>
-            <div className="divide-y divide-hairline-strong border-y border-ink">
+            <div className="divide-y divide-hairline border-y border-hairline-strong">
               {FAQ.map(([q, a]) => (
                 <details key={q} className="group py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between text-[16px] font-semibold">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-[16px] font-medium text-ink">
                     {q}
-                    <span className="text-[22px] font-normal text-ember transition-transform duration-500 group-open:rotate-45">+</span>
+                    <span aria-hidden="true" className="grid size-8 flex-none place-items-center rounded-full bg-white/5 text-[18px] font-normal text-body transition-transform duration-500 group-open:rotate-45">+</span>
                   </summary>
-                  <p className="mt-3 text-[15px] text-body">{a}</p>
+                  <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-body">{a}</p>
                 </details>
               ))}
             </div>

@@ -14,7 +14,7 @@ export default async function DemoProject({ params }: PageProps<"/demo/[template
   if (i < 0) notFound();
   const T = templateModule(template);
   return (
-    <div className={allFontVars}>
+    <div data-site className={allFontVars}>
       <T.Project site={site} project={site.projects[i]} next={site.projects[(i + 1) % site.projects.length]} />
     </div>
   );

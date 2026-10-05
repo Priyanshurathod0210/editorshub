@@ -1,0 +1,206 @@
+"use client";
+
+/**
+ * The template gallery as a 3D cover-flow you can scroll or throw.
+ *
+ * Position is a continuous index f = scroll index + drag offset. Scrolling the
+ * pinned track moves f from the first template to the last; dragging adds an
+ * offset with real momentum (release velocity carries it, then a spring snaps
+ * to the nearest template). Each card's transform is a pure function of its
+ * distance from f, so scroll and drag compose without fighting.
+ *
+ * Every card is the real sample site running live in a scaled iframe, loaded
+ * only when the section gets near the viewport.
+ */
+import Link from "next/link";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { TemplateMeta } from "@/templates/registry";
+import { Spring, clamp, ease, range } from "@/lib/motion/math";
+import { addScene } from "@/lib/motion/scenes";
+import { ticker } from "@/lib/motion/ticker";
+import { useReducedMotion } from "@/components/motion/hooks";
+
+export function TemplateCarousel({ templates }: { templates: TemplateMeta[] }) {
+  const track = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  const reduced = useReducedMotion();
+  const n = templates.length;
+
+  useEffect(() => {
+    const T = track.current!, St = stage.current!;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "120% 0px" });
+    io.observe(T);
+    const cards = [...St.querySelectorAll<HTMLElement>("[data-card]")];
+    const caps = [...St.querySelectorAll<HTMLElement>("[data-caption]")];
+
+    let cardW = 0;
+    const fit = () => {
+      cardW = cards[0]?.offsetWidth ?? 0;
+      St.style.setProperty("--k", String(cardW / 1440));
+    };
+    fit();
+    const ro = new ResizeObserver(() => {
+      fit();
+      paint();
+    });
+    ro.observe(St);
+
+    let scrollF = 0;
+    const offset = new Spring(0, { stiffness: 140, ratio: 0.85, precision: 0.0005 });
+    let dragging = false;
+
+    const paint = () => {
+      const f = clamp(scrollF + offset.value, -0.35, n - 1 + 0.35);
+      const gap = cardW * 0.64;
+      cards.forEach((c, i) => {
+        const d = i - f;
+        const a = Math.abs(d);
+        const z = -Math.min(a, 2.2) * 260;
+        const rot = clamp(-d * 32, -60, 60);
+        c.style.transform = `translate3d(${(d * gap).toFixed(1)}px, 0, ${z.toFixed(1)}px) rotateY(${rot.toFixed(2)}deg)`;
+        c.style.opacity = String(clamp(1 - Math.max(0, a - 0.6) * 0.55, 0, 1));
+        c.style.zIndex = String(100 - Math.round(a * 10));
+        c.style.setProperty("--focus", clamp(1 - a).toFixed(3));
+        c.toggleAttribute("data-center", a < 0.5);
+        c.setAttribute("aria-hidden", a < 0.5 ? "false" : "true");
+        const cap = caps[i];
+        const v = clamp(1 - a * 1.8);
+        cap.style.opacity = v.toFixed(3);
+        cap.style.transform = `translate3d(${(-d * 40).toFixed(1)}px, 0, 0)`;
+        cap.style.visibility = v < 0.02 ? "hidden" : "";
+      });
+      St.style.setProperty("--f", (f / Math.max(1, n - 1)).toFixed(4));
+    };
+
+    let stop: (() => void) | null = null;
+    const run = () => {
+      if (stop) return;
+      stop = ticker.add((_t, dt) => {
+        const moving = offset.step(dt);
+        paint();
+        if (!moving && !dragging) {
+          stop?.();
+          stop = null;
+        }
+      }, "write");
+    };
+
+    const unScene = addScene(T, {
+      start: { el: 0, vp: 0 },
+      end: { el: 1, vp: 1 },
+      update: (p) => {
+        scrollF = reduced ? 0 : ease.inOut(range(p, 0.12, 0.88)) * (n - 1);
+        paint();
+      },
+    });
+
+    // Drag with momentum.
+    let x0 = 0, o0 = 0, lastX = 0, lastT = 0, vel = 0, moved = 0;
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      dragging = true;
+      moved = 0;
+      x0 = lastX = e.clientX;
+      lastT = e.timeStamp;
+      o0 = offset.value;
+      vel = 0;
+      St.setPointerCapture(e.pointerId);
+      St.dataset.dragging = "";
+      run();
+    };
+    const move = (e: PointerEvent) => {
+      if (!dragging) return;
+      const gap = cardW * 0.64 || 1;
+      const dx = e.clientX - x0;
+      moved = Math.max(moved, Math.abs(dx));
+      const dt = Math.max(1, e.timeStamp - lastT) / 1000;
+      vel = vel * 0.6 + ((-(e.clientX - lastX) / gap) / dt) * 0.4;
+      lastX = e.clientX;
+      lastT = e.timeStamp;
+      let o = o0 - dx / gap;
+      // rubber band past the ends
+      const f = scrollF + o;
+      if (f < 0) o = -scrollF + f * 0.35;
+      if (f > n - 1) o = n - 1 - scrollF + (f - (n - 1)) * 0.35;
+      offset.jump(o);
+    };
+    const up = (e: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      delete St.dataset.dragging;
+      try {
+        St.releasePointerCapture(e.pointerId);
+      } catch {}
+      const target = clamp(Math.round(scrollF + offset.value + clamp(vel * 0.22, -1.2, 1.2)), 0, n - 1);
+      offset.impulse(vel * 0.6);
+      offset.set(target - scrollF);
+      run();
+    };
+    // A drag that moved is not a click.
+    const click = (e: MouseEvent) => {
+      if (moved > 6) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    St.addEventListener("pointerdown", down);
+    St.addEventListener("pointermove", move);
+    St.addEventListener("pointerup", up);
+    St.addEventListener("pointercancel", up);
+    St.addEventListener("click", click, true);
+
+    return () => {
+      stop?.();
+      unScene();
+      io.disconnect();
+      ro.disconnect();
+      St.removeEventListener("pointerdown", down);
+      St.removeEventListener("pointermove", move);
+      St.removeEventListener("pointerup", up);
+      St.removeEventListener("pointercancel", up);
+      St.removeEventListener("click", click, true);
+    };
+  }, [n, reduced]);
+
+  return (
+    <section ref={track} id="templates" className="tc" data-reduced={reduced ? "" : undefined} style={{ "--n": n } as CSSProperties}>
+      <div className="tc-stage">
+        <div className="lp-wrap tc-head">
+          <p className="lp-kicker">Portfolio templates</p>
+          <h2 className="lp-h2">
+            Templates that don&apos;t look <em>like templates.</em>
+          </h2>
+          <p className="lp-lede">Each one is its own design system with hand-built motion. Pick a palette and a typeface from a curated set, so your site always looks considered.</p>
+        </div>
+        <div ref={stage} className="tc-ring" data-cursor-label="Drag">
+          {templates.map((t) => (
+            <article key={t.key} className="tc-card" data-card style={{ background: t.palettes[0].bg }}>
+              <div className="tc-screen">{near ? <iframe src={`/demo/${t.key}?embed=1`} title={`${t.name} sample site`} loading="lazy" tabIndex={-1} /> : null}</div>
+              <Link href={`/demo/${t.key}`} className="tc-hit" aria-label={`Open the ${t.name} sample site`} data-cursor-label="Open" draggable={false} />
+            </article>
+          ))}
+          <div className="tc-caps">
+            {templates.map((t, i) => (
+              <div key={t.key} className="tc-cap" data-caption>
+                <span className="tc-n tabular" aria-hidden="true">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <p className="tc-name">{t.name}</p>
+                <p className="tc-tag">{t.tagline}</p>
+                <span className="tc-chips" aria-label={`${t.palettes.length} palettes`}>
+                  {t.palettes.map((p) => (
+                    <i key={p.key} title={p.name} style={{ background: p.accent }} />
+                  ))}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="tc-progress" aria-hidden="true">
+            <i />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

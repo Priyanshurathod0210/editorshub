@@ -2,119 +2,113 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { follower, reducedMotion } from "@/templates/motion-utils";
+import { useEffect, useRef, useState } from "react";
+import { DepthIcon } from "@/components/icons/depth-icon";
+import { Icon } from "@/components/icons/icon";
+import { useGlass } from "@/components/glass/glass";
+import { NAV, NAV_ITEMS, BAR_ITEMS, activeHref } from "@/components/dash/nav-data";
+import { useLens } from "@/components/dash/lens";
+import { openPalette } from "@/components/dash/command";
 
-const GROUPS = [
-  {
-    label: "Desk",
-    links: [
-      { href: "/dashboard", label: "Overview", badge: "needs" },
-      { href: "/dashboard/clients", label: "Clients" },
-      { href: "/dashboard/invoices", label: "Invoices" },
-      { href: "/dashboard/messages", label: "Messages", badge: "unread" },
-    ],
-  },
-  {
-    label: "Site",
-    links: [
-      { href: "/dashboard/site", label: "Site" },
-      { href: "/dashboard/work", label: "Work" },
-      { href: "/dashboard/shop", label: "Shop" },
-    ],
-  },
-  { label: "Account", links: [{ href: "/dashboard/settings", label: "Settings" }] },
-] as const;
-
-// Deeper screens that belong to a nav item without sharing its path prefix.
-const ALIASES: [string, string][] = [
-  ["/dashboard/engagements", "/dashboard/clients"],
-  ["/dashboard/deliverables", "/dashboard/clients"],
-];
-
-function activeHref(path: string) {
-  for (const [prefix, href] of ALIASES) if (path.startsWith(prefix)) return href;
-  const all = GROUPS.flatMap((g) => g.links.map((l) => l.href as string));
-  return all.filter((h) => (h === "/dashboard" ? path === h : path.startsWith(h))).sort((a, b) => b.length - a.length)[0] ?? "";
-}
-
-const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+type Counts = { needs: number; unread: number };
 
 /**
- * Sidebar navigation. The sun-coloured playhead glides to the active item on
- * a critically damped spring (vertical in the sidebar, horizontal on phones),
- * so moving between screens reads as moving along one timeline.
+ * The current place, optimistically: a click moves the lens at once, before
+ * the next screen has streamed in; the pathname takes over when it lands.
  */
-export function NavLinks({ counts }: { counts: { needs: number; unread: number } }) {
+function useActive() {
   const path = usePathname();
-  const active = activeHref(path);
+  const [pending, setPending] = useState<{ from: string; href: string } | null>(null);
+  const fromPath = activeHref(path);
+  const active = pending && pending.from === path ? pending.href : fromPath;
+  return { active, go: (href: string) => setPending({ from: path, href }) };
+}
+
+/** Sidebar navigation (desktop): depth icons, counts, and a liquid glass lens on the current place. */
+export function NavLinks({ counts }: { counts: Counts }) {
+  const { active, go } = useActive();
   const nav = useRef<HTMLElement>(null);
-  const head = useRef<HTMLSpanElement>(null);
-  const springs = useRef<{ x: ReturnType<typeof follower>; y: ReturnType<typeof follower>; w: ReturnType<typeof follower>; h: ReturnType<typeof follower> } | null>(null);
-  const raf = useRef(0);
+  const lens = useRef<HTMLSpanElement>(null);
+  useLens(nav, lens, active, "y");
+  // Lit, not refracting: bending 13px type and an 18px icon through a 9px
+  // bezel reads as a rendering glitch, not as glass. The liquid is in the motion.
+  useGlass(lens, { refract: false });
 
-  useIsoLayoutEffect(() => {
-    const n = nav.current, ph = head.current;
-    if (!n || !ph) return;
-    const target = n.querySelector<HTMLElement>(`[data-href="${active}"]`);
-    if (!target) {
-      ph.style.opacity = "0";
-      return;
-    }
-    const nr = n.getBoundingClientRect(), r = target.getBoundingClientRect();
-    const t = { x: r.left - nr.left + n.scrollLeft, y: r.top - nr.top + n.scrollTop, w: r.width, h: r.height };
-    const apply = (v: typeof t) => {
-      ph.style.setProperty("--x", `${v.x}px`);
-      ph.style.setProperty("--y", `${v.y}px`);
-      ph.style.setProperty("--w", `${v.w}px`);
-      ph.style.setProperty("--h", `${v.h}px`);
-    };
-    ph.style.opacity = "1";
-    if (!springs.current || reducedMotion()) {
-      springs.current = { x: follower(t.x, 220), y: follower(t.y, 220), w: follower(t.w, 220), h: follower(t.h, 220) };
-      apply(t);
-      return;
-    }
-    const s = springs.current;
-    s.x.set(t.x); s.y.set(t.y); s.w.set(t.w); s.h.set(t.h);
-    let last = performance.now();
-    cancelAnimationFrame(raf.current);
-    const tick = (ts: number) => {
-      const dt = Math.min(0.05, (ts - last) / 1000);
-      last = ts;
-      const v = { x: s.x.step(dt), y: s.y.step(dt), w: s.w.step(dt), h: s.h.step(dt) };
-      apply(v);
-      const settled = Math.abs(v.y - t.y) < 0.3 && Math.abs(v.x - t.x) < 0.3 && Math.abs(v.w - t.w) < 0.3;
-      if (settled) apply(t);
-      else raf.current = requestAnimationFrame(tick);
-    };
-    raf.current = requestAnimationFrame(tick);
-    if (window.matchMedia("(max-width: 767px)").matches) target.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
-  }, [active]);
-
-  useEffect(() => () => cancelAnimationFrame(raf.current), []);
-
-  let i = 0;
   return (
     <nav ref={nav} className="dash-nav" aria-label="Dashboard">
-      <span ref={head} className="dash-playhead" aria-hidden="true" />
-      {GROUPS.map((g) => (
-        <div key={g.label} className="dash-nav-group">
-          <p className="dash-nav-label">{g.label}</p>
-          {g.links.map((l) => {
-            i++;
+      <span ref={lens} className="glass dash-lens" aria-hidden="true" />
+      {NAV.map((g) => (
+        <div key={g.group} className="dash-nav-group" role="group" aria-labelledby={`nav-${g.group}`}>
+          <p className="dash-nav-label" id={`nav-${g.group}`}>
+            {g.group}
+          </p>
+          {g.items.map((l) => {
             const on = l.href === active;
-            const badge = "badge" in l ? counts[l.badge] : 0;
+            const n = l.badge ? counts[l.badge] : 0;
             return (
-              <Link key={l.href} href={l.href} data-href={l.href} aria-current={on ? "page" : undefined} className={`dash-link ${on ? "is-on" : ""}`}>
-                <span className="dash-link-n">{String(i).padStart(2, "0")}</span>
+              <Link key={l.href} href={l.href} data-lens={l.href} aria-current={on ? "page" : undefined} className={`dash-link ${on ? "is-on" : ""}`} onClick={() => go(l.href)}>
+                <DepthIcon name={l.icon} size={18} />
                 <span className="dash-link-t">{l.label}</span>
-                {badge > 0 && <span className="dash-link-badge">{badge}</span>}
+                {n > 0 && (
+                  <span className={`dash-count ${l.badge === "needs" ? "is-rec" : ""}`} aria-label={l.badge === "needs" ? `${n} waiting on you` : `${n} unread`}>
+                    {n}
+                  </span>
+                )}
               </Link>
             );
           })}
         </div>
       ))}
     </nav>
+  );
+}
+
+/**
+ * Phone tab bar: a floating capsule of liquid glass over the page, the four
+ * places a thumb needs, and "More", which opens the command palette.
+ */
+export function TabBar({ counts }: { counts: Counts }) {
+  const { active, go } = useActive();
+  const nav = useRef<HTMLElement>(null);
+  const lens = useRef<HTMLSpanElement>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const target = paletteOpen ? "more" : BAR_ITEMS.includes(active) ? active : active ? "more" : null;
+  useLens(nav, lens, target, "x");
+  useGlass(nav, { radius: "pill", strength: 22, bezel: 18, blur: 3 });
+  useGlass(lens, { refract: false });
+
+  useEffect(() => {
+    const on = (e: Event) => setPaletteOpen((e as CustomEvent<boolean>).detail);
+    window.addEventListener("dailies:palette-state", on);
+    return () => window.removeEventListener("dailies:palette-state", on);
+  }, []);
+
+  const items = NAV_ITEMS.filter((l) => BAR_ITEMS.includes(l.href));
+  return (
+    <>
+      <span className="dash-bar-shade" aria-hidden="true" />
+      <nav ref={nav} className="glass dash-bar" aria-label="Dashboard">
+        <span ref={lens} className="glass dash-lens" aria-hidden="true" />
+        {items.map((l) => {
+          const on = l.href === active;
+          const n = l.badge ? counts[l.badge] : 0;
+          return (
+            <Link key={l.href} href={l.href} data-lens={l.href} aria-current={on ? "page" : undefined} className={`dash-tab ${on ? "is-on" : ""}`} onClick={() => go(l.href)}>
+              <span className="dash-tab-i">
+                <Icon name={l.icon} size={21} weight={1.7} />
+                {n > 0 && <i className={`dash-tab-dot ${l.badge === "needs" ? "is-rec" : ""}`} aria-label={`${n} new`} />}
+              </span>
+              <span className="dash-tab-t">{l.label}</span>
+            </Link>
+          );
+        })}
+        <button type="button" data-lens="more" className={`dash-tab ${target === "more" ? "is-on" : ""}`} onClick={() => openPalette()} aria-haspopup="dialog">
+          <span className="dash-tab-i">
+            <Icon name="command" size={21} weight={1.7} />
+          </span>
+          <span className="dash-tab-t">More</span>
+        </button>
+      </nav>
+    </>
   );
 }

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requireEditor } from "@/server/auth";
 import { createAdminClient } from "@backend/db/admin";
 import { StatusBadge, fmtDate, EmptyState } from "@/components/ui";
+import { DepthIcon } from "@/components/icons/depth-icon";
+import { Icon } from "@/components/icons/icon";
 import { CountUp, SunGreeting } from "@/components/dash/motion";
 import type { Deliverable, Invoice } from "@backend/db/types";
 
@@ -35,7 +37,6 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
     supabase.from("audit_log").select("*").order("created_at", { ascending: false }).limit(12),
   ]);
 
-
   const deliverables = (delivs.data ?? []) as Pick<Deliverable, "id" | "title" | "status" | "client_id" | "unlocked_at" | "awaiting_cycle">[];
   const clientName = new Map((clients.data ?? []).map((c) => [c.id, c.name]));
   const needsYou = deliverables.filter((d) => d.status === "changes_requested");
@@ -54,13 +55,21 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
   const moneyActions = new Set(["invoice.paid", "order.paid", "retainer.cycle_opened"]);
   const clientActions = new Set(["deliverable.approved", "deliverable.changes_requested"]);
 
+  const paidCount = paidInv.data?.length ?? 0;
+  const openCount = openInv.data?.length ?? 0;
+
   return (
     <>
       {sp.welcome && (
-        <div className="card-dark mb-10 p-7">
-          <p className="caption-upper text-sun">Welcome</p>
-          <p className="display-sm mt-3">Your site exists. Now make it yours.</p>
-          <p className="mt-2 max-w-xl text-[14px] text-on-dark-soft">Add a few projects, pick your palette, then publish. Clients and invoices are ready whenever you are.</p>
+        <div className="card dash-welcome">
+          <DepthIcon name="site" size={22} plate />
+          <div>
+            <p className="dash-welcome-h">Your site exists. Now make it yours.</p>
+            <p className="dash-welcome-b">Add a few projects, pick your palette, then publish. Clients and invoices are ready whenever you are.</p>
+          </div>
+          <Link href="/dashboard/site" className="btn btn-primary btn-sm">
+            Set up your site
+          </Link>
         </div>
       )}
       <div className="dash-head">
@@ -68,55 +77,75 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
         <div className="dash-head-row">
           <p className="dash-head-desc !mt-0">Here&apos;s what&apos;s moving across your clients.</p>
           <Link href="/dashboard/clients" className="btn btn-primary">
-            New delivery
+            <Icon name="plus" size={16} weight={2} /> New delivery
           </Link>
         </div>
       </div>
 
       <div className="dash-strip">
-        <Link href="/dashboard/clients" className="dash-stat">
-          <p className="dash-stat-k">Waiting on clients</p>
-          <p className="dash-stat-v"><CountUp value={inReview} /></p>
-          <p className="dash-stat-sub">cuts in review</p>
+        <Link href="/dashboard/clients" className="card dash-stat">
+          <span className="dash-stat-k">
+            <DepthIcon name="play" size={16} /> Waiting on clients
+          </span>
+          <span className="dash-stat-v">
+            <CountUp value={inReview} />
+          </span>
+          <span className="dash-stat-sub">{inReview === 1 ? "cut" : "cuts"} in review</span>
         </Link>
-        <a href="#changes" className={`dash-stat ${needsYou.length ? "is-hot" : ""}`}>
-          <p className="dash-stat-k">{needsYou.length > 0 && <b>●</b>}Needs you</p>
-          <p className="dash-stat-v"><CountUp value={needsYou.length} /></p>
-          <p className="dash-stat-sub">change requests</p>
+        <a href="#changes" className={`card dash-stat ${needsYou.length ? "is-hot" : ""}`}>
+          <span className="dash-stat-k">
+            <DepthIcon name="note" size={16} tone={needsYou.length ? "rec" : "neutral"} /> Needs you
+          </span>
+          <span className="dash-stat-v">
+            <CountUp value={needsYou.length} />
+          </span>
+          <span className="dash-stat-sub">{needsYou.length === 1 ? "change request" : "change requests"}</span>
         </a>
-        <Link href="/dashboard/invoices" className="dash-stat">
-          <p className="dash-stat-k">Outstanding</p>
-          <p className="dash-stat-v"><CountUp value={outstanding} paise /></p>
-          <p className="dash-stat-sub">{openInv.data?.length ?? 0} open invoices</p>
+        <Link href="/dashboard/invoices" className="card dash-stat">
+          <span className="dash-stat-k">
+            <DepthIcon name="invoices" size={16} /> Outstanding
+          </span>
+          <span className="dash-stat-v">
+            <CountUp value={outstanding} paise />
+          </span>
+          <span className="dash-stat-sub">
+            {openCount} open {openCount === 1 ? "invoice" : "invoices"}
+          </span>
         </Link>
-        <Link href="/dashboard/messages" className="dash-stat">
-          <p className="dash-stat-k">Paid this month</p>
-          <p className="dash-stat-v"><CountUp value={paidMonth} paise /></p>
-          <p className="dash-stat-sub">{msgs.count ?? 0} unread messages</p>
+        <Link href="/dashboard/invoices" className="card dash-stat">
+          <span className="dash-stat-k">
+            <DepthIcon name="rupee" size={16} /> Paid this month
+          </span>
+          <span className="dash-stat-v">
+            <CountUp value={paidMonth} paise />
+          </span>
+          <span className="dash-stat-sub">
+            {paidCount} {paidCount === 1 ? "invoice" : "invoices"} paid
+            {(msgs.count ?? 0) > 0 && <> · {msgs.count} unread {msgs.count === 1 ? "message" : "messages"}</>}
+          </span>
         </Link>
       </div>
 
       <div className="dash-cols">
-        <section id="changes">
+        <section id="changes" className="card dash-panel">
           <div className="dash-panel-h">
             <h2>Change requests</h2>
-            <span>{needsYou.length} waiting on you</span>
+            <span>{needsYou.length ? `${needsYou.length} waiting on you` : "All clear"}</span>
           </div>
           {needsYou.length === 0 ? (
-            <div className="pt-5">
-              <EmptyState title="Nothing waiting on you" body="When a client leaves notes and asks for changes, the cut shows up here." />
-            </div>
+            <EmptyState icon="approve" title="Nothing waiting on you" body="When a client leaves notes and asks for changes, the cut shows up here." />
           ) : (
             <ul className="dash-queue">
               {needsYou.map((d, i) => (
                 <li key={d.id}>
                   <Link href={`/dashboard/deliverables/${d.id}`}>
-                    <span className="dash-queue-tc">{String(i + 1).padStart(2, "0")}</span>
-                    <span>
-                      <span className="dash-queue-t block">{d.title}</span>
+                    <span className="dash-queue-n tabular">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="min-w-0">
+                      <span className="dash-queue-t">{d.title}</span>
                       <span className="dash-queue-c">{clientName.get(d.client_id)}</span>
                     </span>
                     <StatusBadge status={d.status} />
+                    <Icon name="arrow" size={16} className="dash-queue-go" />
                   </Link>
                 </li>
               ))}
@@ -124,13 +153,13 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
           )}
         </section>
 
-        <div className="space-y-10">
+        <div className="dash-stack">
           {checklist.some((c) => !c.done) && (
-            <section className="dash-checklist">
+            <section className="card dash-panel">
               <div className="dash-panel-h">
                 <h2>Getting set up</h2>
-                <span>
-                  {done} / {checklist.length}
+                <span className="tabular">
+                  {done} of {checklist.length}
                 </span>
               </div>
               <div className="dash-reel" aria-hidden="true">
@@ -141,20 +170,32 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
               <ul className="dash-checks">
                 {checklist.map((c) => (
                   <li key={c.label}>
-                    <span className={`dash-check ${c.done ? "is-done" : ""}`}>{c.done ? "✓" : ""}</span>
-                    {c.done ? <span className="text-body line-through">{c.label}</span> : <Link href={c.href} className="link">{c.label}</Link>}
+                    <span className={`dash-check ${c.done ? "is-done" : ""}`} aria-hidden="true">
+                      {c.done && <Icon name="approve" size={18} weight={2} />}
+                    </span>
+                    {c.done ? (
+                      <span className="dash-check-t is-done">
+                        {c.label}
+                        <span className="sr-only"> (done)</span>
+                      </span>
+                    ) : (
+                      <Link href={c.href} className="dash-check-t">
+                        {c.label}
+                        <Icon name="arrow" size={14} />
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
             </section>
           )}
-          <section>
+          <section className="card dash-panel">
             <div className="dash-panel-h">
               <h2>Activity</h2>
               <span>Latest first</span>
             </div>
             {(log.data ?? []).length === 0 ? (
-              <p className="mt-4 text-[14px] text-body">No activity yet.</p>
+              <p className="dash-quiet">No activity yet. Approvals, payments and sales land here.</p>
             ) : (
               <ul className="dash-log">
                 {(log.data ?? []).map((l) => (

@@ -1,13 +1,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { SundownMark } from "@/components/wordmark";
+import { DepthIcon } from "@/components/icons/depth-icon";
+import { Icon } from "@/components/icons/icon";
+import type { GlyphName } from "@/components/icons/glyphs";
 
 export function PageHeader({ title, description, actions, back }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
   return (
     <div className="dash-head">
       {back && (
         <Link href={back.href} className="dash-back">
-          <span aria-hidden="true">←</span> {back.label}
+          <Icon name="arrow" size={15} className="dash-back-i" /> {back.label}
         </Link>
       )}
       <div className="dash-head-row">
@@ -49,13 +51,13 @@ export function Field({ label, name, hint, children }: { label: string; name?: s
   );
 }
 
-/** Empty states sit on a faint Sundown mark: nothing here yet, the day hasn't started. */
-export function EmptyState({ title, body, action }: { title: string; body: ReactNode; action?: ReactNode }) {
+/** Empty states: a lit glass plate with the glyph for what isn't here yet, one line, one action. */
+export function EmptyState({ title, body, action, icon = "play" }: { title: string; body: ReactNode; action?: ReactNode; icon?: GlyphName }) {
   return (
     <div className="empty">
-      <SundownMark size={40} className="empty-mark" />
-      <p className="mt-4 text-[16px] font-semibold">{title}</p>
-      <p className="mx-auto mt-2 max-w-md text-[14px] text-body">{body}</p>
+      <DepthIcon name={icon} size={22} plate className="empty-mark" />
+      <p className="empty-h">{title}</p>
+      <p className="empty-b">{body}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -63,10 +65,10 @@ export function EmptyState({ title, body, action }: { title: string; body: React
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="card p-5">
-      <p className="caption-upper text-body">{label}</p>
-      <p className="mt-3 font-display text-[40px] leading-[0.9] tracking-[-0.02em]">{value}</p>
-      {sub && <p className="mt-2 text-[13px] text-body">{sub}</p>}
+    <div className="card stat">
+      <p className="stat-k">{label}</p>
+      <p className="stat-v">{value}</p>
+      {sub && <p className="stat-sub">{sub}</p>}
     </div>
   );
 }

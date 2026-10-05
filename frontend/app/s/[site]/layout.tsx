@@ -16,5 +16,5 @@ export async function generateMetadata({ params }: LayoutProps<"/s/[site]">): Pr
 }
 
 export default function SiteLayout({ children }: LayoutProps<"/s/[site]">) {
-  return <div className={allFontVars}>{children}</div>;
+  return <div data-site className={allFontVars}>{children}</div>;
 }

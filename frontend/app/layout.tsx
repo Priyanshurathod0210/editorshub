@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Sans, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Mona_Sans } from "next/font/google";
+import { PointerFx } from "@/components/motion/pointer-fx";
 import "./globals.css";
 
-// Platform type (DESIGN.md → "Sundown"): Instrument Sans for UI and the
-// wordmark, Instrument Serif for display headlines, JetBrains Mono for
-// timecodes, money and anything tabular.
-const sans = Instrument_Sans({ variable: "--font-instrument-sans", subsets: ["latin"], axes: ["wdth"] });
-const serif = Instrument_Serif({ variable: "--font-instrument-serif", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
-const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
+// Platform type (DESIGN.md → "Night"): Mona Sans at its expanded width for
+// display and the wordmark (the width axis also animates on the landing
+// page), Inter for interface text, JetBrains Mono for timecodes and money.
+const mona = Mona_Sans({ variable: "--font-mona", subsets: ["latin"], axes: ["wdth"], display: "swap" });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
+const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Dailies · portfolio and client delivery for video editors", template: "%s · Dailies" },
@@ -17,12 +18,15 @@ export const metadata: Metadata = {
   appleWebApp: { title: "Dailies", statusBarStyle: "black-translucent" },
 };
 
-export const viewport: Viewport = { themeColor: "#0d0c0b" };
+export const viewport: Viewport = { themeColor: "#0b0b0c", colorScheme: "dark" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable} ${jetbrains.variable}`}>
-      <body className="min-h-screen">{children}</body>
+    <html lang="en" className={`${mona.variable} ${inter.variable} ${jetbrains.variable}`}>
+      <body className="min-h-screen">
+        {children}
+        <PointerFx />
+      </body>
     </html>
   );
 }
