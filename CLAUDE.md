@@ -76,11 +76,14 @@ node scripts/shots.mjs <url> <outDir>   # headless Chrome screenshots while scro
 ## Design: two systems, on purpose
 
 - Platform surfaces (marketing site, auth, dashboard, client portal, admin)
-  follow the **Sundown** system in `DESIGN.md` (Priyanshu, 2026-10-04: they must
-  be as interactive and considered as the templates, so the design bar below now
-  applies to them too). Night + warm paper, one sundown accent, Instrument
-  Sans/Serif + JetBrains Mono, hand-rolled motion that serves navigation and
-  feedback. Tokens are in `frontend/app/globals.css`; brand marks in
+  follow the **Night** system in `DESIGN.md` (Priyanshu, 2026-10-05: near-black,
+  white type, the record red as the only accent; Mona Sans expanded for display,
+  Inter for UI, JetBrains Mono for numbers; liquid glass for floating chrome;
+  depth icons lit by the cursor; hand-rolled scroll and cursor motion on the
+  landing page, a minimal and professional dashboard). The design bar below
+  applies to them too. Tokens are in `frontend/app/globals.css`; motion in
+  `frontend/lib/motion`; glass in `frontend/lib/glass` + `components/glass`
+  (read DESIGN.md's two glass rules before adding glass); brand marks in
   `frontend/components/wordmark.tsx` (Sundown mark = logo 1, Record-dot
   wordmark = logo 4).
 - Editor portfolio templates follow the design bar below. They do NOT use the

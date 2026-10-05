@@ -94,6 +94,9 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
   }
+  /* The root layout's <meta name="color-scheme" content="dark"> is for the
+     platform; templates were designed against light native controls. */
+  html:has([data-site]) { color-scheme: light; }
   html:has([data-site]) body { background: transparent; color: inherit; }
   html:not(:has([data-site])) body { font-feature-settings: "cv11", "ss03"; }
   html:not(:has([data-site])) ::selection { background: rgb(255 255 255 / 0.9); color: var(--color-night); }
@@ -274,6 +277,54 @@
   .badge-preview.badge-dot::before { animation: rec-blink 1.4s steps(2, end) infinite; }
   .badge-dark { --tone: var(--color-ink); background: rgb(255 255 255 / 0.06); }
   .badge-error { --tone: var(--color-error); }
+
+  /* ---- segmented views (components/dash/segmented.tsx) ----------------- */
+  .seg {
+    position: relative; display: inline-flex; gap: 2px; max-width: 100%; padding: 3px; border-radius: 999px;
+    background: rgb(255 255 255 / 0.035); box-shadow: 0 0 0 1px var(--color-hairline) inset;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .seg::-webkit-scrollbar { display: none; }
+  .seg-lens {
+    position: absolute; left: 0; top: 0; z-index: 0; border-radius: 999px; opacity: 0; pointer-events: none; will-change: transform;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.07));
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12) inset, 0 1px 0 rgb(255 255 255 / 0.2) inset, 0 4px 12px -4px rgb(0 0 0 / 0.6);
+  }
+  .seg-item {
+    position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 13px; border-radius: 999px;
+    font-size: 13px; font-weight: 550; white-space: nowrap; color: var(--color-body); transition: color 200ms;
+  }
+  .seg-item:hover, .seg-item.is-on { color: var(--color-ink); }
+  .seg-n { font-size: 11.5px; color: var(--color-muted); }
+  .seg-item.is-on .seg-n { color: var(--color-body); }
+
+  /* ---- a choice as a tile: wraps a radio or checkbox -------------------- */
+  .pick {
+    position: relative; display: block; cursor: pointer; padding: 14px 16px; border-radius: var(--radius-md);
+    background: rgb(255 255 255 / 0.025); box-shadow: 0 0 0 1px var(--color-hairline) inset;
+    transition: background-color 200ms, box-shadow 240ms var(--ease-out-expo);
+  }
+  .pick:hover { background: rgb(255 255 255 / 0.04); box-shadow: 0 0 0 1px var(--color-hairline-strong) inset; }
+  .pick:has(:checked) { background: rgb(255 255 255 / 0.06); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.6) inset, 0 0 0 4px rgb(255 255 255 / 0.06); }
+  .pick:has(:focus-visible) { outline: 2px solid rgb(255 255 255 / 0.85); outline-offset: 3px; }
+  .pick:has(:disabled) { opacity: 0.5; cursor: not-allowed; }
+
+  /* ---- inline notices: errors, confirmations, warnings ------------------ */
+  .note {
+    --tone: var(--color-body);
+    display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 10px;
+    font-size: 13.5px; line-height: 1.5; color: color-mix(in oklab, var(--tone) 82%, #fff);
+    background: color-mix(in oklab, var(--tone) 9%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--tone) 24%, transparent) inset;
+  }
+  .note-error { --tone: var(--color-error); }
+  .note-success { --tone: var(--color-success); }
+  .note-warn { --tone: var(--color-warning); }
+  .note-info { --tone: var(--color-preview); }
+
+  /* ---- a quantity against a limit (storage, trial, slots) ---------------- */
+  .meter { position: relative; height: 4px; overflow: hidden; border-radius: 999px; background: rgb(255 255 255 / 0.08); }
+  .meter > i { position: absolute; inset: 0 auto 0 0; width: calc(var(--k, 0) * 100%); border-radius: inherit; background: var(--color-ink); transition: width 700ms var(--ease-out-expo); }
+  .meter.is-hot > i { background: var(--color-error); }
 
   /* ---- tables --------------------------------------------------------- */
   .table { width: 100%; border-collapse: collapse; font-size: 14px; }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireEditor } from "@/server/auth";
 import { ActionForm, Submit } from "@/components/action-form";
 import { EmptyState, Field, PageHeader, Section, Stat, StatusBadge, fmtDate } from "@/components/ui";
+import { Segmented } from "@/components/dash/segmented";
 import { formatINR } from "@backend/domain/money";
 import type { Invoice } from "@backend/db/types";
 import { createManualInvoice } from "./actions";
@@ -36,12 +37,16 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/dashboa
         <Stat label="Paid, all time" value={formatINR(sum("paid"))} />
         <Stat label="Paid this financial year" value={formatINR(fy)} />
       </div>
-      <div className="mb-4 flex gap-2">
-        {["all", "issued", "paid", "void"].map((s) => (
-          <Link key={s} href={s === "all" ? "/dashboard/invoices" : `?status=${s}`} className={`rounded-[6px] px-3 py-1.5 text-[13px] font-medium ${status === s ? "bg-ink text-white" : "bg-surface-strong"}`}>
-            {s === "issued" ? "Open" : s[0].toUpperCase() + s.slice(1)}
-          </Link>
-        ))}
+      <div className="mb-4">
+        <Segmented
+          label="Filter invoices"
+          active={status === "all" ? "/dashboard/invoices" : `/dashboard/invoices?status=${status}`}
+          items={["all", "issued", "paid", "void"].map((s) => ({
+            href: s === "all" ? "/dashboard/invoices" : `/dashboard/invoices?status=${s}`,
+            label: s === "issued" ? "Open" : s[0].toUpperCase() + s.slice(1),
+            count: s === "all" ? (all ?? []).length : (all ?? []).filter((i) => i.status === s).length,
+          }))}
+        />
       </div>
       {invoices.length === 0 ? (
         <EmptyState title="No invoices here" body="When a client approves a one-time cut, or you bill an open tab, the invoice appears here." />

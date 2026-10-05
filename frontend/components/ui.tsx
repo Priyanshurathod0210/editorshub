@@ -24,13 +24,16 @@ export function PageHeader({ title, description, actions, back }: { title: React
   );
 }
 
-export function Section({ title, description, children, actions }: { title: string; description?: ReactNode; children: ReactNode; actions?: ReactNode }) {
+export function Section({ title, description, children, actions, icon, id }: { title: string; description?: ReactNode; children: ReactNode; actions?: ReactNode; icon?: GlyphName; id?: string }) {
   return (
-    <section className="card mb-6">
+    <section className="card mb-6" id={id}>
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline px-6 py-5">
-        <div>
-          <h2 className="text-[16px] font-semibold tracking-[-0.01em]">{title}</h2>
-          {description && <p className="mt-1 text-[14px] text-body">{description}</p>}
+        <div className="flex min-w-0 items-start gap-3">
+          {icon && <DepthIcon name={icon} size={17} className="mt-[1px]" />}
+          <div className="min-w-0">
+            <h2 className="text-[16px] font-semibold tracking-[-0.01em]">{title}</h2>
+            {description && <p className="mt-1 text-[14px] text-body">{description}</p>}
+          </div>
         </div>
         {actions}
       </div>
