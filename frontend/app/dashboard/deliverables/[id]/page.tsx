@@ -2,7 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireEditor } from "@/server/auth";
 import { ActionForm, Submit } from "@/components/action-form";
-import { Field, PageHeader, Section, StatusBadge, fmtDate } from "@/components/ui";
+import { EmptyState, Field, PageHeader, Section, StatusBadge, fmtDate } from "@/components/ui";
+import { Segmented } from "@/components/dash/segmented";
+import { DepthIcon } from "@/components/icons/depth-icon";
+import { Icon } from "@/components/icons/icon";
 import { ReviewPlayer } from "@/components/review-player";
 import { PREVIEW_TTL, signedUrl } from "@backend/delivery/storage";
 import { formatINR } from "@backend/domain/money";
@@ -10,6 +13,7 @@ import type { Comment, Deliverable, DeliverableVersion, Engagement } from "@back
 import { addEditorComment, deleteDeliverable, registerVersion, resolveComment, updateDeliverable } from "../actions";
 import { VersionUpload } from "./version-upload";
 import { AutoRefresh } from "@/components/auto-refresh";
+import "../../clients/clients.css";
 
 export default async function DeliverablePage({ params, searchParams }: PageProps<"/dashboard/deliverables/[id]">) {
   const { id } = await params;
@@ -32,6 +36,7 @@ export default async function DeliverablePage({ params, searchParams }: PageProp
   ]);
   const vComments = ((comments ?? []) as Comment[]).filter((c) => !selected || c.version_id === selected.id || c.version_id === null);
   const busy = vs.some((v) => v.processing === "pending" || v.processing === "processing");
+  const base = `/dashboard/deliverables/${d.id}`;
 
   return (
     <>
@@ -45,7 +50,7 @@ export default async function DeliverablePage({ params, searchParams }: PageProp
               {g?.title}
             </Link>
             {" · "}
-            {g?.billing_type === "retainer" && !d.price_paise ? "Included in retainer" : formatINR(d.price_paise)}
+            {g?.billing_type === "retainer" && !d.price_paise ? "Included in retainer" : <span className="tabular">{formatINR(d.price_paise)}</span>}
           </>
         }
         back={{ href: `/dashboard/engagements/${d.engagement_id}`, label: g?.title ?? "Project" }}
@@ -59,16 +64,25 @@ export default async function DeliverablePage({ params, searchParams }: PageProp
 
       {selected ? (
         <>
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            {vs.map((v) => (
-              <Link key={v.id} href={`?v=${v.id}`} className={`rounded-[6px] px-3 py-1.5 text-[13px] font-medium ${v.id === selected.id ? "bg-ink text-white" : "bg-surface-strong text-ink"}`}>
-                v{v.version_number}
-                {v.id === d.approved_version_id && " ✓"}
-              </Link>
-            ))}
+          <div className="cl-tools">
+            <Segmented
+              label="Versions"
+              active={`${base}?v=${selected.id}`}
+              items={vs.map((v) => ({
+                href: `${base}?v=${v.id}`,
+                title: v.id === d.approved_version_id ? `Version ${v.version_number}, approved` : `Version ${v.version_number}`,
+                label: (
+                  <>
+                    <span className="font-mono">v{v.version_number}</span>
+                    {v.id === d.approved_version_id && <Icon name="check" size={13} weight={2.6} className="text-success" />}
+                    {v.processing !== "ready" && <span className="sr-only"> (processing)</span>}
+                  </>
+                ),
+              }))}
+            />
             {master && (
-              <a href={master} target="_blank" rel="noreferrer" className="ml-auto text-[13px] text-body hover:text-ink">
-                Play master (only you) ↗
+              <a href={master} target="_blank" rel="noreferrer" className="cl-master">
+                Play the master <span className="text-muted">(only you)</span> <Icon name="external" size={13} />
               </a>
             )}
           </div>
@@ -88,24 +102,27 @@ export default async function DeliverablePage({ params, searchParams }: PageProp
             }
           />
           {selected.notes && (
-            <p className="mt-4 text-[14px] text-body">
-              <span className="font-medium text-ink">v{selected.version_number} notes:</span> {selected.notes}
+            <p className="cl-vnote">
+              <b>v{selected.version_number}</b> {selected.notes}
             </p>
           )}
         </>
       ) : (
-        <div className="card mb-6 p-6">
-          <p className="text-[14px] text-body">No versions yet. Upload your first cut below and your client can start reviewing.</p>
+        <div className="card">
+          <EmptyState icon="versions" title="No versions yet" body="Upload your first cut below. Your client sees a watermarked preview and can start leaving notes on the frame." />
         </div>
       )}
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+      <div className="cl-work">
         {d.status !== "approved" ? (
           <VersionUpload deliverableId={d.id} register={registerVersion} nextVersion={(vs[0]?.version_number ?? 0) + 1} />
         ) : (
-          <div className="card p-5">
-            <p className="text-[14px] font-semibold">Approved {fmtDate(d.approved_at, true)}</p>
-            <p className="mt-1 text-[13px] text-body">Approved cuts are final. For further changes, add a new video to the project.</p>
+          <div className="card cl-approved">
+            <DepthIcon name="approve" size={22} plate />
+            <div>
+              <p className="cl-approved-h">Approved {fmtDate(d.approved_at, true)}</p>
+              <p className="cl-approved-b">Approved cuts are final. For further changes, add a new video to the project.</p>
+            </div>
           </div>
         )}
         <Section title="Details">
@@ -113,8 +130,8 @@ export default async function DeliverablePage({ params, searchParams }: PageProp
             <Field label="Title" name="title">
               <input id="title" name="title" defaultValue={d.title} className="input" />
             </Field>
-            <Field label="Price (₹)" name="price">
-              <input id="price" name="price" defaultValue={d.price_paise / 100} className="input" disabled={!!d.unlocked_at} />
+            <Field label="Price (₹)" name="price" hint={d.unlocked_at ? "Unlocked videos keep the price they were paid at." : undefined}>
+              <input id="price" name="price" defaultValue={d.price_paise / 100} className="input tabular" disabled={!!d.unlocked_at} />
             </Field>
             <Field label="Notes for the client" name="description">
               <textarea id="description" name="description" defaultValue={d.description ?? ""} className="input" />
@@ -125,9 +142,17 @@ export default async function DeliverablePage({ params, searchParams }: PageProp
       </div>
 
       {!d.unlocked_at && (
-        <form action={deleteDeliverable.bind(null, d.id)} className="mt-6">
-          <button className="btn btn-danger">Delete video</button>
-        </form>
+        <div className="dash-danger">
+          <div>
+            <p className="dash-danger-h">Delete this video</p>
+            <p className="dash-danger-b">Removes every version, note and preview. Your client loses it from their link.</p>
+          </div>
+          <form action={deleteDeliverable.bind(null, d.id)}>
+            <button className="btn btn-danger">
+              <Icon name="trash" size={15} /> Delete video
+            </button>
+          </form>
+        </div>
       )}
     </>
   );

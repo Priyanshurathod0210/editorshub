@@ -36,11 +36,15 @@ export function ActionForm({
     >
       {children}
       {state?.error && (
-        <p role="alert" className="mt-3 rounded-[8px] bg-[#fef3f2] px-3 py-2 text-[13px] text-error-ink">
+        <p role="alert" className="note note-error action-note">
           {state.error}
         </p>
       )}
-      {state?.ok && <p className="mt-3 text-[13px] text-success">{state.ok}</p>}
+      {state?.ok && (
+        <p role="status" className="note note-success action-note">
+          {state.ok}
+        </p>
+      )}
     </form>
   );
 }
