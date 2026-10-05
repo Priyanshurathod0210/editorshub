@@ -1,75 +1,38 @@
 "use client";
 
 /**
- * Small motion pieces for the dashboard. All hand-rolled on the shared
- * template motion maths; every one honours prefers-reduced-motion and does
- * no work while idle.
+ * Small motion pieces for the dashboard, on the shared motion engine
+ * (lib/motion). Each honours prefers-reduced-motion and does no work idle.
  */
 import { useEffect, useRef, useState } from "react";
-import { ease, reducedMotion } from "@/templates/motion-utils";
-
-/** A thin sun-coloured line that tracks how far down the page you are. */
-export function ScrollProgress() {
-  const bar = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      bar.current?.style.setProperty("--p", max > 0 ? String(Math.min(1, window.scrollY / max)) : "0");
-    };
-    const on = () => (raf ||= requestAnimationFrame(update));
-    update();
-    window.addEventListener("scroll", on, { passive: true });
-    window.addEventListener("resize", on);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", on);
-      window.removeEventListener("resize", on);
-    };
-  }, []);
-  return <span ref={bar} className="dash-progress" aria-hidden="true" />;
-}
-
-/** The viewer's local time, written like timecode (HH:MM:SS), ticking once a second. */
-export function TimecodeClock() {
-  const el = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const set = () => {
-      const d = new Date();
-      if (el.current) el.current.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":");
-    };
-    set();
-    const t = setInterval(set, 1000);
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <span ref={el} className="tabular">
-      --:--:--
-    </span>
-  );
-}
+import { ease } from "@/lib/motion/math";
+import { ticker } from "@/lib/motion/ticker";
 
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
 /**
  * A number that rolls up from zero like a counter on a deck, once, when it
- * first renders. `paise` formats as rupees.
+ * first renders. `paise` formats as rupees. The final value is in the server
+ * HTML, so it reads correctly without JavaScript and to screen readers.
  */
 export function CountUp({ value, paise = false, ms = 1100 }: { value: number; paise?: boolean; ms?: number }) {
   const el = useRef<HTMLSpanElement>(null);
   const fmt = (v: number) => (paise ? inr.format(Math.round(v) / 100) : String(Math.round(v)));
   useEffect(() => {
-    if (reducedMotion() || value === 0) return;
-    let raf = 0;
-    const t0 = performance.now();
-    const tick = (ts: number) => {
-      const k = Math.min(1, (ts - t0) / ms);
-      if (el.current) el.current.textContent = fmt(value * ease.outExpo(k));
-      if (k < 1) raf = requestAnimationFrame(tick);
+    const node = el.current;
+    if (!node || value === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const final = fmt(value);
+    let t0 = -1;
+    const stop = ticker.add((t) => {
+      if (t0 < 0) t0 = t;
+      const k = Math.min(1, (t - t0) / ms);
+      node.textContent = k < 1 ? fmt(value * ease.outExpo(k)) : final;
+      if (k >= 1) stop();
+    }, "write");
+    return () => {
+      stop();
+      node.textContent = final;
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, paise, ms]);
   return (
@@ -80,9 +43,9 @@ export function CountUp({ value, paise = false, ms = 1100 }: { value: number; pa
 }
 
 /**
- * The overview greeting and a small Sundown dial: the sun travels an arc over
- * the logo's horizon lines according to the editor's actual time of day, and
- * sits below the water at night.
+ * The overview greeting and a small Sundown dial: the record-red sun travels
+ * an arc over the logo's horizon lines with the editor's actual time of day,
+ * and sits below the water at night.
  */
 export function SunGreeting({ name }: { name: string }) {
   const [now, setNow] = useState<Date | null>(null);
@@ -102,22 +65,28 @@ export function SunGreeting({ name }: { name: string }) {
   const day = h >= 6 && h <= 18.5;
   const a = Math.PI * (1 - k);
   const cx = 60 + Math.cos(a) * 44, cy = day ? 58 - Math.sin(a) * 40 : 70;
+  const date = now?.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
   return (
     <div className="dash-greet">
-      <h1 className="dash-greet-h">
-        {greet}, <em>{name}.</em>
-      </h1>
+      <div>
+        <p className="dash-greet-date" suppressHydrationWarning>
+          {date ?? " "}
+        </p>
+        <h1 className="dash-greet-h">
+          {greet}, <em>{name}.</em>
+        </h1>
+      </div>
       <svg className={`dash-dial ${now ? "is-ready" : ""}`} viewBox="0 0 120 84" aria-hidden="true">
         <path d="M16 58 A44 40 0 0 1 104 58" className="dash-dial-arc" />
         <clipPath id="dash-dial-sky">
           <rect width="120" height="58" />
         </clipPath>
         <g clipPath="url(#dash-dial-sky)">
-          <circle cx={cx} cy={cy} r="9" className="dash-dial-sun" />
+          <circle cx={cx} cy={cy} r="8" className="dash-dial-sun" />
         </g>
-        <line x1="8" x2="112" y1="62" y2="62" className="dash-dial-line" />
-        <line x1="30" x2="90" y1="70" y2="70" className="dash-dial-line" />
-        <line x1="48" x2="72" y1="78" y2="78" className="dash-dial-line" />
+        <line x1="8" x2="112" y1="63" y2="63" className="dash-dial-line" />
+        <line x1="30" x2="90" y1="71" y2="71" className="dash-dial-line" />
+        <line x1="48" x2="72" y1="79" y2="79" className="dash-dial-line" />
       </svg>
     </div>
   );

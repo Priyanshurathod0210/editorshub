@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { RecordWordmark, SundownMark } from "@/components/wordmark";
+import { Glass } from "@/components/glass/glass";
+import { Icon } from "@/components/icons/icon";
 import { formatINR } from "@backend/domain/money";
 import "./marketing.css";
 
@@ -16,7 +18,7 @@ export function MarketingFooter() {
     <footer className="mk-foot">
       <div className="mk-foot-in">
         <div className="mk-foot-brand">
-          <SundownMark size={44} className="text-sun" />
+          <SundownMark size={36} />
           <p>Portfolio and client delivery for video editors.</p>
         </div>
         {cols.map((c) => (
@@ -68,31 +70,34 @@ export const PLANS = [
   },
 ];
 
-/** The rate card: three columns ruled like a call sheet; Pro sits at night. */
+/** The rate card: three glass panels; Pro carries the record light. */
 export function PricingCards() {
   return (
     <div className="mk-rates">
       {PLANS.map((p, i) => (
-        <div key={p.key} className={`mk-rate ${p.featured ? "is-featured" : ""}`}>
+        <Glass key={p.key} className={`mk-rate ${p.featured ? "is-featured" : ""}`} radius={22} strength={26} bezel={22}>
           <div className="mk-rate-top">
-            <span className="mk-rate-n">{String(i + 1).padStart(2, "0")}</span>
+            <span className="mk-rate-n tabular">{String(i + 1).padStart(2, "0")}</span>
             <p className="mk-rate-name">{p.name}</p>
             {p.featured && <span className="mk-rate-flag">Most editors</span>}
           </div>
           <p className="mk-rate-blurb">{p.blurb}</p>
           <p className="mk-rate-price">
-            <span>{formatINR(p.price)}</span>
+            <span className="tabular">{formatINR(p.price)}</span>
             <small>/month</small>
           </p>
           <ul>
             {p.features.map((f) => (
-              <li key={f}>{f}</li>
+              <li key={f}>
+                <Icon name="approve" size={15} />
+                {f}
+              </li>
             ))}
           </ul>
-          <Link href="/signup" className={`btn ${p.featured ? "mk-btn-sun" : "btn-primary"}`}>
+          <Link href="/signup" className={`btn ${p.featured ? "btn-primary" : "btn-secondary"} mk-rate-btn`} data-cursor="snap">
             Start 14-day trial
           </Link>
-        </div>
+        </Glass>
       ))}
     </div>
   );

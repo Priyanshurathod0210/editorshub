@@ -264,7 +264,99 @@ components:
     typography: "{typography.body-sm}"
 ---
 
-## Sundown: the current platform system (2026-10-04)
+## Night: the current platform system (2026-10-05)
+
+> **This section supersedes everything below it for the platform** (Sundown and the Expo-style
+> spec are kept as history). Priyanshu, 2026-10-05: the dashboard looked "vibe coded"; he asked
+> for real scroll mechanics, a cursor- and scroll-interactive landing page that is beautiful but
+> minimal, a minimal and professional dashboard in the same vibe, a wide geometric display face
+> (his reference: a "Seamless integrations." heading), liquid glass wherever possible, and icons
+> with real-time depth.
+
+**Idea.** An edit bay at night. The chrome is near-black and quiet so the only colour on a page is
+the work (footage, thumbnails, a client's frame), the way an edit suite is dark so the picture is
+the brightest thing in the room. One accent: the record red of the wordmark's full stop, used only
+for "live" and "needs you" signals.
+
+**Colour** (tokens in `frontend/app/globals.css`; names kept from the first systems so every screen
+re-themes from one place):
+
+| Role | Token | Value |
+|---|---|---|
+| Ground, cards' base | `canvas` (= `canvas-soft`) | #0b0b0c |
+| Deeper panels / raised surfaces | `night`, `surface-dark` / `surface`, `surface-strong` | #050506, #08080a / #121214, #19191c |
+| Type: ink, body, muted | `ink` (= `paper`, `primary`), `body`, `muted` | #f2f2f3, #9d9da6, #6b6b74 |
+| Lines | `hairline-soft`, `hairline`, `hairline-strong` | white at 4.5%, 7.5%, 13% |
+| The one accent (record light) | `rec` | #ff3b30 |
+| Status, tuned for a dark ground | `success`, `warning`, `preview`, `error` / `error-ink` | #3ddc84, #ffb547, #b79cff, #ff6b61 / #ff7b72 |
+
+Primary buttons are white capsules with dark labels; secondary buttons are glass capsules. Editor
+sites (`[data-site]`) keep the browser's light defaults: the platform's `color-scheme: dark`,
+scrollbars and type never reach a template.
+
+**Type.** Mona Sans at its expanded width (`font-stretch: 125%`, weight 560, tight tracking) for
+display and the wordmark; its `wght` and `wdth` axes also animate under the cursor on the landing
+page. Inter for interface text (`cv11`, `ss03`). JetBrains Mono for timecodes, invoice numbers and
+money in tables, always with tabular figures.
+
+**Surfaces and depth.**
+- `card`: a lit slab, not a shadowed box. A faint top-lit fill and a 1px rim drawn as a conic
+  gradient whose bright side faces the page light (`--la`, `--li`). In the dashboard every card's
+  rim follows the cursor (`LitSurfaces` in `components/dash/chrome.tsx`).
+- `glass`: liquid glass for chrome that floats over moving content (the marketing nav, the
+  dashboard top bar, the phone tab bar, the command palette, the floating notes in the hero). In
+  Chromium the backdrop is refracted through a displacement map computed for that element's exact
+  size and corner radius (`lib/glass`: a convex bevel, Snell's law, chromatic dispersion); other
+  browsers get frosted glass. The rim and a specular spot are shaded live from the page light.
+- Depth icons (`components/icons/depth-icon.tsx`): each glyph is a contact shadow, an extruded
+  body, a lit face and a glint, optionally on a glass plate, shaded every frame from the same light
+  as the glass. Used for section headers, empty states and key figures; plain line icons
+  (`Icon`) everywhere dense.
+- One light for the whole page (`lib/motion/pointer#getLight`): it trails the cursor on a spring,
+  rests top left on touch, and every rim, glint and shadow agrees with it.
+
+**Two rules for refracting glass** (both found the hard way in Chromium):
+1. It paints nothing outside its own box. Chromium anchors a `backdrop-filter: url()` filter at the
+   corner of the element's ink overflow, so an outer shadow, an outline or a child poking out to
+   the left or top shifts the refraction off the glass and leaves an unfiltered band
+   (`lib/glass/overflow.ts`; a development warning catches it). Drop shadows come from a sibling
+   (`.cmdk-shade`, `.dash-bar-shade`).
+2. No ancestor may have opacity below 1, a filter, clip-path, mask or blend mode, even while
+   animating: it becomes the glass's backdrop root and the glass stops seeing the page. Fades go on
+   the glass itself or on siblings.
+
+**Motion** (all hand-rolled, no libraries; `prefers-reduced-motion` gets the same content, still):
+- One `requestAnimationFrame` loop (`lib/motion/ticker.ts`) with read, update and write phases, so
+  nothing forces layout mid-frame; it sleeps when idle or hidden.
+- A scroll engine (`lib/motion/scroll.ts`) that keeps native scrolling (sticky, anchors, find,
+  keyboard and screen readers all work) and only smooths the mouse wheel, frame-rate independent;
+  scroll scenes (`lib/motion/scenes.ts`) map scroll to 0..1 progress from cached layout.
+- Springs and easing in `lib/motion/math.ts`, unit-tested.
+- Landing: one continuous scroll-driven shot (the record dot opens into the review player and the
+  scroll becomes the playhead through six chapters, with WebGL footage graded by the story), a
+  cursor lens of real glass over the headline, the billing rule as a month you scrub, an
+  editorial feature index, a 3D cover-flow of live templates you can scroll or throw, and a closing
+  line whose letters respond to the cursor through the font's own axes. Custom cursor on mouse
+  only.
+- Dashboard: minimal. Motion is feedback and navigation only: the selection lens flows between
+  places on underdamped springs (it stretches along its path and settles), figures count up once,
+  rims follow the light, the command palette opens with a short rise. No decorative fade-ins.
+
+**Dashboard principles.** It is where the professional work happens, so it is calm and precise: a
+floating glass sidebar and top bar, one primary action per view, tabular figures right-aligned,
+state shown by words and badges as well as colour, everything reachable by keyboard (`Ctrl K`
+opens the command palette: every screen, every client, and actions like a new delivery or copying
+the site link). On phones a glass tab bar holds the four daily places plus "More".
+
+**Building blocks.** `PageHeader`, `Section` (optional depth icon), `Field`, `EmptyState`, `Stat`,
+`StatusBadge` in `components/ui.tsx`; `Segmented` (views as links with a sliding lens),
+`CommandPalette`, `TopBar`, `SideGlass` in `components/dash`; `Glass` / `useGlass`; classes `btn*`,
+`input`, `card`, `card-dark`, `badge*`, `table`, `seg`, `pick` (a choice as a tile), `note*`
+(inline notices), `meter` (a quantity against a limit).
+
+## Sundown: the platform system (2026-10-04)
+
+> Superseded by Night (above) on 2026-10-05.
 
 > **This section supersedes everything below it for the platform.** The Expo-style spec that
 > follows is kept as history. Priyanshu asked for the landing page and the whole dashboard to be

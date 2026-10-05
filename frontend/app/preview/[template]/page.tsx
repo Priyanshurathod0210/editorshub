@@ -19,7 +19,7 @@ export default async function Preview({ params }: PageProps<"/preview/[template]
   if (!s || "paused" in s) notFound();
   const T = templateModule(template);
   return (
-    <div className={allFontVars}>
+    <div data-site className={allFontVars}>
       <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-[8px] bg-black px-4 py-2 text-[13px] text-white shadow-lg">
         Previewing {s.template.name} with your content · <a href="/dashboard/site" className="underline">Back to dashboard</a>
       </div>
