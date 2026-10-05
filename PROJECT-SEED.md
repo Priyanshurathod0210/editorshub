@@ -1,4 +1,4 @@
-# New Project — Editor Platform (working name TBD)
+# New Project: Editor Platform (working name TBD)
 
 This file is the seed document for a brand-new project, split out of the
 "Innate Frames" website chat so that chat can stay focused only on
@@ -12,11 +12,11 @@ build process described in Section 4.
 
 ## 1. Origin story (why this project exists)
 
-Priyanshu showed his "Innate Frames" portfolio website — including the
-full admin panel — to a fellow video editor. The friend loved it and said
+Priyanshu showed his "Innate Frames" portfolio website, including the
+full admin panel: to a fellow video editor. The friend loved it and said
 he wanted one too. That sparked the idea of turning the portfolio site
 into a multi-tenant platform other freelance video editors could use to
-get their own portfolio site, and — the real differentiator — a proper
+get their own portfolio site, and: the real differentiator, a proper
 client-delivery/approval/payment system to replace the unprofessional
 WhatsApp + Google Drive workflow most freelance editors currently use.
 
@@ -28,7 +28,7 @@ responses are included too; where a response was summarized rather than
 quoted verbatim in the handoff record, that is noted explicitly rather
 than invented as an exact quote.
 
-### 2.1 — The original pitch (Priyanshu, verbatim)
+### 2.1: The original pitch (Priyanshu, verbatim)
 
 > Yeah about the idea, so i showed this portfolio website to one of my
 > editor friend and explained how it works plus i shod him the admin
@@ -63,31 +63,31 @@ platform **auto-generates an invoice** → only after **confirmed payment**
 does the **full-quality download unlock**.
 
 Proposed pricing at that stage:
-- ₹399–799 one-time — static portfolio only
-- ₹199–299/month — full admin panel control
-- ₹999–1399/month — complete client management + invoicing
+- ₹399–799 one-time: static portfolio only
+- ₹199–299/month: full admin panel control
+- ₹999–1399/month: complete client management + invoicing
 
-### 2.2 — Claude's first response (summarized, not verbatim)
+### 2.2: Claude's first response (summarized, not verbatim)
 
 Claude validated the idea against a real market precedent (Frame.io,
-Filestage, ReviewStudio — this category of "client review + approval +
+Filestage, ReviewStudio: this category of "client review + approval +
 watermarked preview" tool already exists and has paying customers, so
 the idea is proven, not speculative). Key points made:
 
 - **Watermarking, technically correct approach**: a CSS/JS overlay
   watermark is trivially removable (disable JS, browser extension). The
-  correct approach is a **server-side "burned-in" watermark** — an
+  correct approach is a **server-side "burned-in" watermark**: an
   ffmpeg `drawtext`/`overlay` filter baked into the video's actual pixel
   data before serving, which is what Frame.io/Filestage actually do.
   Screen-recording is acknowledged as a universal limit no watermarking
-  scheme can fully prevent — that's true industry-wide, not a flaw
+  scheme can fully prevent: that's true industry-wide, not a flaw
   specific to this plan.
 - **Reuse what's already built**: the payment-verification and
   signed-URL-unlock pattern already built for the Innate Frames shop
   (Razorpay order → server-side signature verification → unlock) maps
   directly onto "approve → invoice → pay → unlock."
 - **Pricing critique**: the ₹399–799 one-time tier doesn't account for
-  the fact that hosting a site costs money forever — a one-time fee
+  the fact that hosting a site costs money forever, a one-time fee
   against a perpetual hosting cost is a leaky model and should probably
   become a low recurring fee instead, or a one-time fee with a hosting
   clock/expiry.
@@ -105,7 +105,7 @@ the idea is proven, not speculative). Key points made:
 Claude ended by asking whether Priyanshu wanted a phased roadmap/
 architecture sketch now, or wanted to keep discussing first.
 
-### 2.3 — Priyanshu's answer: not yet, and a major open gap (verbatim)
+### 2.3: Priyanshu's answer: not yet, and a major open gap (verbatim)
 
 > Not now, first we will refine it more, so as this has scope and it is
 > scalable i need to figure everything every possibility out as in the
@@ -116,7 +116,7 @@ architecture sketch now, or wanted to keep discussing first.
 > about this project here, first we will scope everything out then
 > start on the sketching phases
 
-### 2.4 — Claude's response: the retainer model (verbatim)
+### 2.4: Claude's response: the retainer model (verbatim)
 
 > Retainers change the shape of the problem: instead of "one video, one
 > invoice, one unlock," you have an ongoing relationship where new
@@ -128,11 +128,11 @@ architecture sketch now, or wanted to keep discussing first.
 > platform needs two parallel systems that share the same review/
 > approval UI but have different payment logic underneath:
 >
-> **Model A — Per-project (what you already pitched):** editor uploads
+> **Model A: Per-project (what you already pitched):** editor uploads
 > a video → client reviews with watermark → comments/revisions →
 > approval → invoice → pay → unlock. One-shot, self-contained.
 >
-> **Model B — Retainer:** the editor and client are linked in an
+> **Model B: Retainer:** the editor and client are linked in an
 > ongoing relationship (say, "₹25,000/month, up to 8 edits"). Each
 > month, the client pays a fixed retainer fee up front (or it
 > auto-charges via a saved payment method/UPI Autopay/subscription
@@ -140,7 +140,7 @@ architecture sketch now, or wanted to keep discussing first.
 > cycle. Editor uploads deliverables throughout the month against that
 > bucket. Client reviews and approves each one individually (still
 > watermarked-preview → comment → approve, same UX as Model A), but
-> approval doesn't trigger a new invoice — it just marks that
+> approval doesn't trigger a new invoice: it just marks that
 > deliverable as "final approved" and, since the retainer's already
 > paid, the full-quality file unlocks immediately on approval. No
 > per-video payment gate.
@@ -148,41 +148,41 @@ architecture sketch now, or wanted to keep discussing first.
 > A few things that need deciding once you're ready to sketch this, but
 > worth naming now:
 >
-> *Overage handling* — what happens if the client wants a 9th edit in a
+> *Overage handling*: what happens if the client wants a 9th edit in a
 > month that only covers 8? You'd want either a hard cap (deliverable
 > stays watermarked-locked until next cycle or an overage micro-
 > payment), or a soft cap that generates a one-off top-up invoice using
 > the same Model A payment flow you already built. This is actually
-> convenient — you already have the one-off invoice-then-unlock
+> convenient: you already have the one-off invoice-then-unlock
 > mechanism, so overages just reuse it.
 >
-> *Billing cycle mechanics* — retainer payment needs to be recurring and
-> automatic, which means Razorpay Subscriptions (not just Orders) —
+> *Billing cycle mechanics*: retainer payment needs to be recurring and
+> automatic, which means Razorpay Subscriptions (not just Orders): 
 > that's a genuinely different API surface than what the shop uses
 > today: mandate setup, webhook handling for successful/failed
-> recurring charges, dunning (what happens on a failed autopay — do
+> recurring charges, dunning (what happens on a failed autopay, do
 > deliverables lock until payment resolves?), and proration if a client
 > starts mid-month or the editor changes the plan.
 >
-> *What happens to unused capacity* — does an unused "slot" roll over,
+> *What happens to unused capacity*: does an unused "slot" roll over,
 > expire, or does it not matter because it's really just an unlimited-
 > within-reason retainer rather than a strict quota? This is a
 > business-model question for you and your target editors, not just a
-> technical one — some editors bill flat "unlimited revisions," others
+> technical one: some editors bill flat "unlimited revisions," others
 > bill strict slot counts.
 >
-> *Client identity across the two models* — a client might get both a
+> *Client identity across the two models*: a client might get both a
 > one-off video and be on a retainer with the same editor. The
 > client-facing portal probably needs a single dashboard per
 > client-editor relationship showing all their deliverables regardless
 > of which payment model produced them, rather than two disconnected
 > experiences.
 >
-> *Cancellation/downgrade* — if a client cancels a retainer mid-cycle,
+> *Cancellation/downgrade*: if a client cancels a retainer mid-cycle,
 > do already-uploaded-but-unapproved deliverables stay locked, or does
 > the client get to finish out the cycle they paid for?
 
-### 2.5 — Priyanshu's three-client-type model (verbatim)
+### 2.5: Priyanshu's three-client-type model (verbatim)
 
 > how i would suggest this is, we will add multiple options from which
 > user can decide which kind of client this is, fixed pay monthly
@@ -198,7 +198,7 @@ architecture sketch now, or wanted to keep discussing first.
 > for each video at the time of uploading), i am thinking something
 > like this
 
-### 2.6 — Claude's response: the three-model synthesis (verbatim)
+### 2.6: Claude's response: the three-model synthesis (verbatim)
 
 > That three-way split is a clean way to handle it, and it maps nicely
 > onto one underlying mechanic rather than three separate systems:
@@ -216,12 +216,12 @@ architecture sketch now, or wanted to keep discussing first.
 > when that batch invoice gets paid. So the backend design is really
 > just "an invoice can cover 1 to N deliverables, and a deliverable
 > unlocks when its linked invoice is paid, or immediately if it falls
-> under an active retainer" — one rule set, three usage patterns.
+> under an active retainer": one rule set, three usage patterns.
 >
 > Two things worth tightening on the "not sure" type before it's locked
 > in. First, pricing transparency: if the editor sets a price per video
 > at upload time but the client only sees the total at invoice time
-> (after 5-10 videos), that's a recipe for disputes — "you never told
+> (after 5-10 videos), that's a recipe for disputes, "you never told
 > me this one was ₹3,000." I'd show the client the per-video price at
 > the moment it's uploaded (even though no invoice exists yet), so by
 > the time the batch invoice arrives there are no surprises, just a sum
@@ -231,7 +231,7 @@ architecture sketch now, or wanted to keep discussing first.
 > being precise about which job it's actually doing. A checkbox that
 > says "by continuing, [the platform] isn't responsible for payment"
 > protects *you* (the SaaS platform) from being on the hook if a client
-> stiffs the editor — that's a liability disclaimer, and it's a
+> stiffs the editor: that's a liability disclaimer, and it's a
 > reasonable one to have regardless of client type, honestly, since
 > you're not a collections agency. But it does nothing to protect the
 > *editor* from a client who racks up 15 free-preview videos and
@@ -248,43 +248,43 @@ architecture sketch now, or wanted to keep discussing first.
 ## 3. Consolidated feature/decision summary (state as of hand-off)
 
 ### 3.1 Platform pillars
-1. **Portfolio builder** — editors sign up, pick a template, customize
+1. **Portfolio builder**: editors sign up, pick a template, customize
    text/images/character asset, get a dedicated subdomain (e.g.
    `name.platform.com`) to share with their own clients.
-2. **Admin panel per editor** — same kind of control Priyanshu has on
+2. **Admin panel per editor**: same kind of control Priyanshu has on
    Innate Frames today, scoped to that editor's own tenant.
-3. **Optional shop** — editors can sell products (LUTs, templates,
+3. **Optional shop**: editors can sell products (LUTs, templates,
    footage/edits) through the platform, same pattern as the Innate
    Frames shop v1.
-4. **Client management / delivery system** (core differentiator) —
+4. **Client management / delivery system** (core differentiator): 
    watermarked preview review → timestamped comments → revisions →
    approval → invoice → payment → full-quality unlock.
 
-### 3.2 Client billing models (the newest addition — three types)
+### 3.2 Client billing models (the newest addition, three types)
 An editor classifies each client relationship as one of:
 
-- **One-time** — single deliverable, single invoice, unlock on payment
+- **One-time**: single deliverable, single invoice, unlock on payment
   of that invoice. (This is the original pitch's flow.)
-- **Fixed monthly retainer** — client pays a recurring monthly fee up
+- **Fixed monthly retainer**: client pays a recurring monthly fee up
   front (via Razorpay Subscriptions/mandate); deliverables uploaded
   during that cycle unlock immediately on client approval, since
   payment is already secured. Needs: overage handling, billing-cycle/
   webhook/dunning logic, proration, rollover-vs-expiry policy for
   unused capacity.
-- **"Not sure" / open tab, no fixed edit count** — no retainer, no
+- **"Not sure" / open tab, no fixed edit count**: no retainer, no
   per-video invoice up front. Editor sets a price per video at upload
   time (shown to the client immediately, for transparency). Client can
   request/receive as many videos as they want over a stretch of time
-  (a week, a month — editor's/client's informal call). Deliverables
+  (a week, a month: editor's/client's informal call). Deliverables
   stay watermark-locked. Whenever the editor decides, they bundle some
   or all outstanding unpaid deliverables into one invoice; all of them
   unlock together once that invoice is paid. Requires an explicit
   client consent/waiver at the start of this relationship type,
   understood as a liability disclaimer for the *platform* (not a
-  payment guarantee for the editor) — the editor's real protection
+  payment guarantee for the editor): the editor's real protection
   remains the watermark-lock, not the checkbox.
 
-**Unified backend model**: all three reduce to one mechanic —
+**Unified backend model**: all three reduce to one mechanic, 
 "a deliverable unlocks when its linked invoice is paid, OR immediately
 if it falls under an active, already-paid retainer." Invoices can cover
 1 to N deliverables. This means the three billing types share one
@@ -304,20 +304,20 @@ schema/flow rather than needing three separate systems.
   platform-admin layer distinct from each editor's own admin panel,
   and platform-level subscription billing kept separate from each
   tenant's own shop/client payments.
-- **Build as a brand-new, separate codebase** — not an extension of the
+- **Build as a brand-new, separate codebase**: not an extension of the
   single-tenant `innate-frames-site` repo.
 
 ### 3.4 Pricing (as originally proposed, not yet revised)
-- ₹399–799 one-time — static portfolio only *(flagged as a leaky model
-  against perpetual hosting cost — likely needs revision to a small
+- ₹399–799 one-time: static portfolio only *(flagged as a leaky model
+  against perpetual hosting cost: likely needs revision to a small
   recurring fee or a fee-with-expiry)*
-- ₹199–299/month — full admin panel control
-- ₹999–1399/month — complete client management + invoicing
+- ₹199–299/month: full admin panel control
+- ₹999–1399/month: complete client management + invoicing
 
 Suggested additions not yet priced: a public showcase/gallery, a "team"
 tier, a referral/affiliate program, tiered storage limits.
 
-### 3.5 Open questions (explicitly not yet resolved — do not assume answers)
+### 3.5 Open questions (explicitly not yet resolved, do not assume answers)
 - Retainer overage policy: hard cap vs. soft cap + top-up invoice.
 - Retainer unused-slot handling: rollover vs. expire vs. not a hard
   quota at all.
@@ -328,25 +328,25 @@ tier, a referral/affiliate program, tiered storage limits.
   for?
 - Revised pricing for the one-time static-portfolio tier.
 - **Priyanshu has explicitly said there are "multiple more things" still
-  to discuss before scoping is considered complete** — this list should
+  to discuss before scoping is considered complete**: this list should
   grow as that discussion continues in the new project space, not be
   treated as final.
 
 ---
 
-## 4. How we build things — the process to carry over
+## 4. How we build things: the process to carry over
 
 This is the exact working pattern used on the Innate Frames site project,
 to be replicated here so the new project moves the same way:
 
 1. **Docs first.** Maintain a running build log (equivalent of
-   `docs/PHASES.md`) — every phase gets a dated entry describing what
+   `docs/PHASES.md`): every phase gets a dated entry describing what
    was built, decisions made, and bugs found. Also maintain
    `ARCHITECTURE.md`, `SECURITY.md`, `DESIGN.md`, and a top-level
    `CLAUDE.md` (or equivalent) that a fresh Claude Code session can read
    to get full context without re-explaining the project from scratch.
 2. **Claude (this chat/project) acts as architect, reviewer, and prompt
-   writer** — not the one running code. It drafts a scoped, explicit
+   writer**: not the one running code. It drafts a scoped, explicit
    prompt for one phase of work at a time.
 3. **Priyanshu runs that prompt in his own separate Claude Code session
    in VS Code** and does the actual implementation there.
@@ -358,7 +358,7 @@ to be replicated here so the new project moves the same way:
    "re-verify old work"), flags anything that needs a decision or a
    fix, and only then drafts the **next** phase's prompt.
 6. **Business/legal/content decisions with real stakes get asked, not
-   assumed** — e.g. payment provider choice, tax/GST handling, feature
+   assumed**: e.g. payment provider choice, tax/GST handling, feature
    scope for v1, data-delivery method for large files, whether to
    fabricate-vs-placeholder content like testimonials. These go through
    an explicit multiple-choice check-in before a prompt is written, not
@@ -366,11 +366,11 @@ to be replicated here so the new project moves the same way:
 7. **Git workflow**: normal work happens as commits directly on the
    active branch; when work was done on a separate branch that nothing
    is deploying from, it gets fast-forward merged into the deploy
-   branch and pushed as a separate, deliberate step — Priyanshu has
+   branch and pushed as a separate, deliberate step, Priyanshu has
    asked for this to be explained plainly when it comes up rather than
    assumed understood.
 8. **Every non-trivial change gets verified before being considered
-   done** — for this project specifically, given real money changes
+   done**: for this project specifically, given real money changes
    hands (subscriptions, invoices, unlocks), payment and unlock-gating
    logic should get the same end-to-end verification treatment the
    Innate Frames shop got (real test-mode purchase, signature-
@@ -383,29 +383,29 @@ to be replicated here so the new project moves the same way:
 A few directions, all short, single-word-feeling, and aimed at evoking
 either film/editing craft or the trust/delivery angle that's the real
 differentiator. None of these have been checked for domain/trademark
-availability yet — that's a step to do before settling on one.
+availability yet: that's a step to do before settling on one.
 
-- **Loupe** — a loupe is the magnifying tool film editors and
+- **Loupe**: a loupe is the magnifying tool film editors and
   photographers use to inspect frames closely; evokes careful review.
-- **Dailies** — the film-industry term for raw footage reviewed by a
+- **Dailies**: the film-industry term for raw footage reviewed by a
   director/client each day during a shoot; directly evokes the
   review-and-approve workflow.
-- **Wrapframe** — "it's a wrap" (film industry term for a finished
+- **Wrapframe**: "it's a wrap" (film industry term for a finished
   shoot) + "frame" (video, and echoes "Innate Frames" as a sister
   brand).
-- **Keyframe** — a familiar editing term, but repurposed to mean the
+- **Keyframe**: a familiar editing term, but repurposed to mean the
   key moment a client approves and pays.
-- **Relay** — evokes the handoff from editor to client, clean and
+- **Relay**: evokes the handoff from editor to client, clean and
   short.
-- **Verso** — the "back side" of a printed page in publishing; used
+- **Verso**: the "back side" of a printed page in publishing; used
   loosely here to evoke the professional, behind-the-scenes handoff.
-- **Proofreel** — literal: this is where clients "proof" (review/
+- **Proofreel**: literal: this is where clients "proof" (review/
   approve) a reel before it's finalized.
-- **Handoff** — plain and literal, describes exactly what the platform
+- **Handoff**: plain and literal, describes exactly what the platform
   does between editor and client.
-- **Canopy** — evokes "covering" many editors under one platform;
+- **Canopy**: evokes "covering" many editors under one platform;
   less literal, more brand-y.
-- **Muxa** — invented/brandable, short, easy to say, no direct meaning
+- **Muxa**: invented/brandable, short, easy to say, no direct meaning
   baggage (similar spirit to "Mnemo").
 
 If Priyanshu wants, next steps for naming: check `.com`/`.in` domain
@@ -418,6 +418,6 @@ committing.
 
 This file is a hand-off snapshot, not a finished spec. It should become
 the seed of a new Claude Project (separate from the Innate Frames
-chat/project), and the scoping conversation should continue there —
+chat/project), and the scoping conversation should continue there, 
 starting from Priyanshu's stated intent that there are more topics to
 cover before any architecture sketch or build prompt gets written.

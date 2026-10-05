@@ -52,7 +52,7 @@ export default async function PortalHome({ params }: PageProps<"/c/[token]">) {
           <ul className="mt-4 space-y-2 text-[14px] text-body">
             {CONSENT_POINTS.map((p) => (
               <li key={p} className="flex gap-2">
-                <span className="text-ink">—</span>
+                <span className="text-ink">-</span>
                 {p}
               </li>
             ))}

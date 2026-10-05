@@ -57,10 +57,10 @@ export default async function ClientsPage() {
                             {billingLabel(t)}
                           </span>
                         ))}
-                        {!s?.types.size && <span className="text-[13px] text-body">—</span>}
+                        {!s?.types.size && <span className="text-[13px] text-body">-</span>}
                       </div>
                     </td>
-                    <td className="text-right font-medium">{s?.open ? formatINR(s.open) : "—"}</td>
+                    <td className="text-right font-medium">{s?.open ? formatINR(s.open) : "-"}</td>
                   </tr>
                 );
               })}

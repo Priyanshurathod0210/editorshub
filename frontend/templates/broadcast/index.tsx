@@ -10,7 +10,7 @@ import { OnAirClock, Rundown, SplitFlap, Ticker } from "./kinetic";
 import "./broadcast.css";
 
 /**
- * BROADCAST — the site as a title sequence.
+ * BROADCAST: the site as a title sequence.
  * Oversized type, hard rules, one signal colour. SMPTE bars that shear with
  * the scroll, a split-flap name, a rundown instead of a gallery.
  */
@@ -96,7 +96,7 @@ export function Home({ site }: { site: SiteData }) {
           <p className="bc-empty">Programming starts soon.</p>
         ) : (
           <Rundown
-            rows={site.projects.map((p) => ({ id: p.id, href: `${site.base}/work/${p.id}`, title: p.title, client: p.client_name ?? "—", type: p.category ?? "—", year: p.year ? String(p.year).slice(2) : "—", thumb: p.thumbnail_url }))}
+            rows={site.projects.map((p) => ({ id: p.id, href: `${site.base}/work/${p.id}`, title: p.title, client: p.client_name ?? "-", type: p.category ?? "-", year: p.year ? String(p.year).slice(2) : "-", thumb: p.thumbnail_url }))}
           />
         )}
       </section>

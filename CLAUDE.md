@@ -1,6 +1,6 @@
 @frontend/AGENTS.md
 
-# Dailies — portfolio + client delivery SaaS for video editors
+# Dailies: portfolio + client delivery SaaS for video editors
 
 Product name "Dailies", chosen by Priyanshu (see docs/DECISIONS.md D-01; formerly "Relay"). Read this file, then
 `docs/PHASES.md` (build log), `docs/DECISIONS.md`, `ARCHITECTURE.md` and
@@ -12,8 +12,8 @@ scope conversation and is the source of truth for intent.
 Multi-tenant SaaS. Each editor (tenant) gets:
 
 1. A portfolio site at `<slug>.<root domain>` (or a custom domain) built from a
-   template — `frontend/templates/*`.
-2. An admin dashboard — `frontend/app/dashboard/*`.
+   template: `frontend/templates/*`.
+2. An admin dashboard: `frontend/app/dashboard/*`.
 3. An optional shop for digital products.
 4. The core: client delivery. Watermarked previews (burned in by ffmpeg),
    timestamped comments, versions, approval, invoices, Razorpay payment, and a
@@ -89,11 +89,11 @@ node scripts/shots.mjs <url> <outDir>   # headless Chrome screenshots while scro
 
 ### Design bar for portfolio templates (verbatim from Priyanshu)
 
-Design bar for this project. Every editor's site built on this platform is a portfolio — it is a visual craftsperson's shopfront, and it will be judged instantly against every other editor's Instagram/ portfolio. Default AI-generated web design patterns are explicitly off-limits: no centered hero with a gradient blob behind a headline, no generic three-icon feature grid, no stock "trusted by" logo row, no Inter/system-font-and-indigo-500 look, no rounded-card-with-shadow component library aesthetic (shadcn-default, Tailwind-UI-default). If a layout would look at home on a random SaaS landing page, it is wrong for this product.
+Design bar for this project. Every editor's site built on this platform is a portfolio: it is a visual craftsperson's shopfront, and it will be judged instantly against every other editor's Instagram/ portfolio. Default AI-generated web design patterns are explicitly off-limits: no centered hero with a gradient blob behind a headline, no generic three-icon feature grid, no stock "trusted by" logo row, no Inter/system-font-and-indigo-500 look, no rounded-card-with-shadow component library aesthetic (shadcn-default, Tailwind-UI-default). If a layout would look at home on a random SaaS landing page, it is wrong for this product.
 
-Instead: treat motion, typography, and layout as the actual product, the same way they are for innate-frames-site (hand-rolled animation/easing code, not a canned library preset; a bespoke hero — WebGL, canvas, or custom SVG animation — not a static image or stock video background; asymmetric, editorial layouts over centered grids; a small, deliberate color palette per template rather than a generic light/dark theme toggle). Every template offered on the platform should feel like a distinct, considered design system, not a reskin of the same Bootstrap-shaped layout with different colors — the templates are effectively the product's competitive moat.
+Instead: treat motion, typography, and layout as the actual product, the same way they are for innate-frames-site (hand-rolled animation/easing code, not a canned library preset; a bespoke hero, WebGL, canvas, or custom SVG animation, not a static image or stock video background; asymmetric, editorial layouts over centered grids; a small, deliberate color palette per template rather than a generic light/dark theme toggle). Every template offered on the platform should feel like a distinct, considered design system, not a reskin of the same Bootstrap-shaped layout with different colors, the templates are effectively the product's competitive moat.
 
-Concretely, before shipping any page: does this look like it was designed by an actual editor/designer with a point of view, or does it look like eleven other AI-generated landing pages? If in doubt, look at reference points like Frame.io's marketing site, high-end videographer portfolios (real ones, e.g. on Cargo or Readymag), or Awwwards-featured portfolio sites — not generic SaaS templates — for what "considered" actually looks like. Motion should be purposeful and tied to scroll/interaction, not decorative fade-ins on every element. Typography should carry real hierarchy (a distinctive display face for headlines, not just a bigger weight of the body font). Whitespace and asymmetry should feel intentional, not like unfilled template slots.
+Concretely, before shipping any page: does this look like it was designed by an actual editor/designer with a point of view, or does it look like eleven other AI-generated landing pages? If in doubt, look at reference points like Frame.io's marketing site, high-end videographer portfolios (real ones, e.g. on Cargo or Readymag), or Awwwards-featured portfolio sites, not generic SaaS templates, for what "considered" actually looks like. Motion should be purposeful and tied to scroll/interaction, not decorative fade-ins on every element. Typography should carry real hierarchy (a distinctive display face for headlines, not just a bigger weight of the body font). Whitespace and asymmetry should feel intentional, not like unfilled template slots.
 
 ### Adding a template
 

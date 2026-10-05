@@ -156,7 +156,7 @@ export function TimelineHero({ labels, accent, fg, muted, line, bg }: { labels: 
 
       if (clock.current) clock.current.textContent = tc(Math.max(0, time) + 3600);
       if (playing !== lastLabel && now.current) {
-        now.current.textContent = playing || "—";
+        now.current.textContent = playing || "-";
         lastLabel = playing;
       }
     };
@@ -180,7 +180,7 @@ export function TimelineHero({ labels, accent, fg, muted, line, bg }: { labels: 
         </span>
       </div>
       <div className="tc-now">
-        <span className="tc-now-k">ON V1</span> <span ref={now}>—</span>
+        <span className="tc-now-k">ON V1</span> <span ref={now}>-</span>
       </div>
     </div>
   );

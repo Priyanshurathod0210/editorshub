@@ -1,5 +1,5 @@
 -- =====================================================================
--- 0004_storage.sql — buckets. Every upload goes through a short-lived
+-- 0004_storage.sql: buckets. Every upload goes through a short-lived
 -- signed upload URL minted server-side after an ownership check, and every
 -- private read goes through a short-lived signed URL. So there are no
 -- storage.objects policies for anon/authenticated at all: the only direct

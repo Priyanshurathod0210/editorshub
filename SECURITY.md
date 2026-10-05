@@ -7,7 +7,7 @@ through this product, so every item here has a test or a code pointer.
 
 1. Editors' full-quality masters (the thing clients pay for).
 2. Money: invoices, retainer cycles, shop orders.
-3. Tenant data (clients, notes, invoices) — must never cross editors.
+3. Tenant data (clients, notes, invoices): must never cross editors.
 4. Secrets: Supabase service-role key, editors' Razorpay secrets, `APP_ENCRYPTION_KEY`.
 
 ## Controls

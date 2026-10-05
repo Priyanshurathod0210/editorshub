@@ -1,5 +1,5 @@
 -- =====================================================================
--- 0001_core.sql — tenants, portfolio, clients, delivery, billing, shop,
+-- 0001_core.sql: tenants, portfolio, clients, delivery, billing, shop,
 -- platform plans. Row-level security is enabled on every table.
 --
 -- Money is stored as integer paise (INR * 100). Never floats.
