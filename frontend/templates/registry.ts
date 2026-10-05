@@ -1,7 +1,7 @@
 /**
  * Portfolio template registry. Each template is its own design system
  * (palette + type + layout + motion), not a reskin. Editors customise only
- * inside the curated set below — see DECISIONS.md D-10.
+ * inside the curated set below (see DECISIONS.md D-10).
  */
 export type Palette = { key: string; name: string; bg: string; fg: string; accent: string; muted: string; line: string };
 export type DisplayFace = { key: string; name: string };

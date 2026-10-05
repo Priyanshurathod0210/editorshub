@@ -125,9 +125,9 @@ and completes the job (3 attempts, then `failed`; stale locks re-claimed after 3
   policy checks (e.g. a deliverable's engagement must belong to the same editor and client).
 - Sites: `<slug>.<NEXT_PUBLIC_ROOT_DOMAIN>` needs a wildcard DNS record (`*.root`) pointing at
   the app. Custom domains are matched on `editors.custom_domain` (Studio plan+); the host must
-  also be added to the hosting provider (Vercel domains API) — not automated yet.
+  also be added to the hosting provider (Vercel domains API), not automated yet.
 
-## Deployment (not done yet — needs Priyanshu's go-ahead)
+## Deployment (not done yet: needs Priyanshu's go-ahead)
 
 1. Supabase: run migrations `0001`–`0005` (`npm run db:push`),
    set Auth Site URL + redirect URLs, configure SMTP (Resend) for auth emails.

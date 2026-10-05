@@ -66,7 +66,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/dashboa
                       {i.number}
                     </Link>
                   </td>
-                  <td>{names.get(i.client_id) ?? "—"}</td>
+                  <td>{names.get(i.client_id) ?? "-"}</td>
                   <td className="text-body">{KIND[i.kind]}</td>
                   <td className="text-body">{fmtDate(i.issued_at)}</td>
                   <td>

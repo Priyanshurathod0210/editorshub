@@ -11,7 +11,7 @@ import { SheetGrid } from "./sheet-grid";
 import "./contact-sheet.css";
 
 /**
- * CONTACT SHEET — the site as a darkroom proof.
+ * CONTACT SHEET: the site as a darkroom proof.
  * Warm paper, ink-black type, one grease-pencil colour. Asymmetric,
  * editorial columns; the film strip and loupe are the motion signature.
  */
@@ -52,7 +52,7 @@ function Shell({ site, children }: { site: SiteData; children: ReactNode }) {
       {children}
       <footer className="cs-foot">
         <span>
-          {e.display_name} — {e.location ?? "Editor"}
+          {e.display_name} · {e.location ?? "Editor"}
         </span>
         <span className="cs-foot-links">
           {(e.content.socials ?? []).map((s) => (

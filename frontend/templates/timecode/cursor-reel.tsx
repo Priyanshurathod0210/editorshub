@@ -54,7 +54,7 @@ export function CursorReel({ items }: { items: Item[] }) {
               <span className="tc-reel-title">{it.title}</span>
               <span className="tc-reel-meta">
                 {it.meta}
-                {it.role && <em> — {it.role}</em>}
+                {it.role && <em> · {it.role}</em>}
               </span>
             </Link>
           </li>

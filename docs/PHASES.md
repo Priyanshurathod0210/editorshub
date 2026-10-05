@@ -2,7 +2,7 @@
 
 Dated entries, newest last. Each phase says what was built, decisions made, and bugs found.
 
-## Phase 0 — Scaffold (2026-09-26)
+## Phase 0: Scaffold (2026-09-26)
 
 - Next.js 16 (App Router, TypeScript, Tailwind v4) at the repo root. Next 16 renames
   `middleware.ts` to `proxy.ts` and makes `params`, `cookies()` and `headers()` async; the
@@ -12,18 +12,18 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
 - Secrets live only in `.env.local` (gitignored by the `.env*` rule). A random
   `APP_ENCRYPTION_KEY` was generated for encrypting editors' Razorpay secrets.
 
-## Phase 1 — Schema, RLS and the unlock rule (2026-09-26)
+## Phase 1: Schema, RLS and the unlock rule (2026-09-26)
 
-- `supabase/migrations/0001_core.sql` — every table: editors (tenant), portfolio, clients,
+- `supabase/migrations/0001_core.sql`: every table: editors (tenant), portfolio, clients,
   client access links, engagements, retainer cycles, deliverables, versions, comments,
   processing jobs, invoices, payments, shop, platform plans and subscriptions, audit log.
-- `0002_rls.sql` — RLS on every table; `owns_editor()` tenant predicate; column-level
+- `0002_rls.sql`: RLS on every table; `owns_editor()` tenant predicate; column-level
   grants so editors can edit content but cannot write money or status columns.
-- `0003_delivery_billing_logic.sql` — the single unlock rule as service-role-only functions:
+- `0003_delivery_billing_logic.sql`: the single unlock rule as service-role-only functions:
   `approve_deliverable`, `create_invoice`, `mark_invoice_paid`, `open_retainer_cycle`,
   `drain_retainer_queue`, `cancel_retainer`, `deliverable_download_allowed`, plus the
   watermark job queue functions.
-- `0004_storage.sql` — four buckets; no storage policies for anon/authenticated (all access
+- `0004_storage.sql`: four buckets; no storage policies for anon/authenticated (all access
   through server-minted signed URLs).
 - Tests run every migration inside PGlite (in-process Postgres) with a small Supabase stub
   (`tests/db/supabase-stub.sql`). 26 tests cover all three billing types, amount mismatch,
@@ -32,7 +32,7 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
 - Not yet applied to the live Supabase project: waiting on the database password, and on
   Priyanshu's go-ahead to run migrations against it.
 
-## Phase 2 — Auth, onboarding, dashboard shell, site + work editors (2026-09-26)
+## Phase 2: Auth, onboarding, dashboard shell, site + work editors (2026-09-26)
 
 - Supabase Auth (password + magic link), `/auth/callback`, safe `next` redirects.
 - `proxy.ts`: host routing for `<slug>.<root>` and custom domains → `/s/<site>`; session refresh;
@@ -42,7 +42,7 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
   profile, character or photo, sections); Work (projects CRUD + ordering).
 - Direct-to-Storage uploads via one-shot signed URLs (`/api/uploads/sign`).
 
-## Phase 3 — Clients, projects, deliverables, review player, watermark worker (2026-09-26)
+## Phase 3: Clients, projects, deliverables, review player, watermark worker (2026-09-26)
 
 - Clients + engagements (one-time / retainer with policies / open tab), deliverables with a
   price visible from upload, version uploads, editor comments, resolve.
@@ -51,10 +51,10 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
 - `scripts/worker.ts` + `src/lib/watermark.ts`: bundled ffmpeg, three watermark layers, 720p.
   Verified by rendering a 1080p test pattern and inspecting a frame; covered by a test.
 - **Bugs found:** PowerShell `Set-Content -Encoding utf8` wrote a BOM into SQL files (would
-  break Postgres) — stripped, and later edits use BOM-free writes. The first `drawtext`
-  positions put the drifting lines off-frame at the start — offset them.
+  break Postgres): stripped, and later edits use BOM-free writes. The first `drawtext`
+  positions put the drifting lines off-frame at the start, offset them.
 
-## Phase 4 — Portal, checkout, webhooks, invoices, settings, plan billing, shop, admin (2026-09-26)
+## Phase 4: Portal, checkout, webhooks, invoices, settings, plan billing, shop, admin (2026-09-26)
 
 - Client portal `/c/<token>`: every project across billing types, open-tab consent, review,
   approve / request changes, invoices with Razorpay Standard Checkout, downloads.
@@ -66,11 +66,11 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
 - Shop: products, Razorpay checkout, emailed download links (7 days / 5 downloads, atomic).
 - Platform admin: editors, plan overrides, suspend/restore, watermark queue, payment events.
 - **Bugs found:** webhook claims were recorded before processing, so a failed handler would
-  have made Razorpay's retry look like a duplicate — the claim is now released on failure.
-  `recordPaymentEvent` treated any insert error as a duplicate — now only unique violations.
-  A `"use server"` file exported a constant (not allowed) — moved to `src/lib/consent.ts`.
+  have made Razorpay's retry look like a duplicate, the claim is now released on failure.
+  `recordPaymentEvent` treated any insert error as a duplicate, now only unique violations.
+  A `"use server"` file exported a constant (not allowed), moved to `src/lib/consent.ts`.
 
-## Phase 5 — Portfolio templates (2026-09-26)
+## Phase 5: Portfolio templates (2026-09-26)
 
 - Three templates, each its own design system: **Timecode** (canvas timeline hero),
   **Contact Sheet** (film strip + grease pencil + loupe), **Broadcast** (split-flap + SMPTE bars
@@ -80,14 +80,14 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
   owner preview of any template (`/preview/<key>`), public sample gallery (`/demo/<key>`, clearly
   labelled sample content with procedurally drawn stills).
 - Visual QA with `scripts/shots.mjs` (headless Chrome over the DevTools protocol).
-- **Bugs found:** stills in CSS `url()` broke on unencoded `(`/`'` in data URIs — URLs are now
-  quoted with `JSON.stringify`. Grease-pencil strokes scaled with the SVG — switched to
+- **Bugs found:** stills in CSS `url()` broke on unencoded `(`/`'` in data URIs, URLs are now
+  quoted with `JSON.stringify`. Grease-pencil strokes scaled with the SVG, switched to
   non-scaling strokes and lengthened dashes to match. Subtitle quotes were black-on-black on
-  dark palettes — inverted. Section timecodes collided with clip timecodes — markers now run in
+  dark palettes: inverted. Section timecodes collided with clip timecodes, markers now run in
   page order. Continuous rAF loops (canvas, scroll tracking) kept running off-screen and starved
-  the renderer — scroll tracking is now event-driven and loops only run while visible.
+  the renderer: scroll tracking is now event-driven and loops only run while visible.
 
-## Phase 6 — Marketing site + docs (2026-09-26)
+## Phase 6: Marketing site + docs (2026-09-26)
 
 - `/` per DESIGN.md (sky-wash hero, laptop + phone mockup of the real review desk and client
   view, workflow steps, the three billing types, template gallery, pricing), `/pricing` + FAQ,
@@ -103,19 +103,19 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
 - The live end-to-end payment run (Razorpay test checkout, forged signature, expired link,
   retainer webhook) needs the above plus Razorpay test keys. `scripts/e2e.ts` is ready for it.
 
-## Phase 7 — Polish while waiting on the live database (2026-09-26)
+## Phase 7: Polish while waiting on the live database (2026-09-26)
 
 - Priyanshu sent the database password and asked to leave Razorpay keys for now. The password
   is in `.env.local` only. A `supabase db push --dry-run` connected fine and showed the live
   project is empty with 5 migrations pending; nothing was applied (waiting for his go-ahead).
 - Added testimonials management (Work → "What clients said"); the templates already render them.
 - Phone-width pass (390px) on every template and the home page: Broadcast's colour bars and
-  "Formats" titles moved too far on small screens (bars covered the headline, titles clipped) —
+  "Formats" titles moved too far on small screens (bars covered the headline, titles clipped), 
   motion now scales with the viewport and the title slide is off on phones. The home device
   mockup now collapses to the phone alone on small screens, as DESIGN.md specifies.
 - `EMAIL_FROM` is now quoted in the env files so the file can also be sourced by a shell.
 
-## Phase 8 — Live on Supabase + verified payments (2026-09-26)
+## Phase 8: Live on Supabase + verified payments (2026-09-26)
 
 - Renamed the product to **Relay** (Priyanshu's call) across code, emails, docs; new mark.
 - Razorpay test keys added locally and checked against the API.
@@ -139,7 +139,7 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
   `demo-account.local.json` (gitignored).
 - Added a fallback for Supabase email links that land on `/?code=…`.
 
-## Phase 9 — frontend/ + backend/ layout (2026-09-26)
+## Phase 9: frontend/ + backend/ layout (2026-09-26)
 
 - Priyanshu asked for a tidy tree with folders per concern. The repo is now:
   `frontend/` (Next.js app: routes, UI kit, templates, thin server helpers) and `backend/`
@@ -154,7 +154,7 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
   passed 48/48 again; migrations dry run reports "up to date".
 - Removed the unused create-next-app SVGs.
 
-## Phase 10 — Hardening for real use (2026-09-26)
+## Phase 10: Hardening for real use (2026-09-26)
 
 - **Per-plan storage limits** enforced when signing any upload (masters + shop files + assets);
   usage bar in Settings → Plan (`backend/src/billing/storage-quota.ts`).
@@ -173,7 +173,7 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
   raise it in Supabase → Storage settings before real masters.
 - 52 tests green; both typechecks and lint clean.
 
-## Phase 11 — Email code sign-in (2026-09-27)
+## Phase 11: Email code sign-in (2026-09-27)
 
 - Priyanshu asked to replace magic links with 6-digit email codes (Supabase Auth, sent through
   his Resend SMTP). Sign-in: "Email me a code" → `/login/verify`; sign-up now lands on
@@ -185,7 +185,7 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
 - Checked live without sending email (admin-generated code): 6 digits, wrong code rejected,
   right code signs in, code works only once.
 
-## Phase 12 — UI flow test, error screens, note emails (2026-09-27)
+## Phase 12: UI flow test, error screens, note emails (2026-09-27)
 
 - **Browser test of the real UI (`npm run test:ui`)**, headless Chrome against the running app
   and live Supabase: editor creates a client → adds a priced video → uploads the master in the
@@ -199,7 +199,7 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
 - Batched note emails: the editor hears about new client notes, and the client about editor
   replies, at most once per video per 15 minutes.
 
-## Phase 13 — Sundown: landing page, dashboard and brand (2026-10-04)
+## Phase 13: Sundown: landing page, dashboard and brand (2026-10-04)
 
 - Priyanshu: the site and dashboard were "way too basic" next to the templates; make them as
   interactive and beautiful. He chose logo 1 (Sundown) for the platform and logo 4 (Record dot)

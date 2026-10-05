@@ -74,7 +74,7 @@ async function webhook(editorId: string, evt: unknown, eventId: string, secret =
 async function main() {
   const t0 = Date.now();
   const stamp = Date.now().toString(36);
-  console.log(`E2E against ${APP}  (Razorpay test keys: ${haveKeys ? "yes" : "no — offline gateway"})\n`);
+  console.log(`E2E against ${APP}  (Razorpay test keys: ${haveKeys ? "yes" : "no, offline gateway"})\n`);
   const health = await http("/login").catch(() => null);
   if (!health || health.status !== 200) throw new Error(`Dev server not reachable at ${APP}. Run npm run dev first.`);
 

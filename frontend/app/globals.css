@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Platform UI tokens — the "Sundown" system (DESIGN.md).
+ * Platform UI tokens: the "Sundown" system (DESIGN.md).
  * They style the marketing site, auth, dashboard, admin and client portal:
  * warm paper and night, ink type, one sundown accent and the record red.
  * Editor portfolio templates do NOT use these; each template ships its own

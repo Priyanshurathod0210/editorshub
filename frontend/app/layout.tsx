@@ -10,7 +10,7 @@ const serif = Instrument_Serif({ variable: "--font-instrument-serif", subsets: [
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "Dailies — portfolio and client delivery for video editors", template: "%s · Dailies" },
+  title: { default: "Dailies · portfolio and client delivery for video editors", template: "%s · Dailies" },
   description:
     "A portfolio site that looks like yours, plus watermarked review, timestamped comments, invoices and paid unlocks for every client.",
   applicationName: "Dailies",

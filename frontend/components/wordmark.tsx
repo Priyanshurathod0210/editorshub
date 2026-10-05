@@ -1,13 +1,13 @@
 /**
  * Dailies brand marks (Priyanshu picked these on 2026-10-04, see DECISIONS D-01):
  *
- *  - SundownMark  — logo 1, "Sundown": a D laid on its side as a setting sun
+ *  - SundownMark (logo 1, "Sundown"): a D laid on its side as a setting sun
  *                   over three horizon lines. The platform mark everywhere
  *                   (nav, favicon, app icon, dashboard).
- *  - RecordWordmark — logo 4, "Record dot": lowercase "dailies" with the red
+ *  - RecordWordmark (logo 4, "Record dot"): lowercase "dailies" with the red
  *                   record light as its full stop. Hero and wherever a
  *                   wordmark is needed.
- *  - Wordmark     — the lockup of both, used in navigation bars.
+ *  - Wordmark: the lockup of both, used in navigation bars.
  *
  * Geometry is shared with app/icon.svg; keep them in step.
  */

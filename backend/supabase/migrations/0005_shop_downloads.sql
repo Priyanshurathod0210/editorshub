@@ -1,5 +1,5 @@
 -- =====================================================================
--- 0005_shop_downloads.sql — atomic, capped, expiring shop downloads.
+-- 0005_shop_downloads.sql: atomic, capped, expiring shop downloads.
 -- =====================================================================
 create or replace function consume_order_download(p_token_hash text)
 returns table (order_id uuid, editor_id uuid, file_path text, title text, remaining int)

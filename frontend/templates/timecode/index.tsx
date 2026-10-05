@@ -11,7 +11,7 @@ import { CursorReel } from "./cursor-reel";
 import "./timecode.css";
 
 /**
- * TIMECODE — the site as an edit bay.
+ * TIMECODE: the site as an edit bay.
  * Dark, one accent, a display face against running mono timecode.
  * Sections are "markers" on a sequence; the hero is a live canvas timeline.
  */
@@ -128,7 +128,7 @@ export function Home({ site }: { site: SiteData }) {
       )}
 
       <section id="work" className="tc-work">
-        <Marker n={2} label={`WORK — ${projects.length} CLIPS`} />
+        <Marker n={2} label={`WORK · ${projects.length} CLIPS`} />
         {projects.length === 0 ? (
           <p className="tc-empty">Projects appear here as soon as they&apos;re added.</p>
         ) : (
@@ -254,7 +254,7 @@ export function Project({ site, project, next }: { site: SiteData; project: Site
         <h1 className="tc-project-title">{project.title}</h1>
         <p className="tc-project-meta">
           {meta(project)}
-          {project.role && ` — ${project.role}`}
+          {project.role && ` · ${project.role}`}
         </p>
         <div className="tc-project-media">
           <ProjectPlayer project={project} />

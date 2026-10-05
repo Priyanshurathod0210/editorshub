@@ -119,7 +119,7 @@ export function Mono({ children }: { children: ReactNode }) {
 }
 
 export function fmtDate(iso: string | null | undefined, withTime = false) {
-  if (!iso) return "—";
+  if (!iso) return "-";
   return new Date(iso).toLocaleString("en-IN", {
     day: "numeric",
     month: "short",

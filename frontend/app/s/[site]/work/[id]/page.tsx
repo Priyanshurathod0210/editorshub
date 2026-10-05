@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: PageProps<"/s/[site]/work/[id
   const s = await loadSite(site);
   if (!s || "paused" in s) return {};
   const p = s.projects.find((x) => x.id === id);
-  return p ? { title: { absolute: `${p.title} — ${s.editor.display_name}` }, openGraph: { images: p.thumbnail_url ? [p.thumbnail_url] : undefined } } : {};
+  return p ? { title: { absolute: `${p.title} · ${s.editor.display_name}` }, openGraph: { images: p.thumbnail_url ? [p.thumbnail_url] : undefined } } : {};
 }
 
 export default async function ProjectPage({ params }: PageProps<"/s/[site]/work/[id]">) {

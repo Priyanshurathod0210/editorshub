@@ -48,7 +48,7 @@ export default function Home() {
     <div className="lp">
       <MarketingNav tone="dark" />
       <main>
-        {/* 01 — hero */}
+        {/* 01. hero */}
         <section className="lp-hero">
           <SundownHero />
           <Scrub className="lp-hero-type">
@@ -81,10 +81,10 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 02 — the delivery loop, pinned */}
+        {/* 02. the delivery loop, pinned */}
         <DeskReel />
 
-        {/* 03 — watermark */}
+        {/* 03. watermark */}
         <section className="lp-paper lp-wm-sec">
           <div className="lp-wrap lp-split">
             <Scrub className="lp-split-copy">
@@ -118,7 +118,7 @@ scale     720p · 2.5 Mbps  # masters never leave storage`}
           </div>
         </section>
 
-        {/* 04 — billing: three tracks, one rule */}
+        {/* 04. billing: three tracks, one rule */}
         <section className="lp-paper lp-billing">
           <div className="lp-wrap">
             <p className="lp-eyebrow">
@@ -163,10 +163,10 @@ scale     720p · 2.5 Mbps  # masters never leave storage`}
           </div>
         </section>
 
-        {/* 05 — templates, a sideways film strip */}
+        {/* 05. templates, a sideways film strip */}
         <TemplateStrip templates={TEMPLATES} />
 
-        {/* 06 — pricing */}
+        {/* 06. pricing */}
         <section className="lp-paper lp-pricing">
           <div className="lp-wrap">
             <div className="lp-pricing-head">
@@ -184,7 +184,7 @@ scale     720p · 2.5 Mbps  # masters never leave storage`}
           </div>
         </section>
 
-        {/* close — the sun comes back up */}
+        {/* close. the sun comes back up */}
         <Scrub as="section" className="lp-close">
           <svg className="lp-close-mark" viewBox="0 0 64 64" aria-hidden="true">
             <defs>

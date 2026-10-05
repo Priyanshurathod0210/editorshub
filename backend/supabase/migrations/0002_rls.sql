@@ -1,5 +1,5 @@
 -- =====================================================================
--- 0002_rls.sql — row-level security, helper predicates, column grants.
+-- 0002_rls.sql: row-level security, helper predicates, column grants.
 -- Tenant isolation rule: a row is visible to an authenticated user only
 -- when its editor_id belongs to an editor that user owns (or the user is
 -- a platform admin, read-only).

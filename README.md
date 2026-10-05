@@ -92,7 +92,7 @@ node scripts/shots.mjs http://localhost:3000/demo/timecode ./shots   # visual ch
 ```
 
 The live end-to-end run (real Supabase, Razorpay test checkout, forged signature, expired link)
-is `scripts/e2e.ts` — see `docs/PHASES.md` for the latest result.
+is `scripts/e2e.ts`: see `docs/PHASES.md` for the latest result.
 
 ## Deploy
 
