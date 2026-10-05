@@ -182,6 +182,16 @@
     margin-right: 12px; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; cursor: pointer;
     background: rgb(255 255 255 / 0.1); color: var(--color-ink); font: 500 12.5px var(--font-sans);
   }
+  /* an input with a fixed suffix, e.g. the root domain after an address */
+  .input-suffix {
+    display: flex; align-items: stretch; height: 42px; overflow: hidden; border-radius: 10px;
+    background: rgb(255 255 255 / 0.035); box-shadow: 0 0 0 1px var(--color-hairline-strong) inset; transition: box-shadow 220ms var(--ease-out-expo), background-color 160ms;
+  }
+  .input-suffix:hover { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22) inset; }
+  .input-suffix:focus-within { background: rgb(255 255 255 / 0.05); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5) inset, 0 0 0 4px rgb(255 255 255 / 0.07); }
+  .input-suffix input { flex: 1; min-width: 0; padding: 0 4px 0 14px; background: transparent; border: 0; outline: none; color: var(--color-ink); font: 14.5px var(--font-mono); }
+  .input-suffix input::placeholder { color: var(--color-muted); }
+  .input-suffix > span { display: grid; place-items: center; max-width: 55%; padding: 0 12px; overflow: hidden; text-overflow: ellipsis; font: 13px var(--font-mono); color: var(--color-body); background: rgb(255 255 255 / 0.03); border-left: 1px solid var(--color-hairline); white-space: nowrap; }
   .label { display: block; font-size: 13px; font-weight: 550; color: var(--color-ink); margin-bottom: 7px; }
   .hint { font-size: 12.5px; color: var(--color-body); margin-top: 7px; line-height: 1.5; }
   input[type="checkbox"], input[type="radio"] { accent-color: var(--color-ink); }

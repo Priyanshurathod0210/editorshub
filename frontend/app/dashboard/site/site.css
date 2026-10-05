@@ -16,16 +16,6 @@
 .st-host.is-live i { background: var(--color-success); box-shadow: 0 0 10px color-mix(in oklab, var(--color-success) 60%, transparent); }
 .st-host span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* an input with a fixed suffix (the root domain) */
-.st-addr {
-  display: flex; align-items: stretch; height: 42px; overflow: hidden; border-radius: 10px;
-  background: rgb(255 255 255 / 0.035); box-shadow: 0 0 0 1px var(--color-hairline-strong) inset; transition: box-shadow 220ms var(--ease-out-expo), background-color 160ms;
-}
-.st-addr:hover { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22) inset; }
-.st-addr:focus-within { background: rgb(255 255 255 / 0.05); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5) inset, 0 0 0 4px rgb(255 255 255 / 0.07); }
-.st-addr input { flex: 1; min-width: 0; padding: 0 4px 0 14px; background: transparent; border: 0; outline: none; color: var(--color-ink); font: 14.5px var(--font-mono); }
-.st-addr span { display: grid; place-items: center; padding: 0 12px; font: 13px var(--font-mono); color: var(--color-body); background: rgb(255 255 255 / 0.03); border-left: 1px solid var(--color-hairline); white-space: nowrap; }
-
 .st-domain-state { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--color-body); }
 .st-dns { margin-top: 14px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--color-hairline) inset; }
 .st-dns-h { padding: 10px 14px; font-size: 12.5px; color: var(--color-body); border-bottom: 1px solid var(--color-hairline); }

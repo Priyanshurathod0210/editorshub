@@ -2,19 +2,45 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import "@/app/(auth)/auth.css";
 
-/** Shared body for error boundaries on platform surfaces (DESIGN.md styling). */
+/** The Sundown mark after sunset: the horizon strokes, and only a sliver of sun left above them. */
+export function SetSun() {
+  return (
+    <svg viewBox="0 0 64 34" aria-hidden="true">
+      <defs>
+        <clipPath id="set-sun-sky">
+          <rect width="64" height="14.2" />
+        </clipPath>
+        <radialGradient id="set-sun-glow">
+          <stop offset="0" className="au-set-g0" />
+          <stop offset="1" className="au-set-g1" />
+        </radialGradient>
+      </defs>
+      <g clipPath="url(#set-sun-sky)">
+        <ellipse cx="32" cy="15" rx="26" ry="11" fill="url(#set-sun-glow)" />
+        <circle cx="32" cy="18" r="9.75" className="au-set-sun" />
+      </g>
+      <line x1="4" x2="60" y1="15" y2="15" strokeWidth="1.8" strokeLinecap="round" className="au-set-line" />
+      <line x1="15" x2="49" y1="22" y2="22" strokeWidth="1.8" strokeLinecap="round" className="au-set-line" opacity="0.7" />
+      <line x1="25" x2="39" y1="29" y2="29" strokeWidth="1.8" strokeLinecap="round" className="au-set-line" opacity="0.45" />
+    </svg>
+  );
+}
+
+/** Shared body for error boundaries on platform surfaces. */
 export function ErrorPanel({ error, retry, home = "/" }: { error: Error & { digest?: string }; retry: () => void; home?: string }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
   return (
-    <div className="mx-auto max-w-md py-24 text-center">
-      <p className="caption-upper text-body">Something went wrong</p>
-      <h1 className="display-sm mt-2">We couldn&apos;t load this page</h1>
-      <p className="mt-2 text-[14px] text-body">It&apos;s been logged. Try again, and if it keeps happening, send us the reference below.</p>
-      {error.digest && <p className="mt-3 font-mono text-[12px] text-muted">ref {error.digest}</p>}
-      <div className="mt-6 flex justify-center gap-3">
+    <div className="au-calm" role="alert">
+      <SetSun />
+      <p className="au-calm-k">Something went wrong</p>
+      <h1 className="au-calm-h">We couldn&apos;t load this page</h1>
+      <p className="au-calm-b">It&apos;s been logged. Try again, and if it keeps happening, send us the reference below.</p>
+      {error.digest && <p className="au-calm-ref">ref {error.digest}</p>}
+      <div className="au-calm-acts">
         <button className="btn btn-primary" onClick={() => retry()}>
           Try again
         </button>

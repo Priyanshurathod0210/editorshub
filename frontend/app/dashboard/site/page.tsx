@@ -57,7 +57,7 @@ export default async function SitePage() {
               <label className="label" htmlFor="slug">
                 Address
               </label>
-              <div className="st-addr">
+              <div className="input-suffix">
                 <input id="slug" name="slug" defaultValue={editor.slug} required autoComplete="off" spellCheck={false} aria-describedby="slug-root" />
                 <span id="slug-root">.{root}</span>
               </div>
