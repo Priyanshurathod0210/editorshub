@@ -266,6 +266,11 @@
      backdrop-filter inline with real refraction. The rim and the specular
      highlight are shaded from the page light via --la / --lx / --ly. */
   .glass {
+    /* No implicit transitions: under reduced motion the global 1ms rule would
+       otherwise animate the switch to .is-liquid's inset-only shadow, and the
+       outer shadow would briefly paint outside the box (lib/glass/overflow).
+       Glass elements that do transition (the lens) declare it themselves. */
+    transition-property: none;
     position: relative; isolation: isolate;
     background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.025));
     -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
