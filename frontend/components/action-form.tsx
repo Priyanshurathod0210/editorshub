@@ -49,10 +49,10 @@ export function ActionForm({
   );
 }
 
-export function Submit({ children, variant = "primary", className = "", pendingLabel }: { children: ReactNode; variant?: "primary" | "secondary" | "danger"; className?: string; pendingLabel?: string }) {
+export function Submit({ children, variant = "primary", className = "", pendingLabel }: { children: ReactNode; variant?: "primary" | "secondary" | "danger" | "quiet"; className?: string; pendingLabel?: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={`btn btn-${variant} ${className}`}>
+    <button type="submit" disabled={pending} className={`${variant === "quiet" ? "qbtn" : `btn btn-${variant}`} ${className}`}>
       {pending ? (pendingLabel ?? "Working…") : children}
     </button>
   );

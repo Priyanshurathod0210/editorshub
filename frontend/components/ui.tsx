@@ -4,7 +4,25 @@ import { DepthIcon } from "@/components/icons/depth-icon";
 import { Icon } from "@/components/icons/icon";
 import type { GlyphName } from "@/components/icons/glyphs";
 
-export function PageHeader({ title, description, actions, back }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+/**
+ * The head of a dashboard screen: back link, title, and either a sentence of
+ * description or a slate (facts in mono capitals, separated by dots). The
+ * title is handed to the top bar as it scrolls away (components/dash/chrome).
+ */
+export function PageHeader({
+  title,
+  description,
+  slate,
+  actions,
+  back,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  slate?: ReactNode[];
+  actions?: ReactNode;
+  back?: { href: string; label: string };
+}) {
+  const facts = slate?.filter((f) => f !== null && f !== undefined && f !== false && f !== "");
   return (
     <div className="dash-head">
       {back && (
@@ -14,10 +32,19 @@ export function PageHeader({ title, description, actions, back }: { title: React
       )}
       <div className="dash-head-row">
         <div className="min-w-0">
-          <h1 className="display-md">{title}</h1>
+          <h1 className="display-md" data-page-title>
+            {title}
+          </h1>
           {description && <p className="dash-head-desc">{description}</p>}
+          {facts && facts.length > 0 && (
+            <p className="desk-slate cap">
+              {facts.map((f, i) => (
+                <span key={i}>{f}</span>
+              ))}
+            </p>
+          )}
         </div>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       <div className="dash-rule" aria-hidden="true" />
     </div>

@@ -9,11 +9,13 @@
  * since nothing ever moves behind it.
  */
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Glass } from "@/components/glass/glass";
 import { Icon } from "@/components/icons/icon";
 import { SundownMark } from "@/components/wordmark";
 import { getLight, shadeGlass } from "@/lib/motion/pointer";
+import { range } from "@/lib/motion/math";
+import { ticker } from "@/lib/motion/ticker";
 import { openPalette, useShortcutLabel } from "./command";
 
 export function SideGlass({ children }: { children: ReactNode }) {
@@ -27,6 +29,7 @@ export function SideGlass({ children }: { children: ReactNode }) {
 export function TopBar({ site, published }: { site: string; published: boolean }) {
   const kbd = useShortcutLabel();
   const host = site.replace(/^https?:\/\//, "");
+  const title = usePageTitle();
   return (
     <Glass as="header" className="dash-top" radius={18} bezel={16} strength={20} blur={1.4} saturate={1.7}>
       <Link href="/dashboard" className="dash-top-mark" aria-label="Dailie overview">
@@ -37,6 +40,7 @@ export function TopBar({ site, published }: { site: string; published: boolean }
         <span>Search or jump to…</span>
         <kbd>{kbd}</kbd>
       </button>
+      <span ref={title} className="dash-top-title" aria-hidden="true" />
       <a href={site} target="_blank" rel="noreferrer" className={`dash-site ${published ? "is-live" : ""}`} title={published ? `Your site is live at ${host}` : "Your site is a draft: only you can see it"}>
         <i aria-hidden="true" />
         <span className="dash-site-state">{published ? "Live" : "Draft"}</span>
@@ -45,6 +49,70 @@ export function TopBar({ site, published }: { site: string; published: boolean }
       </a>
     </Glass>
   );
+}
+
+/**
+ * The page title, handed to the top bar as it scrolls away: once the
+ * screen's h1 ([data-page-title]) passes under the bar, a small copy fades
+ * and rises into the bar's middle, in step with the scroll (not on a timer),
+ * so you always know where you are on a long screen. The bar lives in the
+ * layout and outlasts every screen, so it watches <main> for the next title.
+ */
+function usePageTitle() {
+  const slot = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = slot.current;
+    const main = document.getElementById("main");
+    const bar = el?.closest<HTMLElement>(".dash-top");
+    if (!el || !main || !bar) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let h1: HTMLElement | null = null;
+    let next = 0;
+    let shown = -1;
+
+    const find = () => {
+      const t = main.querySelector<HTMLElement>("[data-page-title]");
+      if (t !== h1) h1 = t;
+      const text = h1?.textContent?.trim() ?? "";
+      if (el.textContent !== text) el.textContent = text;
+    };
+    const read = () => {
+      if (!h1 || !h1.isConnected) find();
+      if (!h1) {
+        next = 0;
+        return;
+      }
+      const edge = bar.getBoundingClientRect().bottom;
+      const p = range(h1.getBoundingClientRect().bottom, edge + 28, edge - 6);
+      next = reduced ? (p > 0.5 ? 1 : 0) : p;
+    };
+    const write = () => {
+      if (Math.abs(next - shown) < 0.002) return;
+      shown = next;
+      el.style.opacity = next.toFixed(3);
+      bar.style.setProperty("--tp", next.toFixed(3));
+      el.style.transform = `translateY(${((1 - next) * 8).toFixed(2)}px)`;
+    };
+    const update = () => {
+      ticker.once(read, "read");
+      ticker.once(write, "write");
+    };
+    const mo = new MutationObserver(() => {
+      find();
+      update();
+    });
+    find();
+    update();
+    mo.observe(main, { childList: true, subtree: true, characterData: true });
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      mo.disconnect();
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+  return slot;
 }
 
 /**
