@@ -1,8 +1,9 @@
 /* ==========================================================================
    The front door: sign in, sign up, the code screen, onboarding, and the
    calm pages for a missing page or an error (prefix au-).
-   Split screen on wide screens: the form, and beside it the Sundown mark as
-   a landscape (horizon.tsx). Phones get the form and the wordmark only.
+   Split screen on wide screens: the form, and beside it a viewfinder with a
+   lens drawn in characters (aperture.tsx). Phones get the form and the
+   wordmark only.
    ========================================================================== */
 
 .au { min-height: 100dvh; display: grid; background: var(--color-canvas); }
@@ -16,22 +17,42 @@
 .au-foot a:hover { color: var(--color-ink); }
 .au-foot span { margin-left: auto; }
 
-/* the picture */
+/* the picture: a viewfinder */
 .au-panel {
   display: none; position: relative; margin: 10px 10px 10px 0; overflow: hidden; border-radius: 24px;
-  background: radial-gradient(120% 70% at 50% 58%, #0c0c0e, var(--color-night) 70%);
+  background: radial-gradient(90% 70% at 50% 42%, #0e0e10, var(--color-night) 75%);
   box-shadow: 0 0 0 1px var(--color-hairline) inset;
 }
 @media (min-width: 1024px) { .au-panel { display: block; position: sticky; top: 10px; height: calc(100dvh - 20px); } }
-.au-panel::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(110% 85% at 50% 52%, transparent 50%, rgb(5 5 6 / 0.82)); }
-.au-panel-copy, .au-panel-top { z-index: 1; }
-.au-horizon { --h-sun: var(--color-sun); --h-rec: var(--color-rec); --h-ink: var(--color-ink); position: absolute; inset: 0; width: 100%; height: 100%; }
-.au-panel-copy { position: absolute; left: clamp(28px, 3.4vw, 48px); right: clamp(28px, 3.4vw, 48px); bottom: clamp(28px, 3.4vw, 44px); display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; pointer-events: none; }
+/* The finder's corner marks. */
+.au-panel::before {
+  --m: rgb(255 255 255 / 0.22); --l: 18px;
+  content: ""; position: absolute; inset: 18px; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(var(--m), var(--m)) top left / var(--l) 1px no-repeat,
+    linear-gradient(var(--m), var(--m)) top left / 1px var(--l) no-repeat,
+    linear-gradient(var(--m), var(--m)) top right / var(--l) 1px no-repeat,
+    linear-gradient(var(--m), var(--m)) top right / 1px var(--l) no-repeat,
+    linear-gradient(var(--m), var(--m)) bottom left / var(--l) 1px no-repeat,
+    linear-gradient(var(--m), var(--m)) bottom left / 1px var(--l) no-repeat,
+    linear-gradient(var(--m), var(--m)) bottom right / var(--l) 1px no-repeat,
+    linear-gradient(var(--m), var(--m)) bottom right / 1px var(--l) no-repeat;
+}
+.au-panel::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(100% 80% at 50% 45%, transparent 55%, rgb(5 5 6 / 0.7)); }
+.au-ascii { --a-ink: var(--color-ink); --a-rec: var(--color-rec); position: absolute; inset: 0; width: 100%; height: 100%; font-family: var(--font-mono); }
+.au-hud {
+  position: absolute; z-index: 1; top: clamp(30px, 3vw, 38px); display: flex; align-items: center; gap: 8px;
+  font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-muted); font-variant-numeric: tabular-nums;
+}
+.au-hud-l { left: clamp(36px, 3.6vw, 52px); }
+.au-hud-r { right: clamp(36px, 3.6vw, 52px); text-transform: none; letter-spacing: 0.06em; }
+.au-hud span { color: var(--color-body); }
+.au-hud-l i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-rec); box-shadow: 0 0 10px color-mix(in oklab, var(--color-rec) 70%, transparent); animation: au-rec 1.2s steps(1) infinite; }
+@keyframes au-rec { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .au-hud-l i { animation: none; } }
+.au-panel-copy { position: absolute; z-index: 1; left: clamp(36px, 3.6vw, 52px); right: clamp(36px, 3.6vw, 52px); bottom: clamp(36px, 3.6vw, 52px); display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; pointer-events: none; }
 .au-panel-h { max-width: 15ch; font-family: var(--font-display); font-stretch: 125%; font-weight: 560; font-size: clamp(30px, 2.9vw, 44px); line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
 .au-panel-h em { font-style: normal; color: var(--color-faint); }
-.au-panel-k { font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-muted); white-space: nowrap; }
-.au-panel-top { position: absolute; left: clamp(28px, 3.4vw, 48px); top: clamp(24px, 3vw, 36px); font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-muted); }
-.au-panel-top i { display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--color-rec); box-shadow: 0 0 8px color-mix(in oklab, var(--color-rec) 70%, transparent); vertical-align: 1px; }
 
 /* forms */
 .au-title { font-family: var(--font-display); font-stretch: 125%; font-weight: 560; font-size: clamp(30px, 3vw, 38px); line-height: 1.02; letter-spacing: -0.035em; }

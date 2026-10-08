@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/wordmark";
-import { Horizon } from "./horizon";
+import { Aperture } from "./aperture";
 import "./auth.css";
 
-/** Sign in and sign up: the form, and on wide screens the sun going down beside it. */
+/** Sign in and sign up: the form, and on wide screens a lens in characters beside it (aperture.tsx). */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="au">
@@ -24,11 +24,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         </footer>
       </div>
       <aside className="au-panel" aria-hidden="true">
-        <Horizon />
-        <p className="au-panel-top">
-          <i />
-          Review · Approve · Get paid
-        </p>
+        <Aperture />
         <div className="au-panel-copy">
           <p className="au-panel-h">
             Send the cut. Get the notes. <em>Get paid.</em>
