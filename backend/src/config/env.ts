@@ -13,7 +13,7 @@ export const env = {
   appUrl: () => process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   rootDomain: () => process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000",
   resendKey: () => process.env.RESEND_API_KEY ?? "",
-  emailFrom: () => process.env.EMAIL_FROM ?? "Dailies <work@priyanshurathod.com>",
+  emailFrom: () => process.env.EMAIL_FROM ?? "Dailie <work@priyanshurathod.com>",
   emailAllowlist: () =>
     (process.env.EMAIL_DEV_ALLOWLIST ?? "")
       .split(",")

@@ -8,7 +8,7 @@ export default function Error({ error, retry }: { error: Error & { digest?: stri
   return (
     <div className="au-ob">
       <header className="au-head">
-        <Link href="/" aria-label="Dailies home">
+        <Link href="/" aria-label="Dailie home">
           <Wordmark />
         </Link>
       </header>

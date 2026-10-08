@@ -22,10 +22,10 @@ describe("custom domain proof", async () => {
     expect(domainToken("a")).not.toBe(domainToken("b"));
     expect(domainToken("a")).toMatch(/^[0-9a-f]{32}$/);
   });
-  it("asks for a TXT record under _dailies.<domain>", () => {
-    expect(verificationRecord("a", "www.example.com")).toEqual({ name: "_dailies.www.example.com", value: `dailies-verify=${domainToken("a")}` });
+  it("asks for a TXT record under _dailie.<domain>", () => {
+    expect(verificationRecord("a", "www.example.com")).toEqual({ name: "_dailie.www.example.com", value: `dailie-verify=${domainToken("a")}` });
   });
   it("refuses a domain with no proof record", async () => {
-    expect(await verifyDomainOwnership("a", "no-such-subdomain-for-dailies-tests.invalid")).toBe(false);
+    expect(await verifyDomainOwnership("a", "no-such-subdomain-for-dailie-tests.invalid")).toBe(false);
   });
 });

@@ -29,7 +29,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
     <div className="dash">
       <SideGlass>
         <div className="dash-brand">
-          <Link href="/dashboard" aria-label="Dailies overview" className="dash-brand-link">
+          <Link href="/dashboard" aria-label="Dailie overview" className="dash-brand-link">
             <SundownMark size={24} />
             <RecordWordmark />
           </Link>

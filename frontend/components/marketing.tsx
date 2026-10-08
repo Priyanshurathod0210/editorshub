@@ -38,7 +38,7 @@ export function MarketingFooter() {
         <RecordWordmark />
       </div>
       <div className="mk-foot-legal">
-        <span>© {new Date().getFullYear()} Dailies. Made in India.</span>
+        <span>© {new Date().getFullYear()} Dailie. Made in India.</span>
         <span>Cut. Review. Paid. Unlocked.</span>
       </div>
     </footer>

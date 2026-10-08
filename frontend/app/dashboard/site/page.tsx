@@ -7,7 +7,7 @@ import { FileUpload } from "@/components/file-upload";
 import { CHARACTERS, Character, characterCss } from "@/components/characters";
 import { TEMPLATES } from "@/templates/registry";
 import { siteUrl } from "@backend/domain/tenant";
-import { domainToken } from "@backend/domain/custom-domain";
+import { verificationRecord } from "@backend/domain/custom-domain";
 import { saveContent, saveDesign, saveProfile, savePublishing } from "./actions";
 import { TemplatePicker } from "./template-picker";
 import "./site.css";
@@ -22,7 +22,7 @@ export default async function SitePage() {
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000";
   const url = siteUrl(editor.slug, root, process.env.NEXT_PUBLIC_APP_URL ?? "");
   const host = url.replace(/^https?:\/\//, "");
-  const token = `dailies-verify=${domainToken(editor.id)}`;
+  const txt = verificationRecord(editor.id, "your domain");
 
   return (
     <>
@@ -88,9 +88,9 @@ export default async function SitePage() {
               </div>
               <div className="st-dns-row">
                 <span className="st-dns-t">TXT</span>
-                <code>_dailies.your domain</code>
-                <code title={token}>{token}</code>
-                <CopyButton value={token} />
+                <code>{txt.name}</code>
+                <code title={txt.value}>{txt.value}</code>
+                <CopyButton value={txt.value} />
               </div>
             </div>
           )}

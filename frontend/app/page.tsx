@@ -32,11 +32,11 @@ export default function Home() {
         {/* manifesto, lit word by word as you read */}
         <section className="lp-manifesto">
           <div className="lp-wrap">
-            <p className="lp-kicker">Why Dailies</p>
+            <p className="lp-kicker">Why Dailie</p>
             <Words
               as="p"
               className="lp-manifesto-t"
-              text="Most editors still deliver finals over WhatsApp, chase payments in DMs and hope nobody screen-records the preview. Dailies is the desk between the cut and the payment: one link for the client, one rule for the money."
+              text="Most editors still deliver finals over WhatsApp, chase payments in DMs and hope nobody screen-records the preview. Dailie is the desk between the cut and the payment: one link for the client, one rule for the money."
             />
           </div>
         </section>

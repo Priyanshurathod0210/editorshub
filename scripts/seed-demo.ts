@@ -93,7 +93,7 @@ async function main() {
         slug: SLUG,
         display_name: "Mira Kapoor",
         headline: "Documentary and commercial editor cutting stories that breathe.",
-        bio: "Sample profile for the Dailies demo studio. Nine years in edit suites from Mumbai to Lisbon, cutting documentaries, brand films and the occasional music video. Long takes, honest sound, endings that land.",
+        bio: "Sample profile for the Dailie demo studio. Nine years in edit suites from Mumbai to Lisbon, cutting documentaries, brand films and the occasional music video. Long takes, honest sound, endings that land.",
         location: "Mumbai, IN",
         contact_email: "hello@example.com",
         template_key: "timecode",

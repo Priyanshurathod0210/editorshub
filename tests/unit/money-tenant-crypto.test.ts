@@ -25,12 +25,12 @@ describe("money", () => {
 });
 
 describe("tenant host routing", () => {
-  const root = "dailies.app";
+  const root = "dailie.si";
   it("classifies hosts", () => {
-    expect(classifyHost("dailies.app", root)).toEqual({ kind: "platform" });
-    expect(classifyHost("www.dailies.app", root)).toEqual({ kind: "platform" });
-    expect(classifyHost("asha.dailies.app", root)).toEqual({ kind: "subdomain", slug: "asha" });
-    expect(classifyHost("a.b.dailies.app", root)).toEqual({ kind: "platform" });
+    expect(classifyHost("dailie.si", root)).toEqual({ kind: "platform" });
+    expect(classifyHost("www.dailie.si", root)).toEqual({ kind: "platform" });
+    expect(classifyHost("asha.dailie.si", root)).toEqual({ kind: "subdomain", slug: "asha" });
+    expect(classifyHost("a.b.dailie.si", root)).toEqual({ kind: "platform" });
     expect(classifyHost("www.ashaedits.com", root)).toEqual({ kind: "custom", host: "www.ashaedits.com" });
     expect(classifyHost("my-app.vercel.app", root)).toEqual({ kind: "platform" });
   });

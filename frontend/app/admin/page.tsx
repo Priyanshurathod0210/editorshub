@@ -58,7 +58,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         </Link>
       </header>
       <main className="ad-main" id="main">
-        <PageHeader title="Platform" description="Every editor on Dailies, their plan, and the health of the pipeline." />
+        <PageHeader title="Platform" description="Every editor on Dailie, their plan, and the health of the pipeline." />
         <div className="card ad-figs">
           <div className="ad-fig">
             <p className="ad-fig-k">Editors</p>

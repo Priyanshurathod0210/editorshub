@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
     <div className="au">
       <div className="au-side">
         <header className="au-head">
-          <Link href="/" aria-label="Dailies home">
+          <Link href="/" aria-label="Dailie home">
             <Wordmark />
           </Link>
         </header>
