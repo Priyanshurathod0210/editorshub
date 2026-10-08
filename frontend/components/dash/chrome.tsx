@@ -29,7 +29,7 @@ export function TopBar({ site, published }: { site: string; published: boolean }
   const host = site.replace(/^https?:\/\//, "");
   return (
     <Glass as="header" className="dash-top" radius={18} bezel={16} strength={20} blur={1.4} saturate={1.7}>
-      <Link href="/dashboard" className="dash-top-mark" aria-label="Dailies overview">
+      <Link href="/dashboard" className="dash-top-mark" aria-label="Dailie overview">
         <SundownMark size={24} />
       </Link>
       <button type="button" className="dash-search" onClick={() => openPalette()} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K /">

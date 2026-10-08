@@ -8,7 +8,7 @@ export default function NotFound() {
   return (
     <div className="au-ob">
       <header className="au-head">
-        <Link href="/" aria-label="Dailies home">
+        <Link href="/" aria-label="Dailie home">
           <Wordmark />
         </Link>
       </header>
@@ -19,7 +19,7 @@ export default function NotFound() {
         <p className="au-calm-b">The link may be old, or the site may have moved to a new address.</p>
         <div className="au-calm-acts">
           <Link href="/" className="btn btn-primary">
-            Go to Dailies
+            Go to Dailie
           </Link>
         </div>
       </main>

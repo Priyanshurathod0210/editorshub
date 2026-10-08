@@ -79,8 +79,8 @@ export function TabBar({ counts }: { counts: Counts }) {
 
   useEffect(() => {
     const on = (e: Event) => setPaletteOpen((e as CustomEvent<boolean>).detail);
-    window.addEventListener("dailies:palette-state", on);
-    return () => window.removeEventListener("dailies:palette-state", on);
+    window.addEventListener("dailie:palette-state", on);
+    return () => window.removeEventListener("dailie:palette-state", on);
   }, []);
 
   const items = NAV_ITEMS.filter((l) => BAR_ITEMS.includes(l.href));

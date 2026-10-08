@@ -52,7 +52,7 @@
 .mk-foot-word {
   height: 0.66em; overflow: hidden; padding: 0 clamp(16px, 3.9vw, 56px);
   border-bottom: 1px solid var(--color-hairline-strong);
-  font-size: clamp(96px, 24vw, 400px); line-height: 0.8;
+  font-size: clamp(114px, 28.5vw, 476px); line-height: 0.8;
   user-select: none; white-space: nowrap; text-align: center;
 }
 .mk-foot-word .brand-word > span {

@@ -25,7 +25,7 @@ export default async function Onboarding() {
     <div className="au-ob">
       <style>{characterCss}</style>
       <header className="au-head">
-        <Link href="/" aria-label="Dailies home">
+        <Link href="/" aria-label="Dailie home">
           <Wordmark />
         </Link>
       </header>

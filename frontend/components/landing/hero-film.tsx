@@ -305,7 +305,7 @@ export function HeroFilm() {
   };
 
   return (
-    <section ref={track} className="hf" data-reduced={reduced ? "" : undefined} style={{ "--screens": SCREENS } as CSSProperties} aria-label="Dailies: send the cut, get paid">
+    <section ref={track} className="hf" data-reduced={reduced ? "" : undefined} style={{ "--screens": SCREENS } as CSSProperties} aria-label="Dailie: send the cut, get paid">
       <div ref={stage} className="hf-stage">
         <div ref={hero} className="hf-hero">
           <div className="hf-top" data-fade>

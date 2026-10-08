@@ -1,10 +1,11 @@
 /**
- * Dailies brand marks (Priyanshu picked these on 2026-10-04, see DECISIONS D-01):
+ * Dailie brand marks (Priyanshu picked these on 2026-10-04, see DECISIONS D-01;
+ * the name became Dailie on 2026-10-08, D-27):
  *
  *  - SundownMark (logo 1, "Sundown"): a D laid on its side as a setting sun
  *                   over three horizon lines. The platform mark everywhere
  *                   (nav, favicon, app icon, dashboard).
- *  - RecordWordmark (logo 4, "Record dot"): lowercase "dailies" with the red
+ *  - RecordWordmark (logo 4, "Record dot"): lowercase "dailie" with the red
  *                   record light as its full stop. Hero and wherever a
  *                   wordmark is needed.
  *  - Wordmark: the lockup of both, used in navigation bars.
@@ -34,11 +35,11 @@ export function SundownMark({ size = 22, className = "", title }: { size?: numbe
   );
 }
 
-/** "dailies" + red record dot. Sized by font-size, so it scales with its parent. */
+/** "dailie" + red record dot. Sized by font-size, so it scales with its parent. */
 export function RecordWordmark({ className = "", live = false }: { className?: string; live?: boolean }) {
   return (
-    <span className={`brand-word ${className}`} aria-label="Dailies">
-      <span aria-hidden="true">dailies</span>
+    <span className={`brand-word ${className}`} aria-label="Dailie">
+      <span aria-hidden="true">dailie</span>
       <i className={`brand-dot ${live ? "is-live" : ""}`} aria-hidden="true" />
     </span>
   );

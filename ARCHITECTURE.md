@@ -28,7 +28,7 @@
 ## Code map
 
 ```
-dailies/
+dailie/
 ├─ frontend/                 Next.js app: every page, screen and HTTP endpoint
 │  ├─ app/                   routes: marketing, auth, dashboard, client portal (c/), editor sites (s/),
 │  │                         admin, demo gallery, api/ (payments, webhooks, uploads, shop, contact)

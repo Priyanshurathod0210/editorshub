@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** Installable app icon: the Sundown mark on the Night ground, #0b0b0c (DECISIONS D-01, DESIGN.md "Night"). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Dailies",
-    short_name: "Dailies",
+    name: "Dailie",
+    short_name: "Dailie",
     description: "Portfolio and client delivery for video editors.",
     start_url: "/dashboard",
     display: "standalone",

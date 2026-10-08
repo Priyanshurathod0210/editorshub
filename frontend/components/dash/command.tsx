@@ -18,8 +18,8 @@ import { NAV_ITEMS } from "./nav-data";
 import { fuzzy } from "@/lib/fuzzy";
 import { signOut } from "@/app/(auth)/actions";
 
-const OPEN = "dailies:palette";
-const STATE = "dailies:palette-state";
+const OPEN = "dailie:palette";
+const STATE = "dailie:palette-state";
 
 export function openPalette() {
   window.dispatchEvent(new CustomEvent(OPEN, { detail: true }));

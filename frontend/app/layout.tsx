@@ -11,11 +11,11 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "sw
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Dailies · portfolio and client delivery for video editors", template: "%s · Dailies" },
+  title: { default: "Dailie · portfolio and client delivery for video editors", template: "%s · Dailie" },
   description:
     "A portfolio site that looks like yours, plus watermarked review, timestamped comments, invoices and paid unlocks for every client.",
-  applicationName: "Dailies",
-  appleWebApp: { title: "Dailies", statusBarStyle: "black-translucent" },
+  applicationName: "Dailie",
+  appleWebApp: { title: "Dailie", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = { themeColor: "#0b0b0c", colorScheme: "dark" };

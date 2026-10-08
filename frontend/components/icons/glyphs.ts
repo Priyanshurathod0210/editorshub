@@ -1,5 +1,5 @@
 /**
- * The platform icon set: drawn for Dailies on a 24px grid, 1.8px strokes,
+ * The platform icon set: drawn for Dailie on a 24px grid, 1.8px strokes,
  * round caps and joins. One source for both renderings:
  *
  *  - <Icon> draws the glyph inline with currentColor (buttons, inline UI).

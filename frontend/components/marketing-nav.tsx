@@ -39,7 +39,7 @@ export function MarketingNav() {
   return (
     <header ref={ref} className="mk-nav">
       <Glass as="nav" className="mk-nav-in" radius="pill" strength={18} bezel={14} aria-label="Main">
-        <Link href="/" aria-label="Dailies home" className="mk-nav-brand" data-cursor="snap">
+        <Link href="/" aria-label="Dailie home" className="mk-nav-brand" data-cursor="snap">
           <Wordmark />
         </Link>
         <span className="mk-nav-links">
