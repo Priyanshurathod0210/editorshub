@@ -96,7 +96,7 @@ is `scripts/e2e.ts`: see `docs/PHASES.md` for the latest result.
 
 ## Deploy
 
-The web app runs on Vercel at https://dailies.priyanshurathod.com (auto-deploys from `main`).
+The web app runs on Vercel at https://dailie.si (auto-deploys from `main`). Editor sites are served at `<slug>.dailie.si`; the old address dailies.priyanshurathod.com redirects there until it is retired.
 See ARCHITECTURE.md → Deployment.
 
 The worker can't run on Vercel. Run it on any always-on host from `worker.Dockerfile`
