@@ -96,7 +96,8 @@
   height: 56px; padding: 0 9px 0 12px; border-radius: 18px;
   background: linear-gradient(180deg, rgb(24 24 27 / 0.74), rgb(16 16 18 / 0.66));
 }
-.dash-top.is-liquid { background: linear-gradient(180deg, rgb(24 24 27 / 0.66), rgb(16 16 18 / 0.58)); }
+/* The glass frosts a little as the page title moves into it (chrome.tsx sets --tp), so the title reads over the page sliding beneath. */
+.dash-top.is-liquid { background: linear-gradient(180deg, rgb(24 24 27 / calc(0.66 + var(--tp, 0) * 0.2)), rgb(16 16 18 / calc(0.58 + var(--tp, 0) * 0.22))); }
 @media (min-width: 960px) { .dash-top { top: 10px; padding-left: 9px; } }
 .dash-top-mark { display: grid; place-items: center; width: 38px; height: 38px; flex: none; color: var(--color-ink); }
 @media (min-width: 960px) { .dash-top-mark { display: none; } }
@@ -371,3 +372,11 @@ a.dash-check-t:hover svg, a.dash-check-t:focus-visible svg { opacity: 1; transfo
   .dash-page { padding: 0; max-width: none; }
   .dash-enter > * { animation: none !important; }
 }
+
+/* the page title, handed over from the page as it scrolls under the bar (chrome.tsx) */
+.dash-top-title {
+  flex: 1; min-width: 0; padding: 0 16px; text-align: center; opacity: 0; pointer-events: none; will-change: opacity, transform;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--font-display); font-stretch: 125%; font-weight: 560; font-size: 14px; letter-spacing: -0.01em; color: var(--color-ink);
+}
+@media (max-width: 760px) { .dash-top-title { display: none; } }

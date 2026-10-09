@@ -4,13 +4,17 @@ import { requireEditor } from "@/server/auth";
 import { currentPortalUrl } from "@backend/delivery/portal";
 import { ActionForm, Submit } from "@/components/action-form";
 import { CopyButton } from "@/components/copy-button";
-import { Disclose, Field, Monogram, PageHeader, Section, StatusBadge, billingLabel, fmtDate } from "@/components/ui";
-import { DepthIcon } from "@/components/icons/depth-icon";
+import { PageHeader, billingLabel, fmtDate } from "@/components/ui";
 import { Icon } from "@/components/icons/icon";
+import { Ledger } from "@/components/desk/ledger";
+import { Reel, State } from "@/components/desk/state";
+import { Confirm } from "@/components/desk/confirm";
+import { DeskForm } from "@/components/desk/desk-form";
 import { formatINR } from "@backend/domain/money";
 import type { Client, Deliverable, Engagement, Invoice } from "@backend/db/types";
 import { addEngagement, emailPortalLink, issuePortalLink, revokeLinks, updateClient } from "../actions";
 import { EngagementFields } from "../engagement-fields";
+import { requestNow } from "@/lib/time";
 import "../clients.css";
 
 export default async function ClientPage({ params }: PageProps<"/dashboard/clients/[id]">) {
@@ -29,242 +33,322 @@ export default async function ClientPage({ params }: PageProps<"/dashboard/clien
   const videos = (delivs ?? []) as Pick<Deliverable, "id" | "engagement_id" | "title" | "status" | "unlocked_at">[];
   const changes = videos.filter((d) => d.status === "changes_requested");
   const open = bills.filter((i) => i.status === "issued");
-  const first = client.name.split(" ")[0];
+  const owed = open.reduce((a, i) => a + i.total_paise, 0);
+  const now = requestNow();
+  const late = (i: Invoice) => !!i.due_at && new Date(i.due_at).getTime() < now;
+  const host = portal?.url.replace(/^https?:\/\//, "");
+  const defaults = { overage: editor.default_overage_policy, rollover: editor.default_rollover_policy, cancel: editor.default_cancel_policy };
 
   return (
     <>
       <PageHeader
-        title={
-          <span className="cl-head">
-            <Monogram name={client.name} large />
-            <span>{client.name}</span>
-          </span>
-        }
-        description={[client.company, client.email].filter(Boolean).join(" · ") || undefined}
+        title={client.name}
         back={{ href: "/dashboard/clients", label: "Clients" }}
+        slate={[
+          changes.length > 0 && (
+            <span className="is-rec">
+              <i aria-hidden="true" />
+              {changes.length} {changes.length === 1 ? "cut needs" : "cuts need"} you
+            </span>
+          ),
+          `${projects.length} ${projects.length === 1 ? "project" : "projects"}`,
+          owed > 0 && (
+            <>
+              <b className="num">{formatINR(owed)}</b> outstanding
+            </>
+          ),
+          `Since ${fmtDate(client.created_at)}`,
+        ]}
         actions={
           portal ? (
-            <a href={portal.url} target="_blank" rel="noreferrer" className="btn btn-secondary">
+            <a href={portal.url} target="_blank" rel="noreferrer" className="qbtn">
               Open as client <Icon name="external" size={14} />
             </a>
           ) : undefined
         }
       />
 
-      <div className="dash-split">
-        <div className="dash-split-main">
-          {(changes.length > 0 || open.length > 0) && (
-            <section aria-labelledby="cl-needs-h">
-              <h2 id="cl-needs-h" className="sr-only">
-                Needs attention
+      <div className="sheet">
+        {(changes.length > 0 || open.length > 0) && (
+          <section aria-labelledby="cl-needs-h">
+            <div className="sheet-k">
+              <h2 id="cl-needs-h" className="cap">
+                Needs you
               </h2>
-              <div className="cl-needs">
-                {changes.map((d) => (
-                  <Link key={d.id} href={`/dashboard/deliverables/${d.id}`} className="cl-need is-rec">
-                    <span className="cl-need-i" aria-hidden="true">
-                      <Icon name="note" size={16} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="cl-need-t">{d.title}</span>
-                      <span className="cl-need-c">{first} asked for changes</span>
-                    </span>
-                    <StatusBadge status="changes_requested" />
-                    <Icon name="arrow" size={16} className="cl-need-go" />
-                  </Link>
-                ))}
-                {open.map((i) => (
-                  <Link key={i.id} href={`/dashboard/invoices/${i.id}`} className="cl-need">
-                    <span className="cl-need-i" aria-hidden="true">
-                      <Icon name="invoices" size={16} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="cl-need-t">
-                        <span className="font-mono text-[13px]">{i.number}</span> waiting for payment
-                      </span>
-                      <span className="cl-need-c">{i.due_at ? `Due ${fmtDate(i.due_at)}` : `Issued ${fmtDate(i.issued_at)}`}</span>
-                    </span>
-                    <span className="cl-need-v tabular">{formatINR(i.total_paise)}</span>
-                    <Icon name="arrow" size={16} className="cl-need-go" />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-
-          <Section title="Projects" icon="work" description={projects.length ? undefined : "Each project has its own billing: one-time, a monthly retainer, or an open tab."}>
-            {projects.length > 0 && (
-              <ul className="dash-rows cl-projects mb-5">
-                {projects.map((g) => {
-                  const vs = videos.filter((d) => d.engagement_id === g.id);
-                  const approved = vs.filter((d) => d.status === "approved").length;
-                  return (
-                    <li key={g.id}>
-                      <span className="min-w-0">
-                        <Link href={`/dashboard/engagements/${g.id}`} className="dash-stretch cl-p-name">
-                          {g.title}
-                        </Link>
-                        <span className="cl-p-sub">
-                          {billingLabel(g.billing_type)}
-                          {g.billing_type === "retainer" && ` · ${formatINR(g.retainer_amount_paise)} a month${g.slots_per_cycle ? ` · ${g.slots_per_cycle} videos` : ""}`}
-                        </span>
-                      </span>
-                      <span className="cl-progress">
-                        {vs.length > 0 && (
-                          <span className="cl-reel" aria-hidden="true">
-                            {vs.map((d) => (
-                              <i key={d.id} className={d.status === "approved" ? "is-done" : d.status === "changes_requested" ? "is-rec" : d.status === "in_review" ? "is-review" : ""} />
-                            ))}
-                          </span>
-                        )}
-                        <span className="tabular">{vs.length === 0 ? "No videos yet" : `${approved} of ${vs.length} approved`}</span>
-                      </span>
-                      <StatusBadge status={g.status} />
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            <Disclose title={projects.length ? "Add another project" : "Add a project"} open={projects.length === 0}>
-              <ActionForm action={addEngagement.bind(null, client.id)} className="space-y-5">
-                <EngagementFields defaults={{ overage: editor.default_overage_policy, rollover: editor.default_rollover_policy, cancel: editor.default_cancel_policy }} />
-                <Submit>Add project</Submit>
-              </ActionForm>
-            </Disclose>
-          </Section>
-
-          <Section title="Invoices" icon="invoices">
-            {bills.length === 0 ? (
-              <p className="text-[14px] text-body">No invoices yet. They&apos;re raised for you when {first} approves a cut, a retainer month starts, or you bill an open tab.</p>
-            ) : (
-              <ul className="dash-rows cl-inv">
-                {bills.map((i) => (
-                  <li key={i.id}>
-                    <Link href={`/dashboard/invoices/${i.id}`} className="dash-stretch cl-inv-no">
-                      {i.number}
-                    </Link>
-                    <span className="cl-inv-d">{i.issued_at ? `Issued ${fmtDate(i.issued_at)}` : "Not issued"}</span>
-                    <StatusBadge status={i.status} />
-                    <span className="cl-inv-v tabular">{formatINR(i.total_paise)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-
-        </div>
-
-        <aside className="dash-split-rail" aria-label="Client link and contact">
-          <section className="card cl-portal" aria-labelledby="cl-portal-h">
-            <div className="cl-portal-h">
-              <h2 id="cl-portal-h">
-                <DepthIcon name="globe" size={17} /> Client link
-              </h2>
-              <span className={`cl-live ${portal ? "" : "is-off"}`}>{portal ? "Live" : "Off"}</span>
             </div>
-            <p className="cl-portal-b">One private link to everything you deliver to {first}, across every project and billing type.</p>
+            <Ledger label="What needs you">
+              <table className="ledger cl-needs">
+                <tbody>
+                  {changes.map((d) => (
+                    <tr key={d.id} data-href={`/dashboard/deliverables/${d.id}`}>
+                      <td>
+                        <div className="ledger-main">
+                          <Link href={`/dashboard/deliverables/${d.id}`} data-row>
+                            {d.title}
+                          </Link>
+                        </div>
+                      </td>
+                      <td className="is-fit">
+                        <State status="changes_requested" label="Asked for changes" />
+                      </td>
+                      <td className="is-end is-fit" data-m="hide" />
+                    </tr>
+                  ))}
+                  {open.map((i) => (
+                    <tr key={i.id} data-href={`/dashboard/invoices/${i.id}`}>
+                      <td>
+                        <div className="ledger-main">
+                          <Link href={`/dashboard/invoices/${i.id}`} data-row className="num">
+                            {i.number}
+                          </Link>
+                          <span>{i.due_at ? `${late(i) ? "Was due" : "Due"} ${fmtDate(i.due_at)}` : `Issued ${fmtDate(i.issued_at)}`}</span>
+                        </div>
+                      </td>
+                      <td className="is-fit">
+                        <State status={late(i) ? "overdue" : "issued"} label={late(i) ? "Overdue" : "Waiting for payment"} />
+                      </td>
+                      <td className="is-end is-fit">
+                        <span className="num">{formatINR(i.total_paise)}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Ledger>
+          </section>
+        )}
+
+        <section aria-labelledby="cl-link-h">
+          <div className="sheet-k">
+            <h2 id="cl-link-h" className="cap">
+              Client link
+            </h2>
+            <p>One private link to every cut, note and invoice you have for {client.name}, without an account.</p>
+          </div>
+          <div className="cl-link">
             {portal ? (
               <>
                 <div className="cl-url">
-                  <code title={portal.url}>{portal.url.replace(/^https?:\/\//, "")}</code>
+                  <State status="live" className="cl-url-st" />
+                  <code title={portal.url}>{host}</code>
                   <CopyButton value={portal.url} />
                 </div>
-                <div className="cl-portal-meta">
-                  <span>{portal.expires_at ? `Expires ${fmtDate(portal.expires_at)}` : "Never expires"}</span>
-                  <a href={portal.url} target="_blank" rel="noreferrer">
-                    Open as client <Icon name="external" size={12} />
+                <p className="cl-url-meta">
+                  {portal.expires_at ? `Works until ${fmtDate(portal.expires_at)}` : "Works until you revoke it"}
+                  {client.email ? `. Goes to ${client.email}.` : "."}
+                </p>
+                <div className="qrow">
+                  <a href={portal.url} target="_blank" rel="noreferrer" className="qbtn">
+                    <Icon name="external" size={15} /> Open as client
                   </a>
+                  {client.email && (
+                    <ActionForm action={emailPortalLink.bind(null, client.id)} className="contents">
+                      <Submit variant="quiet" pendingLabel="Sending…">
+                        <Icon name="mail" size={15} /> Email it again
+                      </Submit>
+                    </ActionForm>
+                  )}
+                  <details className="cl-more">
+                    <summary className="qbtn">
+                      <Icon name="retainer" size={15} /> Replace with a new link
+                    </summary>
+                    <LinkForm clientId={client.id} email={client.email} replace />
+                  </details>
+                  <Confirm action={revokeLinks.bind(null, client.id)} label="Revoke" question="Stop this link working?" yes="Revoke link" icon="close" />
                 </div>
               </>
             ) : (
-              <p className="cl-portal-empty">No live link. Create one and send it: {first} sees every video, note and invoice in one place, without an account.</p>
+              <LinkForm clientId={client.id} email={client.email} />
             )}
-            <ActionForm action={issuePortalLink.bind(null, client.id)} className="cl-portal-form">
-              <Field label={portal ? "New link lasts" : "Link lasts"} name="expires">
-                <select id="expires" name="expires" defaultValue="90" className="input">
-                  <option value="7">7 days</option>
-                  <option value="30">30 days</option>
-                  <option value="90">90 days</option>
-                  <option value="0">Until revoked</option>
-                </select>
-              </Field>
-              {client.email && (
-                <label className="toggle">
-                  <input type="checkbox" name="send" defaultChecked className="switch" />
-                  <span className="toggle-t">
-                    Email it to {first}
-                    <small>{client.email}</small>
-                  </span>
-                </label>
-              )}
-              <Submit variant={portal ? "secondary" : "primary"} className="w-full">
-                {portal ? "Replace link" : "Create link"}
-              </Submit>
-              {portal && <p className="hint !mt-0">Replacing it stops the old link working.</p>}
-            </ActionForm>
-            {portal && (
-              <div className="cl-portal-rest">
-                {client.email && (
-                  <ActionForm action={emailPortalLink.bind(null, client.id)}>
-                    <Submit variant="secondary" className="btn-sm">
-                      Email current link
-                    </Submit>
-                  </ActionForm>
-                )}
-                <ActionForm action={revokeLinks.bind(null, client.id)} confirm="Kill every link for this client? They'll lose access until you send a new one.">
-                  <Submit variant="danger" className="btn-sm">
-                    Revoke
-                  </Submit>
-                </ActionForm>
-              </div>
-            )}
-          </section>
+          </div>
+        </section>
 
-          <section className="card cl-facts" aria-labelledby="cl-facts-h">
-            <h2 id="cl-facts-h">Contact</h2>
-            <dl className="dash-kv">
-              <div>
-                <dt>Email</dt>
-                <dd>{client.email ? <a className="link" href={`mailto:${client.email}`}>{client.email}</a> : "-"}</dd>
-              </div>
-              <div>
-                <dt>Phone</dt>
-                <dd>{client.phone ? <a className="link" href={`tel:${client.phone.replace(/\s/g, "")}`}>{client.phone}</a> : "-"}</dd>
-              </div>
-              <div>
-                <dt>Company</dt>
-                <dd>{client.company ?? "-"}</dd>
-              </div>
-              <div>
-                <dt>Client since</dt>
-                <dd>{fmtDate(client.created_at)}</dd>
-              </div>
-            </dl>
-            {client.notes && <p className="cl-notes">{client.notes}</p>}
-            <Disclose title="Edit details" icon="arrow">
-              <ActionForm action={updateClient.bind(null, client.id)} className="grid gap-4">
-                <Field label="Name" name="name">
-                  <input id="name" name="name" defaultValue={client.name} required className="input" />
-                </Field>
-                <Field label="Email" name="email">
-                  <input id="email" name="email" type="email" defaultValue={client.email ?? ""} className="input" />
-                </Field>
-                <Field label="Company" name="company">
-                  <input id="company" name="company" defaultValue={client.company ?? ""} className="input" />
-                </Field>
-                <Field label="Phone" name="phone">
-                  <input id="phone" name="phone" defaultValue={client.phone ?? ""} className="input" />
-                </Field>
-                <Field label="Private notes" name="notes">
-                  <textarea id="notes" name="notes" defaultValue={client.notes ?? ""} className="input" />
-                </Field>
+        <section aria-labelledby="cl-projects-h">
+          <div className="sheet-k">
+            <h2 id="cl-projects-h" className="cap">
+              Projects
+            </h2>
+            <p>Each project is billed its own way: one-time, a monthly retainer, or an open tab.</p>
+          </div>
+          <div className="cl-stack">
+            {projects.length > 0 && (
+              <Ledger label="Projects">
+                <table className="ledger cl-projects">
+                  <thead>
+                    <tr>
+                      <th scope="col">Project</th>
+                      <th scope="col">Billing</th>
+                      <th scope="col">Cuts</th>
+                      <th scope="col" className="is-end">
+                        State
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {projects.map((g) => {
+                      const vs = videos.filter((d) => d.engagement_id === g.id);
+                      const href = `/dashboard/engagements/${g.id}`;
+                      return (
+                        <tr key={g.id} data-href={href}>
+                          <td>
+                            <div className="ledger-main">
+                              <Link href={href} data-row>
+                                {g.title}
+                              </Link>
+                            </div>
+                          </td>
+                          <td className="is-meta" data-m="hide">
+                            {billingLabel(g.billing_type)}
+                            {g.billing_type === "retainer" && (
+                              <span className="text-muted">
+                                {" "}
+                                · <span className="num">{formatINR(g.retainer_amount_paise)}</span>/mo
+                              </span>
+                            )}
+                          </td>
+                          <td>
+                            <Reel cuts={vs} />
+                          </td>
+                          <td className="is-end">
+                            <State status={g.status} />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </Ledger>
+            )}
+            <details className="cl-add" open={projects.length === 0}>
+              <summary className="qbtn">
+                <Icon name="plus" size={15} weight={2} /> {projects.length ? "Add a project" : "Add their first project"}
+              </summary>
+              <ActionForm action={addEngagement.bind(null, client.id)} className="cl-add-form">
+                <EngagementFields defaults={defaults} />
                 <div>
-                  <Submit variant="secondary">Save details</Submit>
+                  <Submit>Add project</Submit>
                 </div>
               </ActionForm>
-            </Disclose>
-          </section>
-        </aside>
+            </details>
+          </div>
+        </section>
+
+        <section aria-labelledby="cl-inv-h">
+          <div className="sheet-k">
+            <h2 id="cl-inv-h" className="cap">
+              Invoices
+            </h2>
+            <p>Raised when a cut is approved, a retainer month starts, or you bill an open tab.</p>
+          </div>
+          {bills.length === 0 ? (
+            <p className="cl-none">No invoices yet.</p>
+          ) : (
+            <Ledger label="Invoices">
+              <table className="ledger cl-invoices">
+                <thead>
+                  <tr>
+                    <th scope="col">Number</th>
+                    <th scope="col">Issued</th>
+                    <th scope="col">State</th>
+                    <th scope="col" className="is-end">
+                      Amount
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bills.map((i) => {
+                    const href = `/dashboard/invoices/${i.id}`;
+                    const status = i.status === "issued" && late(i) ? "overdue" : i.status;
+                    return (
+                      <tr key={i.id} data-href={href}>
+                        <td>
+                          <div className="ledger-main">
+                            <Link href={href} data-row className="num">
+                              {i.number}
+                            </Link>
+                          </div>
+                        </td>
+                        <td className="is-meta" data-m="hide">
+                          {i.issued_at ? fmtDate(i.issued_at) : "Not issued"}
+                        </td>
+                        <td>
+                          <State status={status} />
+                        </td>
+                        <td className="is-end">
+                          <span className={`num ${i.status === "void" ? "is-zero" : ""}`}>{formatINR(i.total_paise)}</span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </Ledger>
+          )}
+        </section>
+
+        <section aria-labelledby="cl-details-h">
+          <div className="sheet-k">
+            <h2 id="cl-details-h" className="cap">
+              Details
+            </h2>
+            <p>Click any line to change it. Notes are private to you.</p>
+          </div>
+          <DeskForm action={updateClient.bind(null, client.id)} className="fields">
+            <div className="fld">
+              <label htmlFor="name">Name</label>
+              <input id="name" name="name" defaultValue={client.name} required maxLength={120} className="fld-in" autoComplete="off" />
+            </div>
+            <div className="fld">
+              <label htmlFor="email">Email</label>
+              <input id="email" name="email" type="email" defaultValue={client.email ?? ""} placeholder="Where links and invoices go" className="fld-in" autoComplete="off" />
+            </div>
+            <div className="fld">
+              <label htmlFor="company">Company</label>
+              <input id="company" name="company" defaultValue={client.company ?? ""} placeholder="-" className="fld-in" autoComplete="off" />
+            </div>
+            <div className="fld">
+              <label htmlFor="phone">Phone</label>
+              <input id="phone" name="phone" type="tel" defaultValue={client.phone ?? ""} placeholder="-" className="fld-in num" autoComplete="off" />
+            </div>
+            <div className="fld">
+              <label htmlFor="notes">Private notes</label>
+              <textarea id="notes" name="notes" defaultValue={client.notes ?? ""} rows={3} placeholder="Anything you want to remember about working with them" className="fld-in" />
+            </div>
+          </DeskForm>
+        </section>
       </div>
     </>
+  );
+}
+
+/** Create (or replace) the client's link, and optionally email it. */
+function LinkForm({ clientId, email, replace = false }: { clientId: string; email: string | null; replace?: boolean }) {
+  return (
+    <ActionForm action={issuePortalLink.bind(null, clientId)} className="cl-link-form">
+      {!replace && <p className="cl-none">No live link. Create one and send it: they see every cut, note and invoice in one place.</p>}
+      <div className="cl-link-row">
+        <label className="cl-sel">
+          <span>Works for</span>
+          <select name="expires" defaultValue="90">
+            <option value="7">7 days</option>
+            <option value="30">30 days</option>
+            <option value="90">90 days</option>
+            <option value="0">Until revoked</option>
+          </select>
+        </label>
+        {email && (
+          <label className="cl-tick">
+            <input type="checkbox" name="send" defaultChecked className="check" />
+            <span>
+              Email it to <b>{email}</b>
+            </span>
+          </label>
+        )}
+        <Submit variant={replace ? "secondary" : "primary"} pendingLabel="Creating…">
+          {replace ? "Replace link" : "Create link"}
+        </Submit>
+      </div>
+      {replace && <p className="cl-url-meta">The current link stops working as soon as the new one exists.</p>}
+    </ActionForm>
   );
 }

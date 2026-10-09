@@ -269,3 +269,41 @@ Dated entries, newest last. Each phase says what was built, decisions made, and 
   itself between loads by about the same amount). Screenshots: `docs/screenshots/2026-10-05-night/`.
   Not checked here: Firefox and Safari (not installed in the cloud container), real data, and
   Razorpay test checkout; those are steps 4 and 8 of the handoff, on Priyanshu's machine.
+
+## Phase 15: Dailie, the ASCII sign-in, and the desk (client screens) (2026-10-08)
+
+Priyanshu reviewed the screens another session built from the handoff (PRs #9 and #10) and did not
+like them, asked for something in ASCII instead of the Sundown sun on sign-in, renamed the product
+to Dailie (he bought dailie.si), and asked for the screens to be rebuilt one group at a time,
+starting with clients.
+
+- **Built**:
+  - The rename: Dailies to Dailie across the app, emails, docs and package name (D-27). The
+    custom-domain proof is now `_dailie` / `dailie-verify=`, and the old record is still accepted.
+  - Sign-in, sign-up and the code screens: a cine lens drawn in characters on a canvas
+    (`lib/ascii/lens.ts`, unit-tested; `app/(auth)/aperture.tsx`). The iris opens as the cursor
+    comes near (f/1.4 to f/16 in the viewfinder corner), the glass and focus ring are lit from the
+    page light, and it runs at 30 fps only while on screen, with one still frame under reduced
+    motion.
+  - The desk (`app/dashboard/desk.css`, `components/desk/*`): the layout for dashboard work. No
+    cards around content; ledgers (real tables) with mono caption heads that stick under the top
+    bar; a cue of light behind the rows that follows the pointer on a spring, with j and k moving
+    focus down and up; state as a word and a dot, red only for "needs you"; a strip of ticks per
+    client or project, one per cut, coloured by state; detail pages as a sheet with a sticky label
+    column; fields that read as text until touched, with a glass save bar that rises when there are
+    changes (Cmd/Ctrl+S saves); in-place two-step confirmation instead of `window.confirm`; ASCII
+    drawings for empty screens. The page title hands over to the top bar as it scrolls away, and the
+    bar's glass frosts a little as it arrives.
+  - Clients list, a client, and new client rebuilt on the desk. Behaviour and server actions are
+    unchanged; the clients list now sorts what needs you first.
+- **Decided**: D-27 (the name Dailie).
+- **Bugs**:
+  - React resets a form after every action passed as its `action`, which would discard what was
+    typed when a save returns an error. The save bar's form calls its action from `onSubmit`.
+  - Next injects hidden inputs at the start of a server-action form, so `:first-child` missed the
+    first section of a sheet; the sheet uses `:first-of-type`.
+- **Verified**: typecheck, lint, tests and the em dash check pass. The three client screens were
+  checked in headless Chromium at 1440×900 and 390×844 against the local stand-in for Supabase,
+  with the pointer cue, j/k, row clicks, the title handover, save, discard, Cmd/Ctrl+S, replacing
+  and revoking a link (with a stand-in live link, not committed), and the retainer fields. The
+  stand-in does not keep writes, so saved values were not checked after a reload.

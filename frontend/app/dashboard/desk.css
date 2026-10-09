@@ -1,0 +1,251 @@
+/* ==========================================================================
+   The desk: how work is laid out on the dashboard (and the client portal's
+   review screen). The page is the desk itself, near-black and unboxed:
+   structure comes from a column grid, hairlines and type, not from cards.
+   The only bright objects are the work (a frame of footage, a sheet of
+   paper) and the floating glass chrome.
+
+   One scale for everything here, so screens line up to the pixel:
+     type     11 caption (mono, capitals) · 12.5 meta · 13.5 UI · 15 lead
+     weights  450 and 560
+     space    4 8 12 16 24 32 48 (a 4 px grid)
+     breaks   760 (phone to desk) and 1180 (wide desk)
+   ========================================================================== */
+
+.dash {
+  /* Where sticky things park: just under the floating top bar. */
+  --desk-top: 74px;
+  --t-cap: 11px;
+  --t-meta: 12.5px;
+  --t-ui: 13.5px;
+  --t-lead: 15px;
+  --w-reg: 450;
+  --w-em: 560;
+  --row: 48px;
+  --wash: rgb(255 255 255 / 0.035);
+  --wash-strong: rgb(255 255 255 / 0.06);
+}
+@media (max-width: 959px) { .dash { --desk-top: 72px; } }
+
+/* A caption: the slate's lettering. Mono capitals, spaced, quiet. */
+.cap {
+  font-family: var(--font-mono); font-size: var(--t-cap); font-weight: 500; line-height: 1.3;
+  letter-spacing: 0.09em; text-transform: uppercase; color: var(--color-muted);
+}
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+/* ---- the page head -------------------------------------------------------
+   Back link, title, and a slate line of facts in mono capitals. The title
+   hands over to the top bar as it scrolls away (components/dash/chrome). */
+.dash-head .dash-head-row { align-items: flex-end; }
+.desk-slate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin-top: 12px; }
+.desk-slate > * { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.desk-slate > * + *::before { content: ""; width: 3px; height: 3px; margin: 0 12px; border-radius: 50%; background: var(--color-muted-soft); }
+/* On a phone the facts wrap, and a dot would start the second line: spaces only. */
+@media (max-width: 760px) {
+  .desk-slate { column-gap: 18px; }
+  .desk-slate > * + *::before { display: none; }
+}
+.desk-slate b { font-weight: 500; color: var(--color-ink); }
+.desk-slate .is-rec { color: var(--color-ink); }
+.desk-slate .is-rec i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-rec); box-shadow: 0 0 8px color-mix(in oklab, var(--color-rec) 60%, transparent); }
+.desk-slate a { color: var(--color-body); text-decoration: underline; text-decoration-color: var(--color-muted-soft); text-underline-offset: 3px; transition: color 200ms, text-decoration-color 200ms; }
+.desk-slate a:hover { color: var(--color-ink); text-decoration-color: var(--color-body); }
+
+/* ---- state, in a word and a dot ------------------------------------------
+   No pills. The dot carries the colour, the word carries the meaning; the
+   record red only ever means "this needs you". */
+.st { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-ui); line-height: 1.2; color: var(--color-body); white-space: nowrap; }
+.st::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--color-muted) inset; }
+.st.is-rec { color: var(--color-ink); font-weight: var(--w-em); }
+.st.is-rec::before { background: var(--color-rec); box-shadow: 0 0 8px color-mix(in oklab, var(--color-rec) 60%, transparent); }
+.st.is-ink { color: var(--color-ink); }
+.st.is-ink::before { background: var(--color-ink); box-shadow: none; }
+.st.is-ok::before { background: var(--color-success); box-shadow: none; }
+.st.is-review::before { background: var(--color-preview); box-shadow: none; }
+.st.is-wait { color: var(--color-ink); }
+.st.is-wait::before { box-shadow: 0 0 0 1.5px var(--color-warning) inset; }
+.st.is-quiet { color: var(--color-muted); }
+.st.is-bare::before { display: none; }
+
+/* ---- quiet actions ---------------------------------------------------------
+   Everything that isn't the one primary action: text with an icon, lit on
+   hover. 40 px tall on touch screens. */
+.qbtn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: 9px;
+  font-size: var(--t-ui); font-weight: 500; line-height: 1; color: var(--color-body); white-space: nowrap; cursor: pointer;
+  transition: color 180ms, background-color 180ms;
+}
+.qbtn:hover { color: var(--color-ink); background: var(--wash); }
+.qbtn:disabled { opacity: 0.45; pointer-events: none; }
+.qbtn.is-danger:hover, .qbtn.is-danger[aria-pressed="true"] { color: var(--color-error-ink); background: color-mix(in oklab, var(--color-error) 9%, transparent); }
+.qbtn.is-ink { color: var(--color-ink); }
+.qbtn kbd { padding: 2px 5px; border-radius: 5px; font: 500 10.5px/1.2 var(--font-mono); color: var(--color-muted); box-shadow: 0 0 0 1px var(--color-hairline) inset; }
+@media (pointer: coarse) { .qbtn { min-height: 40px; } }
+.qrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-inline: -10px; }
+
+/* Two-step confirmation (components/desk/confirm), in place of window.confirm. */
+.confirm { display: inline-flex; align-items: center; gap: 4px; }
+.confirm-q { margin-right: 6px; font-size: var(--t-ui); color: var(--color-ink); animation: desk-in 320ms var(--ease-out-expo) both; }
+.confirm .btn { height: 32px; padding: 0 14px; font-size: var(--t-ui); }
+@media (pointer: coarse) { .confirm .btn { height: 40px; } }
+
+/* ---- the ledger: a real table, unboxed -------------------------------------
+   Mono captions for the heads, which stick under the top bar; 48 px rows on
+   hairlines; money right-aligned in mono. The cue (components/desk/ledger)
+   is one band of light behind the rows that follows the pointer and the
+   j/k keys, springing between rows like the sidebar's lens. */
+/* The table bleeds 14 px past the column on each side, so its text lines up
+   with the page title while the cue still has room around the words. */
+.ledger-wrap { position: relative; isolation: isolate; margin-inline: -14px; }
+.ledger { position: relative; z-index: 1; width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--t-ui); }
+.ledger th {
+  position: sticky; top: var(--desk-top); z-index: 3; height: 34px; padding: 0 12px; text-align: left; vertical-align: middle;
+  font-family: var(--font-mono); font-size: var(--t-cap); font-weight: 500; letter-spacing: 0.09em; text-transform: uppercase; color: var(--color-muted);
+  white-space: nowrap; background: var(--color-canvas); box-shadow: 0 -1px 0 var(--color-canvas), 0 1px 0 var(--color-hairline);
+}
+.ledger td { height: var(--row); padding: 0 12px; vertical-align: middle; border-top: 1px solid var(--color-hairline-soft); }
+.ledger tbody tr:first-child td { border-top: 0; }
+.ledger :is(th, td):first-child { padding-left: 14px; }
+.ledger :is(th, td):last-child { padding-right: 14px; }
+.ledger .is-end { text-align: right; }
+.ledger .is-fit { width: 1%; white-space: nowrap; }
+.ledger tbody tr { position: relative; }
+.ledger tbody tr[data-href] { cursor: pointer; }
+.ledger tfoot td { height: 44px; border-top: 1px solid var(--color-hairline); color: var(--color-body); }
+.ledger-main { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.ledger-main > a, .ledger-main > b { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-lead); font-weight: var(--w-em); letter-spacing: -0.01em; color: var(--color-ink); }
+.ledger-main > a:focus-visible { outline: none; }
+.ledger-main > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-meta); color: var(--color-muted); }
+.ledger .num { font-size: var(--t-ui); color: var(--color-ink); white-space: nowrap; }
+.ledger .num.is-zero { color: var(--color-muted); }
+.ledger .is-meta { font-size: var(--t-meta); color: var(--color-body); white-space: nowrap; }
+/* keyboard focus on a row's link outlines the whole row */
+.ledger tbody tr:has(a:focus-visible) td { box-shadow: 0 2px 0 -1px rgb(255 255 255 / 0.85) inset, 0 -2px 0 -1px rgb(255 255 255 / 0.85) inset; }
+.ledger tbody tr:has(a:focus-visible) td:first-child { box-shadow: 0 2px 0 -1px rgb(255 255 255 / 0.85) inset, 0 -2px 0 -1px rgb(255 255 255 / 0.85) inset, 2px 0 0 -0px rgb(255 255 255 / 0.85) inset; }
+
+.cue {
+  position: absolute; left: 0; top: 0; z-index: 0; width: 100%; height: var(--row); border-radius: 10px; pointer-events: none; opacity: 0;
+  background: radial-gradient(420px 160% at var(--mx, 30%) 50%, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.028) 60%, rgb(255 255 255 / 0.016));
+  transition: opacity 200ms; will-change: transform;
+}
+/* the cue's edge: a short playhead mark at the left */
+.cue::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 2px; border-radius: 2px; background: var(--color-ink); opacity: 0; transition: opacity 200ms; }
+.cue.is-key { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2) inset; }
+.cue.is-key::before { opacity: 1; }
+/* Where the cue is drawn it is the focus mark, so the row needs no outline of its own. */
+@media (min-width: 761px) {
+  .ledger-wrap.has-cue .ledger tbody tr:has(a:focus-visible) td { box-shadow: none; }
+}
+.cue.is-on { opacity: 1; }
+
+/* Phones: each row becomes two lines; the heads go (each cell says what it is). */
+@media (max-width: 760px) {
+  .ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ledger, .ledger tbody, .ledger tfoot { display: block; }
+  .ledger tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 12px 14px; border-top: 1px solid var(--color-hairline-soft); }
+  .ledger tbody tr:first-child { border-top: 0; }
+  /* the desk layout's column widths and row heights mean nothing here */
+  .ledger td { display: block; width: auto !important; max-width: none !important; height: auto !important; padding: 0 !important; border: 0; }
+  .ledger td[data-m="hide"] { display: none; }
+  .ledger td.is-end { justify-self: end; }
+  .cue { display: none; }
+}
+
+/* A strip of a client's or project's cuts, one tick each, coloured by
+   state: the closest thing to a bin of clips at a glance. */
+.reel { display: inline-flex; align-items: center; gap: 3px; height: 16px; vertical-align: middle; }
+.reel i { width: 3px; height: 14px; border-radius: 1.5px; background: rgb(255 255 255 / 0.14); }
+.reel i.is-done { background: var(--color-ink); }
+.reel i.is-review { background: var(--color-preview); }
+.reel i.is-rec { background: var(--color-rec); box-shadow: 0 0 6px color-mix(in oklab, var(--color-rec) 55%, transparent); }
+.reel i.is-draft { height: 8px; background: rgb(255 255 255 / 0.2); }
+.reel span { margin-left: 5px; font: 500 var(--t-cap)/1 var(--font-mono); color: var(--color-muted); }
+
+/* ---- the sheet: label column and content -----------------------------------
+   Detail pages read like a call sheet: what each part is, in a narrow mono
+   column that stays in view while its part scrolls, and the part beside it. */
+.sheet > section { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 12px 32px; padding: 28px 0; border-top: 1px solid var(--color-hairline); }
+.sheet > section:first-of-type { border-top: 0; padding-top: 4px; }
+.sheet-k { position: sticky; top: calc(var(--desk-top) + 20px); align-self: start; display: grid; gap: 6px; padding-top: 4px; }
+.sheet-k .cap { color: var(--color-body); }
+.sheet-k p { font-size: var(--t-meta); line-height: 1.5; color: var(--color-muted); }
+@media (max-width: 760px) {
+  .sheet > section { grid-template-columns: minmax(0, 1fr); padding: 22px 0; }
+  .sheet-k { position: static; }
+}
+
+/* Fields that read as text until you touch them. */
+.fields { display: grid; gap: 2px; max-width: 720px; }
+.fld { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: start; gap: 4px 16px; padding: 4px 0; }
+.fld > label, .fld > .fld-k { padding-top: 9px; font-size: var(--t-ui); color: var(--color-body); }
+.fld-hint { grid-column: 2; padding: 0 10px 6px; font-size: var(--t-meta); color: var(--color-muted); }
+.fld-in {
+  width: 100%; min-height: 36px; padding: 8px 10px; border: 0; border-radius: 9px; background: transparent; outline: none;
+  font: inherit; font-size: var(--t-ui); line-height: 1.45; color: var(--color-ink); resize: vertical;
+  box-shadow: 0 0 0 1px transparent inset; transition: background-color 180ms, box-shadow 180ms;
+}
+.fld-in::placeholder { color: var(--color-muted); }
+.fld-in:hover { background: var(--wash); }
+.fld-in:focus { background: rgb(255 255 255 / 0.05); box-shadow: 0 0 0 1px var(--color-hairline-strong) inset; }
+.fld-in:disabled { color: var(--color-body); background: transparent; cursor: not-allowed; }
+.fld-in.num { font-size: var(--t-ui); }
+.fld-money { display: flex; align-items: center; border-radius: 9px; transition: background-color 180ms, box-shadow 180ms; }
+.fld-money > span { padding-left: 10px; font: var(--t-ui)/1 var(--font-mono); color: var(--color-muted); }
+.fld-money .fld-in { padding-left: 6px; }
+textarea.fld-in { min-height: 60px; resize: none; field-sizing: content; }
+@media (max-width: 560px) {
+  .fld { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .fld > label, .fld > .fld-k { padding: 6px 10px 2px; font-size: var(--t-meta); }
+  .fld-hint { grid-column: 1; }
+}
+
+/* ---- the save bar (components/desk/save-bar) --------------------------------
+   Appears when a form has changes, as floating glass over the bottom of the
+   page; its drop shadow is a sibling (glass paints nothing outside itself). */
+.savebar-dock { position: fixed; z-index: 45; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); display: grid; transform: translateX(-50%); pointer-events: none; }
+/* centred on the work, not on the window: the sidebar takes 274 px on the left */
+@media (min-width: 960px) { .savebar-dock { left: calc(50% + 137px); } }
+@media (max-width: 959px) { .savebar-dock { bottom: calc(86px + env(safe-area-inset-bottom)); } }
+.savebar-shade, .savebar { grid-area: 1 / 1; border-radius: 999px; }
+.savebar-shade { box-shadow: 0 18px 40px -14px rgb(0 0 0 / 0.9); transition: opacity 260ms; }
+.savebar {
+  display: flex; align-items: center; gap: 6px; height: 52px; padding: 0 6px 0 18px; overflow: hidden; pointer-events: auto;
+  background: linear-gradient(180deg, rgb(32 32 36 / 0.82), rgb(18 18 20 / 0.78));
+  transition: transform 420ms var(--ease-out-expo), opacity 260ms;
+}
+.savebar.is-liquid { background: linear-gradient(180deg, rgb(32 32 36 / 0.7), rgb(18 18 20 / 0.66)); }
+.savebar-t { margin-right: 10px; font-size: var(--t-ui); color: var(--color-ink); white-space: nowrap; }
+.savebar-t i { display: inline-block; width: 6px; height: 6px; margin-right: 9px; border-radius: 50%; background: var(--color-warning); vertical-align: 1px; }
+.savebar .btn { height: 40px; }
+.savebar-dock[data-off] .savebar { transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none; }
+.savebar-dock[data-off] .savebar-shade { opacity: 0; }
+.savebar-note { font-size: var(--t-meta); color: var(--color-error-ink); padding: 0 8px; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* An inline result line under a form that has no save bar. */
+.said { margin-top: 10px; font-size: var(--t-meta); color: var(--color-body); }
+.said.is-error { color: var(--color-error-ink); }
+
+/* ---- ASCII: the platform's drawing language (components/desk/ascii) --------- */
+.ascii { margin: 0; font: 500 11px/1.18 var(--font-mono); letter-spacing: 0; white-space: pre; color: var(--color-muted); user-select: none; }
+.ascii b { font-weight: 500; color: var(--color-ink); }
+.ascii i { font-style: normal; color: var(--color-rec); }
+.ascii u { text-decoration: none; color: var(--color-muted-soft); }
+
+.blank { display: grid; justify-items: start; gap: 18px; padding: 40px 0 24px; }
+.blank-h { font-family: var(--font-display); font-stretch: 125%; font-weight: 560; font-size: 22px; line-height: 1.15; letter-spacing: -0.02em; }
+.blank-b { max-width: 52ch; margin-top: -10px; font-size: var(--t-ui); line-height: 1.55; color: var(--color-body); }
+
+@keyframes desk-in { from { opacity: 0; transform: translateX(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .cue, .savebar, .savebar-shade { transition: none; }
+  .confirm-q { animation: none; }
+}
+
+@media print {
+  .cue, .savebar-dock { display: none !important; }
+}
+
+/* Number fields carry no spinners: figures are typed, not nudged. */
+input[type="number"].fld-in { appearance: textfield; -moz-appearance: textfield; }
+input[type="number"].fld-in::-webkit-inner-spin-button, input[type="number"].fld-in::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

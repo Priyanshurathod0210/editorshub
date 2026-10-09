@@ -9,6 +9,7 @@ import { daysUntil } from "@/lib/time";
 import { signOut } from "@/app/(auth)/actions";
 import { NavLinks, TabBar } from "./nav-links";
 import "./dashboard.css";
+import "./desk.css";
 
 const TRIAL_DAYS = 14;
 
