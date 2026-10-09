@@ -27,7 +27,7 @@ export default function Terms() {
       <h2>Liability</h2>
       <p>The service is provided as is. To the extent the law allows, our total liability is limited to the fees you paid us in the three months before the claim.</p>
       <h2>Contact</h2>
-      <p>work@priyanshurathod.com</p>
+      <p>hello@dailie.si</p>
     </>
   );
 }

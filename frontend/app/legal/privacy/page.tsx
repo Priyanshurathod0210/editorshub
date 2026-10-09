@@ -18,7 +18,7 @@ export default function Privacy() {
       <h2>Your choices</h2>
       <p>Creators can export or delete their data at any time. Clients can ask the creator, or us, to delete their notes and details.</p>
       <h2>Contact</h2>
-      <p>work@priyanshurathod.com</p>
+      <p>hello@dailie.si</p>
     </>
   );
 }

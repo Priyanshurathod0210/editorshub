@@ -307,3 +307,12 @@ starting with clients.
   with the pointer cue, j/k, row clicks, the title handover, save, discard, Cmd/Ctrl+S, replacing
   and revoking a link (with a stand-in live link, not committed), and the retainer fields. The
   stand-in does not keep writes, so saved values were not checked after a reload.
+
+## Phase 16: Moving to dailie.si (2026-10-09)
+
+- **Built**: nothing new in code. The legal pages' contact address and the `EMAIL_FROM` fallback
+  now use `hello@dailie.si`, and the README points at https://dailie.si.
+- **Decided**: D-28 (dailie.si is the only home; priyanshurathod.com leaves the product).
+- **Bugs**: on the old address, the site link in the dashboard pointed at
+  `<slug>.dailies.priyanshurathod.com`, which never resolved. It works on dailie.si once
+  `NEXT_PUBLIC_ROOT_DOMAIN=dailie.si` is set in Vercel.
