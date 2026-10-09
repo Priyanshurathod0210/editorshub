@@ -45,7 +45,7 @@ function render(m: Mail) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px">
 <table role="presentation" width="100%" style="max-width:520px;background:#fff;border:1px solid #dcdee0;border-radius:12px" cellpadding="0" cellspacing="0">
 <tr><td style="padding:32px">
-<p style="margin:0 0 24px;font-size:11px;letter-spacing:.88px;text-transform:uppercase;font-weight:600;color:#60646c">Dailie</p>
+<p style="margin:0 0 24px"><img src="${esc(env.appUrl())}/email/dailie-logo.png" width="102" height="32" alt="Dailie" style="display:block;border:0;height:32px;width:102px;font-size:15px;font-weight:600;color:#171717"></p>
 <h1 style="margin:0 0 16px;font-size:22px;line-height:1.25;letter-spacing:-.5px;font-weight:600">${esc(m.heading)}</h1>
 ${m.lines.map((l) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:#60646c">${esc(l)}</p>`).join("")}
 ${m.cta ? `<p style="margin:24px 0 0"><a href="${esc(m.cta.url)}" style="display:inline-block;background:#000;color:#fff;text-decoration:none;font-size:14px;font-weight:500;padding:12px 18px;border-radius:8px">${esc(m.cta.label)}</a></p>` : ""}
