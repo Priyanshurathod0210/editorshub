@@ -18,6 +18,7 @@ import { createClient } from "@supabase/supabase-js";
 import { run } from "../backend/src/delivery/watermark";
 import { createPortalLink } from "../backend/src/delivery/portal";
 import { DEMO_PROJECTS } from "../frontend/templates/demo-data";
+import { BUCKETS, storage } from "../backend/src/storage";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -37,20 +38,7 @@ async function must<T>(p: PromiseLike<{ data: T; error: { message: string } | nu
 }
 
 async function removeTenantFiles(editorId: string) {
-  for (const bucket of ["masters", "previews", "public-assets", "shop-files"]) {
-    const walk = async (prefix: string): Promise<string[]> => {
-      const { data } = await admin.storage.from(bucket).list(prefix, { limit: 1000 });
-      const out: string[] = [];
-      for (const f of data ?? []) {
-        const p = `${prefix}/${f.name}`;
-        if (f.id) out.push(p);
-        else out.push(...(await walk(p)));
-      }
-      return out;
-    };
-    const paths = await walk(editorId);
-    for (let i = 0; i < paths.length; i += 100) await admin.storage.from(bucket).remove(paths.slice(i, i + 100));
-  }
+  for (const bucket of BUCKETS) await storage().removePrefix(bucket, editorId);
 }
 
 async function resetExisting() {
@@ -134,9 +122,8 @@ async function main() {
   // Portfolio: upload the procedural stills as real files in public-assets.
   for (const [i, p] of DEMO_PROJECTS.entries()) {
     const path = `${editor.id}/thumbnail/${randomUUID()}.svg`;
-    const up = await admin.storage.from("public-assets").upload(path, dataUriToBuffer(p.thumbnail_url!), { contentType: "image/svg+xml" });
-    if (up.error) throw up.error;
-    const thumb = admin.storage.from("public-assets").getPublicUrl(path).data.publicUrl;
+    await storage().put("public-assets", path, dataUriToBuffer(p.thumbnail_url!), "image/svg+xml");
+    const thumb = storage().publicUrl(path);
     await must(
       user
         .from("portfolio_projects")
@@ -194,9 +181,7 @@ async function main() {
     ]);
     const bytes = readFileSync(out);
     const path = `${editor.id}/${d.id}/${randomUUID()}.mp4`;
-    const signed = await must(admin.storage.from("masters").createSignedUploadUrl(path), "sign");
-    const up = await admin.storage.from("masters").uploadToSignedUrl(path, signed.token, bytes, { contentType: "video/mp4" });
-    if (up.error) throw up.error;
+    await storage().put("masters", path, bytes, "video/mp4");
     versions[d.id] = await must(admin.rpc("register_version", { p_deliverable: d.id, p_master_path: path, p_bytes: bytes.length, p_notes: i === 0 ? "Tightened the open, new VO take 3." : null }), "register");
   }
   rmSync(work, { recursive: true, force: true });

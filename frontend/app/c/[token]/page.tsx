@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requirePortal } from "@backend/delivery/portal";
 import { createAdminClient } from "@backend/db/admin";
-import { PREVIEW_TTL } from "@backend/delivery/storage";
+import { PREVIEW_TTL, signedUrl } from "@backend/delivery/storage";
 import { formatINR } from "@backend/domain/money";
 import { ActionForm, Submit } from "@/components/action-form";
 import { StatusBadge, billingLabel, fmtDate } from "@/components/ui";
@@ -46,15 +46,11 @@ export default async function PortalHome({ params }: PageProps<"/c/[token]">) {
       );
     const withPoster = ((vs ?? []) as Pick<DeliverableVersion, "id" | "poster_path">[]).filter((v) => v.poster_path);
     if (withPoster.length) {
-      const { data: urls } = await admin.storage.from("previews").createSignedUrls(
-        withPoster.map((v) => v.poster_path!),
-        PREVIEW_TTL,
-      );
-      const byPath = new Map((urls ?? []).map((u) => [u.path, u.signedUrl]));
-      for (const v of withPoster) {
-        const u = byPath.get(v.poster_path!);
+      const urls = await Promise.all(withPoster.map((v) => signedUrl("previews", v.poster_path, PREVIEW_TTL)));
+      withPoster.forEach((v, i) => {
+        const u = urls[i];
         if (u) posters.set(v.id, u);
-      }
+      });
     }
   }
 

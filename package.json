@@ -15,9 +15,13 @@
     "test:checkout": "tsx --env-file-if-exists=.env.local scripts/checkout-test.ts",
     "dev:web": "node scripts/next.mjs dev",
     "db:push": "node scripts/db-push.mjs",
-    "test:ui": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/ui-flow-test.ts"
+    "test:ui": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/ui-flow-test.ts",
+    "storage:setup": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/storage-setup.ts",
+    "storage:migrate": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/storage-migrate.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1136.0",
+    "@aws-sdk/s3-request-presigner": "3.1136.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.2",
     "ffmpeg-static": "^5.3.0",

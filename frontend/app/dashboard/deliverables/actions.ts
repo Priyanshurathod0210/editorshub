@@ -12,6 +12,7 @@ import { rateLimit } from "@backend/security/rate-limit";
 import { createAdminClient } from "@backend/db/admin";
 import { currentPortalUrl } from "@backend/delivery/portal";
 import { sendMail } from "@backend/notifications/email";
+import { storage } from "@backend/storage";
 
 async function owned(id: string) {
   const ctx = await requireEditor();
@@ -21,13 +22,16 @@ async function owned(id: string) {
 }
 
 /** Called by the browser after it finished uploading the master to Storage. */
-export async function registerVersion(deliverableId: string, path: string, bytes: number, notes: string | null): Promise<ActionResult> {
+export async function registerVersion(deliverableId: string, path: string, _claimedBytes: number, notes: string | null): Promise<ActionResult> {
   return attempt(async () => {
     const { editor, d } = await owned(deliverableId);
     await requireFeature(editor.id, "client_delivery");
     // The upload route only mints paths under <editor>/<deliverable>/; refuse anything else.
     if (!path.startsWith(`${editor.id}/${d.id}/`) || path.includes("..")) throw new Error("Unexpected upload path.");
-    await rpc("register_version", { p_deliverable: d.id, p_master_path: path, p_bytes: bytes, p_notes: notes?.slice(0, 2000) ?? null });
+    // Record the size storage reports, not the size the browser claims (it counts toward the plan).
+    const stored = await storage().head("masters", path);
+    if (!stored) throw new Error("The upload didn't arrive. Try uploading again.");
+    await rpc("register_version", { p_deliverable: d.id, p_master_path: path, p_bytes: stored.size, p_notes: notes?.slice(0, 2000) ?? null });
     revalidatePath(`/dashboard/deliverables/${d.id}`);
     return "Uploaded. Watermarking the preview now.";
   });

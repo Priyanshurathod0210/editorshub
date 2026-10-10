@@ -4,8 +4,12 @@
  *     downloads the master, renders the burned-in preview + poster with ffmpeg,
  *     uploads them to the private `previews` bucket, marks the job ready and
  *     emails the client.
+ *   - Claims portfolio video jobs: converts an uploaded original into the web
+ *     copy + poster the editor's site plays, then deletes the original.
  *   - Every minute, drains retainer queues (approved work waiting for a
- *     prepaid month that has now started).
+ *     prepaid month that has now started). Once a day, cancels multipart
+ *     uploads nobody finished, whose parts would otherwise stay billed.
+ * Files go through backend/src/storage (Backblaze B2 or Supabase Storage).
  * Uses the service role; never exposed to the internet.
  */
 import { createWriteStream, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -15,6 +19,9 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createClient } from "@supabase/supabase-js";
 import { renderPoster, renderPreview } from "../src/delivery/watermark";
+import { renderWebCopy, renderWebPoster } from "../src/delivery/web-video";
+import { portfolioVideoPrefix, storage } from "../src/storage";
+import { abortStaleUploads } from "../src/storage/uploads";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -41,12 +48,8 @@ async function processOne(): Promise<boolean> {
     ]);
     console.log(`[job ${job.id}] ${d.title} v${v.version_number} (attempt ${job.attempts})`);
 
-    const { data: signed, error: se } = await db.storage.from("masters").createSignedUrl(v.master_path, 60 * 60);
-    if (se || !signed) throw new Error(`sign master: ${se?.message}`);
-    const res = await fetch(signed.signedUrl);
-    if (!res.ok || !res.body) throw new Error(`download master: ${res.status}`);
     const input = join(work, "master");
-    await pipeline(Readable.fromWeb(res.body as never), createWriteStream(input));
+    await download("masters", v.master_path, input);
 
     const output = join(work, "preview.mp4");
     const poster = join(work, "poster.jpg");
@@ -60,10 +63,8 @@ async function processOne(): Promise<boolean> {
     await renderPoster(output, poster, Math.min(2, (duration ?? 0) / 3));
 
     const base = `${d.editor_id}/${d.id}/${v.id}`;
-    const up1 = await db.storage.from("previews").upload(`${base}/preview.mp4`, readFileSync(output), { contentType: "video/mp4", upsert: true });
-    if (up1.error) throw up1.error;
-    const up2 = await db.storage.from("previews").upload(`${base}/poster.jpg`, readFileSync(poster), { contentType: "image/jpeg", upsert: true });
-    if (up2.error) throw up2.error;
+    await storage().put("previews", `${base}/preview.mp4`, readFileSync(output), "video/mp4");
+    await storage().put("previews", `${base}/poster.jpg`, readFileSync(poster), "image/jpeg");
 
     const { error: ce } = await db.rpc("complete_processing_job", {
       p_job: job.id,
@@ -82,6 +83,97 @@ async function processOne(): Promise<boolean> {
     rmSync(work, { recursive: true, force: true });
   }
   return true;
+}
+
+/** Streams a stored file to disk through a short-lived signed link. */
+async function download(bucket: "masters" | "previews", path: string, to: string) {
+  const url = await storage().signedGetUrl(bucket, path, 60 * 60);
+  if (!url) throw new Error(`sign ${bucket}: no link`);
+  const res = await fetch(url);
+  if (!res.ok || !res.body) throw new Error(`download ${bucket}: ${res.status}`);
+  await pipeline(Readable.fromWeb(res.body as never), createWriteStream(to));
+}
+
+/**
+ * Portfolio video: original (private) → web copy + poster (public). The copy
+ * gets a fresh name each time so a cached old link never shows a new video.
+ */
+async function processMediaOne(): Promise<boolean> {
+  const { data: job, error } = await db.rpc("claim_media_job");
+  if (error) throw error;
+  if (!job || !job.id) return false;
+
+  const work = mkdtempSync(join(tmpdir(), "dailie-web-"));
+  const t0 = Date.now();
+  const prefix = portfolioVideoPrefix(job.editor_id, job.project_id);
+  const stamp = Date.now().toString(36);
+  const videoPath = `${prefix}${stamp}.mp4`;
+  const posterPath = `${prefix}${stamp}.jpg`;
+  let uploaded = false;
+  try {
+    console.log(`[media ${job.id}] project ${job.project_id} (attempt ${job.attempts})`);
+    const input = join(work, "source");
+    await download("masters", job.source_path, input);
+    const output = join(work, "web.mp4");
+    const poster = join(work, "poster.jpg");
+    const { duration } = await renderWebCopy(input, output);
+    await renderWebPoster(output, poster, duration);
+
+    const store = storage();
+    await store.put("public-assets", videoPath, readFileSync(output), "video/mp4", "public, max-age=31536000, immutable");
+    await store.put("public-assets", posterPath, readFileSync(poster), "image/jpeg", "public, max-age=31536000, immutable");
+    uploaded = true;
+
+    const { data: applied, error: ce } = await db.rpc("complete_media_job", {
+      p_job: job.id,
+      p_source: job.source_path,
+      p_video_url: store.publicUrl(videoPath),
+      p_poster_url: store.publicUrl(posterPath),
+    });
+    if (ce) throw ce;
+    if (!applied) {
+      // The editor replaced or removed this video while it converted.
+      await store.remove("public-assets", [videoPath, posterPath]);
+      console.log(`[media ${job.id}] superseded; discarded the copy`);
+      return true;
+    }
+    // Earlier copies of this project's video and the original are no longer needed.
+    const { data: proj } = await db.from("portfolio_projects").select("thumbnail_url").eq("id", job.project_id).maybeSingle();
+    const keep = new Set([videoPath, posterPath, ...ownedPaths(proj?.thumbnail_url ?? null, prefix)]);
+    await cleanupPrefix("public-assets", prefix, keep);
+    await store.remove("masters", [job.source_path]);
+    console.log(`[media ${job.id}] ready in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error(`[media ${job.id}] failed: ${msg.slice(0, 500)}`);
+    if (uploaded) await storage().remove("public-assets", [videoPath, posterPath]).catch(() => undefined);
+    await db.rpc("fail_media_job", { p_job: job.id, p_source: job.source_path, p_error: friendlyMediaError(msg) });
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+  return true;
+}
+
+/** Paths under prefix that a stored public URL points at (an older poster kept as the thumbnail). */
+function ownedPaths(url: string | null, prefix: string) {
+  if (!url) return [];
+  const i = url.indexOf(prefix);
+  return i < 0 ? [] : [decodeURIComponent(url.slice(i).split("?")[0])];
+}
+
+async function cleanupPrefix(bucket: "public-assets", prefix: string, keep: Set<string>) {
+  const store = storage();
+  const stale = (await store.list(bucket, prefix)).map((o) => o.path).filter((p) => !keep.has(p));
+  if (stale.length) await store.remove(bucket, stale);
+}
+
+/** What the editor sees in the dashboard when a conversion fails. */
+function friendlyMediaError(msg: string) {
+  if (/Invalid data found|moov atom not found|could not find codec|does not contain any stream/i.test(msg)) {
+    return "We couldn't read this video file. Export it again as MP4 (H.264) or MOV and upload it.";
+  }
+  if (/download masters: 404/.test(msg)) return "The uploaded file is missing. Upload it again.";
+  return msg.slice(0, 2000);
 }
 
 async function notifyClient(deliverableId: string, version: number) {
@@ -105,10 +197,18 @@ async function notifyClient(deliverableId: string, version: number) {
   });
 }
 
+let lastSweep = 0;
+
 async function tick() {
   const { data, error } = await db.rpc("drain_all_retainer_queues");
   if (error) console.error("[drain]", error.message);
   else if (data) console.log(`[drain] unlocked ${data} waiting deliverable(s)`);
+  if (Date.now() - lastSweep > 24 * 60 * 60 * 1000) {
+    lastSweep = Date.now();
+    await abortStaleUploads()
+      .then((n) => n && console.log(`[sweep] cancelled ${n} unfinished upload(s)`))
+      .catch((e) => console.error("[sweep]", e instanceof Error ? e.message : e));
+  }
 }
 
 async function main() {
@@ -122,7 +222,8 @@ async function main() {
         lastTick = Date.now();
         await tick();
       }
-      const did = await processOne();
+      // Client previews first: a client is waiting on those.
+      const did = (await processOne()) || (await processMediaOne());
       if (!did) await new Promise((r) => setTimeout(r, POLL_MS));
     } catch (e) {
       console.error("[loop]", e instanceof Error ? e.message : e);

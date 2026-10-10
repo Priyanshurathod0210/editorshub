@@ -20,6 +20,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { run } from "../backend/src/delivery/watermark";
 import { createPortalLink } from "../backend/src/delivery/portal";
+import { storage } from "../backend/src/storage";
 
 const APP = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 const info = JSON.parse(readFileSync("demo-account.local.json", "utf8"));
@@ -156,20 +157,9 @@ async function main() {
   } finally {
     await browser.close();
     if (clientId && editorId) {
-      const { data: files } = await admin.storage.from("masters").list(`${editorId}`, { limit: 1000 });
-      void files;
       const { data: dels } = await admin.from("deliverables").select("id").eq("client_id", clientId);
       for (const d of dels ?? []) {
-        for (const bucket of ["masters", "previews"]) {
-          const walk = async (p: string): Promise<string[]> => {
-            const { data } = await admin.storage.from(bucket).list(p, { limit: 1000 });
-            const out: string[] = [];
-            for (const f of data ?? []) out.push(...(f.id ? [`${p}/${f.name}`] : await walk(`${p}/${f.name}`)));
-            return out;
-          };
-          const paths = await walk(`${editorId}/${d.id}`);
-          if (paths.length) await admin.storage.from(bucket).remove(paths);
-        }
+        for (const bucket of ["masters", "previews"] as const) await storage().removePrefix(bucket, `${editorId}/${d.id}`);
       }
       await admin.from("clients").delete().eq("id", clientId);
     }

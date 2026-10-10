@@ -1,10 +1,13 @@
 import "server-only";
 import { createAdminClient } from "../db/admin";
+import { portfolioSourcePrefix, storage } from "../storage";
 
 /**
  * Storage used by an editor, counted from what they upload: master versions
- * (the bulk) plus shop files and public assets read from Storage metadata.
- * Previews are ours to regenerate, so they don't count against the plan.
+ * (the bulk), portfolio video originals waiting to be converted, shop files
+ * and public assets (including portfolio video web copies) read from the
+ * store's own listing. Watermarked previews are ours to regenerate, so they
+ * don't count against the plan.
  */
 export async function storageUsedBytes(editorId: string): Promise<number> {
   const admin = createAdminClient();
@@ -15,19 +18,13 @@ export async function storageUsedBytes(editorId: string): Promise<number> {
     for (const r of data ?? []) total += Number(r.master_bytes ?? 0);
     if (!data || data.length < 1000) break;
   }
-  for (const bucket of ["shop-files", "public-assets"]) total += await folderBytes(bucket, editorId);
-  return total;
-}
-
-async function folderBytes(bucket: string, prefix: string): Promise<number> {
-  const admin = createAdminClient();
-  let sum = 0;
-  const { data } = await admin.storage.from(bucket).list(prefix, { limit: 1000 });
-  for (const f of data ?? []) {
-    if (f.id) sum += Number((f.metadata as { size?: number } | null)?.size ?? 0);
-    else sum += await folderBytes(bucket, `${prefix}/${f.name}`);
-  }
-  return sum;
+  const store = storage();
+  const sizes = await Promise.all([
+    store.prefixBytes("shop-files", editorId),
+    store.prefixBytes("public-assets", editorId),
+    store.prefixBytes("masters", portfolioSourcePrefix(editorId)),
+  ]);
+  return total + sizes.reduce((a, b) => a + b, 0);
 }
 
 export const GB = 1024 ** 3;
