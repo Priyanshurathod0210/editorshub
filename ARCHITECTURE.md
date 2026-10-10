@@ -8,21 +8,25 @@
                          │          └─ host = root ── Supabase session refresh ──► /, /dashboard, /admin, /c/<token>, /api   │
                          │                                                                                                   │
                          │  Server components + server actions                   Route handlers                              │
-                         │   dashboard (RLS client, as the editor)               /api/uploads/sign   signed upload URLs      │
+                         │   dashboard (RLS client, as the editor)               /api/uploads/{sign,multipart} uploads       │
                          │   client portal (service role, scoped by token)       /api/pay/{order,verify,simulate}            │
                          │   editor sites (service role, published only)         /api/webhooks/razorpay/{editorId,platform}  │
+                         │                                                       /api/media/<path>  public files (redirect)  │
                          │                                                       /api/shop/{order,verify}  /api/contact      │
                          │                                                       /c/<token>/download/<id>  /o/<token>        │
                          └───────────────┬───────────────────────────────┬──────────────────────────────┬───────────────────┘
                                          │                               │                              │
                               Supabase (Postgres + RLS,        Razorpay REST (editor's           Resend (email,
-                              Auth, Storage buckets)           own keys / platform keys)          dev allow-list)
+                              Auth)  ·  Backblaze B2 (files,   own keys / platform keys)          dev allow-list)
+                              S3 API; browser uploads direct)
                                          ▲
                                          │ service role
                          ┌───────────────┴──────────────┐
                          │ worker (npm run worker)       │  claim_processing_job() → download master → ffmpeg
                          │ separate long-running process │  burn-in watermark → upload preview/poster → complete
-                         └──────────────────────────────┘  + drain_all_retainer_queues() every minute
+                         └──────────────────────────────┘  claim_media_job() → portfolio video web copy + poster
+                                                            + drain_all_retainer_queues() every minute
+                                                            + cancel unfinished uploads daily
 ```
 
 ## Code map
@@ -41,15 +45,17 @@ dailie/
 │  ├─ src/
 │  │  ├─ billing/            invoices, settlement, retainers, platform plans
 │  │  ├─ payments/           Razorpay REST + signatures, checkout verification, webhooks
-│  │  ├─ delivery/           client portal tokens, storage signing, ffmpeg watermark
+│  │  ├─ delivery/           client portal tokens, storage signing, ffmpeg watermark + web copies
+│  │  ├─ storage/            file store: B2 (S3 API) or Supabase, presigned uploads (docs/STORAGE.md)
+│  │  ├─ portfolio/          uploaded portfolio videos (queue, clean up)
 │  │  ├─ shop/               shop fulfilment and download links
 │  │  ├─ notifications/      email (Resend, dev allow-list) and event emails
 │  │  ├─ security/           encryption, token hashing, rate limiting
 │  │  ├─ domain/             money, tenant/host rules, consent text
 │  │  ├─ db/                 service-role client, row types
 │  │  └─ config/             environment access
-│  ├─ worker/worker.ts       background worker (watermark renders, retainer queue)
-│  └─ supabase/migrations/   0001 tables · 0002 RLS · 0003 unlock rule + money transitions · 0004 buckets · 0005 shop downloads
+│  ├─ worker/worker.ts       background worker (watermark renders, portfolio video copies, retainer queue)
+│  └─ supabase/migrations/   0001 tables · 0002 RLS · 0003 unlock rule + money transitions · 0004 buckets · 0005 shop downloads · 0006 portfolio video jobs
 ├─ tests/                    db/ (SQL state machine + RLS in PGlite), unit/ (payments, crypto, routing, ffmpeg)
 ├─ scripts/                  dev runner, db push, live e2e, checkout test, demo seed, screenshots
 └─ docs/                     build log, decisions
@@ -111,11 +117,23 @@ idempotent by payment id; closes finished cycles; applies rollover; drains waiti
 
 ## Uploads and previews
 
-Browser → `/api/uploads/sign` (ownership, plan, type/size) → one-shot signed upload URL →
-direct upload to Storage → `registerVersion` server action → `register_version()` queues a
-`processing_jobs` row. The worker claims jobs with `FOR UPDATE SKIP LOCKED` (so several
+Files live on Backblaze B2 (one private bucket, S3 API), or on Supabase Storage when B2 isn't
+configured; `backend/src/storage` hides the difference. Full detail: `docs/STORAGE.md`.
+
+Browser → `/api/uploads/sign` (ownership, plan, type/size, quota; server picks the path) →
+a presigned PUT signed for the exact size, or for big files a multipart upload in signed,
+size-locked parts that resumes after an interruption (`/api/uploads/multipart`; the server lists
+the parts itself before completing) → `registerVersion` server action (records the size storage
+reports) → `register_version()` queues a `processing_jobs` row. The worker claims jobs with `FOR UPDATE SKIP LOCKED` (so several
 workers are safe), renders with bundled ffmpeg, uploads to `previews/<editor>/<deliverable>/<version>/`,
 and completes the job (3 attempts, then `failed`; stale locks re-claimed after 30 minutes).
+
+Portfolio videos: an uploaded original (private, `masters/<editor>/portfolio/`) is queued with
+`queue_media_job()`; the worker claims it, makes a 1080p H.264 web copy and poster in
+`public-assets/<editor>/work-video/<project>/`, and `complete_media_job()` points the project's
+`video_url` at it (only if the editor hasn't uploaded something else meanwhile). The original
+is then deleted. Public files are served by `/api/media/<path>`, a cached redirect to a signed
+link, so stored URLs don't depend on the store.
 
 ## Multi-tenancy
 
@@ -129,7 +147,7 @@ and completes the job (3 attempts, then `failed`; stale locks re-claimed after 3
 
 ## Deployment (not done yet: needs Priyanshu's go-ahead)
 
-1. Supabase: run migrations `0001`–`0005` (`npm run db:push`),
+1. Supabase: run migrations `0001`–`0006` (`npm run db:push`),
    set Auth Site URL + redirect URLs, configure SMTP (Resend) for auth emails.
 2. Web: Vercel (or any Node host). Set env vars from `.env.local` with production values;
    `NEXT_PUBLIC_ROOT_DOMAIN` = the real root domain; wildcard domain on the project.

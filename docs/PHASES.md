@@ -316,3 +316,41 @@ starting with clients.
 - **Bugs**: on the old address, the site link in the dashboard pointed at
   `<slug>.dailies.priyanshurathod.com`, which never resolved. It works on dailie.si once
   `NEXT_PUBLIC_ROOT_DOMAIN=dailie.si` is set in Vercel.
+
+## Phase 17: Files on Backblaze B2, and uploaded portfolio videos (2026-10-10)
+
+- **Built**:
+  - A storage layer (`backend/src/storage`) with two drivers: Backblaze B2 through its S3 API,
+    and Supabase Storage, which stays in use until the `S3_*` variables are set. Every file path
+    is unchanged, so database rows keep pointing at the right files after the move.
+  - Browser-direct uploads to B2: one presigned PUT for files up to 32 MB, and for bigger ones a
+    multipart upload in 16 MB+ parts, three at a time, each part signed for its exact size,
+    retried with backoff, and resumed after an interruption from the parts the server says
+    already arrived. The server completes it only after checking every part's size itself.
+  - `/api/media/<path>`: public images and portfolio videos through a cached redirect to a signed
+    link, limited to the public folders.
+  - Portfolio video uploads (Work → project): MP4/MOV up to 10 GB, converted by the worker to a
+    1080p H.264 web copy plus a poster (thumbnail if none is set); the original is deleted after.
+    Migration 0006 adds `media_jobs` with service-role-only functions; replacing, removing or
+    deleting a project's video cleans up its files.
+  - `registerVersion` records the size storage reports instead of the size the browser sent.
+  - `npm run storage:setup` (creates or checks the bucket, sets upload CORS and keep-latest
+    lifecycle, then tests uploads, signed links, size enforcement and deletes) and
+    `npm run storage:migrate` (copies Supabase files across, optionally rewrites stored URLs).
+  - The worker cancels unfinished multipart uploads daily. Guide: `docs/STORAGE.md`.
+- **Decided**: D-29 (Backblaze B2 through the S3 API, one private bucket, redirects for public files).
+- **Bugs**:
+  - Found while testing the uploader in Chromium: a part waiting to retry still went out after the
+    upload was cancelled, because the cancel was checked only before the wait. It's now checked
+    after the wait and at the start of each request.
+  - A project's form kept the previous upload after "Add project" reset it, so the next project
+    would have re-sent the same file. File fields now reset with their form, and the form can't
+    be submitted while a file is still uploading.
+- **Verified**: typecheck, lint and tests pass, including 7 new database tests for the video
+  queue and its permissions and the web copy render (4K landscape, vertical, small, no audio, a
+  broken file). The S3 flow (put, list, signed links, versioned deletes, single and multipart
+  uploads, resume, completion checks, abandoned-upload cleanup) was run against a local
+  S3-compatible server, and the browser uploader in headless Chromium against it, with an
+  injected failure and a cancel then resume (bytes compared after). Not yet run against live B2:
+  `npm run storage:setup` does that on Priyanshu's laptop once the key is in `.env.local`. The
+  local server doesn't check signatures, so size enforcement is checked by `storage:setup` on B2.

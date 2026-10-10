@@ -63,6 +63,21 @@ export type PortfolioProject = {
   sort_order: number;
 };
 
+/** Conversion of an uploaded portfolio video (see migration 0006). */
+export type MediaJob = {
+  id: string;
+  editor_id: string;
+  project_id: string;
+  source_path: string;
+  source_bytes: number;
+  source_name: string | null;
+  status: "pending" | "processing" | "ready" | "failed";
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Testimonial = { id: string; editor_id: string; quote: string; author: string; role: string | null; published: boolean; sort_order: number };
 
 export type Client = { id: string; editor_id: string; name: string; email: string | null; company: string | null; phone: string | null; notes: string | null; archived: boolean; created_at: string };

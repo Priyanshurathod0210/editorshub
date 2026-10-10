@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "../db/admin";
 import { platformGateway, razorpay } from "../payments/razorpay";
+import { BUCKETS, storage, type Bucket } from "../storage";
 
 /**
  * Data rights for editors (privacy policy: "Creators can export or delete
@@ -46,19 +47,8 @@ export async function exportEditorData(editorId: string) {
   return out;
 }
 
-async function removeFolder(bucket: string, prefix: string) {
-  const admin = createAdminClient();
-  const files: string[] = [];
-  const walk = async (p: string) => {
-    const { data } = await admin.storage.from(bucket).list(p, { limit: 1000 });
-    for (const f of data ?? []) {
-      if (f.id) files.push(`${p}/${f.name}`);
-      else await walk(`${p}/${f.name}`);
-    }
-  };
-  await walk(prefix);
-  for (let i = 0; i < files.length; i += 100) await admin.storage.from(bucket).remove(files.slice(i, i + 100));
-  return files.length;
+async function removeFolder(bucket: Bucket, prefix: string) {
+  return storage().removePrefix(bucket, prefix);
 }
 
 /**
@@ -74,7 +64,7 @@ export async function deleteEditorAccount(editorId: string, ownerId: string) {
     await razorpay.cancelSubscription(gw, sub.razorpay_subscription_id, false).catch((e) => console.error("[account.delete] cancel sub", e));
   }
   let files = 0;
-  for (const bucket of ["masters", "previews", "public-assets", "shop-files"]) files += await removeFolder(bucket, editorId);
+  for (const bucket of BUCKETS) files += await removeFolder(bucket, editorId);
   const { error } = await admin.auth.admin.deleteUser(ownerId);
   if (error) throw new Error(error.message);
   return { files };

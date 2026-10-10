@@ -20,6 +20,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { run } from "../backend/src/delivery/watermark";
 import { encryptSecret } from "../backend/src/security/crypto";
 import { createPortalLink } from "../backend/src/delivery/portal";
+import { BUCKETS, storage } from "../backend/src/storage";
+import { beginUpload } from "../backend/src/storage/uploads";
 
 const APP = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -136,12 +138,17 @@ async function main() {
     const versions: Record<string, string> = {};
     for (const d of all) {
       const path = `${editorId}/${d.id}/${randomUUID()}.mp4`;
-      const signed = await must(admin.storage.from("masters").createSignedUploadUrl(path), "sign upload");
-      const up = await admin.storage.from("masters").uploadToSignedUrl(path, signed.token, masterBytes, { contentType: "video/mp4" });
-      if (up.error) throw up.error;
+      const plan = await beginUpload({ bucket: "masters", path, contentType: "video/mp4", size: masterBytes.length, editorId });
+      if (plan.driver === "supabase") {
+        const up = await admin.storage.from("masters").uploadToSignedUrl(path, plan.token, masterBytes, { contentType: "video/mp4" });
+        if (up.error) throw up.error;
+      } else if (plan.mode === "single") {
+        const res = await fetch(plan.url, { method: "PUT", headers: plan.headers, body: masterBytes });
+        if (!res.ok) throw new Error(`upload ${res.status}: ${await res.text()}`);
+      } else throw new Error("test master unexpectedly needs a multipart upload");
       versions[d.id] = await must(admin.rpc("register_version", { p_deliverable: d.id, p_master_path: path, p_bytes: masterBytes.length, p_notes: null }), "register");
     }
-    check("masters uploaded via signed upload URLs", true, `${all.length} files`);
+    check(`masters uploaded via signed upload URLs (${storage().kind})`, true, `${all.length} files`);
 
     // ── Worker renders the watermarked previews ──────────────────────────────
     const worker = spawn(process.execPath, ["--import", "tsx", "--conditions=react-server", "--env-file=.env.local", "backend/worker/worker.ts"], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, WORKER_POLL_MS: "1000" } });
@@ -157,9 +164,10 @@ async function main() {
     worker.kill();
     check("worker rendered every preview", ready === all.length, `${ready}/${all.length}${ready < all.length ? `; log: ${workerLog.slice(-400)}` : ""}`);
     const v1 = await must(admin.from("deliverable_versions").select("*").eq("id", versions[d1.id]).single(), "v1");
-    const pv = await must(admin.storage.from("previews").createSignedUrl(v1.preview_path, 60), "preview url");
+    const pv = await storage().signedGetUrl("previews", v1.preview_path, 60);
+    if (!pv) throw new Error("preview url");
     const pvFile = join(work, "preview.mp4");
-    const buf = Buffer.from(await (await fetch(pv.signedUrl)).arrayBuffer());
+    const buf = Buffer.from(await (await fetch(pv)).arrayBuffer());
     (await import("node:fs")).writeFileSync(pvFile, buf);
     const probe = await run(["-hide_banner", "-i", pvFile, "-f", "null", "-"]).catch((e) => String(e));
     check("preview is a 720p re-render (not the master)", /1280x720/.test(probe) && buf.length !== masterBytes.length);
@@ -280,21 +288,7 @@ async function main() {
   } finally {
     // ── Cleanup: storage objects, then the user (cascades the whole tenant) ──
     if (editorId) {
-      for (const bucket of ["masters", "previews"]) {
-        const { data: dirs } = await admin.storage.from(bucket).list(editorId, { limit: 100 });
-        for (const d of dirs ?? []) {
-          const { data: files } = await admin.storage.from(bucket).list(`${editorId}/${d.name}`, { limit: 100 });
-          const paths: string[] = [];
-          for (const f of files ?? []) {
-            if (f.id) paths.push(`${editorId}/${d.name}/${f.name}`);
-            else {
-              const { data: inner } = await admin.storage.from(bucket).list(`${editorId}/${d.name}/${f.name}`, { limit: 100 });
-              for (const g of inner ?? []) paths.push(`${editorId}/${d.name}/${f.name}/${g.name}`);
-            }
-          }
-          if (paths.length) await admin.storage.from(bucket).remove(paths);
-        }
-      }
+      for (const bucket of BUCKETS) await storage().removePrefix(bucket, editorId);
     }
     await admin.auth.admin.deleteUser(uid);
     rmSync(work, { recursive: true, force: true });

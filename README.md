@@ -46,6 +46,7 @@ cp .env.example .env.local      # then fill it in (see below)
 | `NEXT_PUBLIC_ROOT_DOMAIN` | Editor sites live at `<slug>.<this>`. Dev: `localhost:3000`. |
 | `APP_ENCRYPTION_KEY` | 32 random bytes, base64. Encrypts editors' Razorpay secrets and stored link tokens. `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
 | `PAYMENTS_SIMULATOR` | `1` enables the dev-only "Simulate payment" button. Ignored in production. |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | File storage on Backblaze B2. Without them, files stay on Supabase Storage. Setup: `docs/STORAGE.md`. |
 
 ### Database
 
@@ -53,7 +54,7 @@ Migrations are plain SQL in `backend/supabase/migrations`, applied in order:
 
 ```bash
 npm run db:push            # add -- --dry-run to preview
-# or paste 0001 → 0005 into the Supabase SQL editor, in order
+# or paste 0001 → 0006 into the Supabase SQL editor, in order
 ```
 
 Then in the Supabase dashboard:

@@ -1,17 +1,9 @@
 import "server-only";
-import { createAdminClient } from "../db/admin";
+import { storage } from "../storage";
 
-/** Short-lived signed URL for a private object. */
+/** Short-lived signed URL for a private object (Backblaze B2 or Supabase, see backend/src/storage). */
 export async function signedUrl(bucket: "masters" | "previews" | "shop-files", path: string | null, ttlSeconds: number, downloadName?: string) {
-  if (!path) return null;
-  const { data, error } = await createAdminClient()
-    .storage.from(bucket)
-    .createSignedUrl(path, ttlSeconds, downloadName ? { download: downloadName } : undefined);
-  if (error) {
-    console.error("[storage.sign]", bucket, error.message);
-    return null;
-  }
-  return data.signedUrl;
+  return storage().signedGetUrl(bucket, path, ttlSeconds, downloadName);
 }
 
 /** Previews stream for a working session; downloads are one-click fresh links. */

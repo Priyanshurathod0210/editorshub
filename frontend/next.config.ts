@@ -6,6 +6,14 @@ import path from "node:path";
 const repoRoot = path.join(__dirname, "..");
 const isProd = process.env.NODE_ENV === "production";
 const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+// Browsers upload straight to the S3 endpoint (Backblaze B2), see backend/src/storage.
+const s3 = (() => {
+  try {
+    return process.env.S3_ENDPOINT ? new URL(/^https?:\/\//.test(process.env.S3_ENDPOINT) ? process.env.S3_ENDPOINT : `https://${process.env.S3_ENDPOINT}`).origin : "";
+  } catch {
+    return "";
+  }
+})();
 
 // Content Security Policy. Shipped as Report-Only first so it can't break
 // Razorpay checkout or embeds; switch the header name to enforce once the
@@ -17,7 +25,7 @@ const csp = [
   `img-src 'self' data: blob: ${supabase} https:`,
   `media-src 'self' blob: ${supabase} https:`,
   "font-src 'self' data:",
-  `connect-src 'self' ${supabase} https://*.razorpay.com`,
+  `connect-src 'self' ${supabase} ${s3} https://*.razorpay.com`,
   // 'self': the landing page shows the template samples (/demo/*) live in iframes.
   "frame-src 'self' https://*.razorpay.com https://www.youtube-nocookie.com https://player.vimeo.com",
   "form-action 'self' https://*.razorpay.com",

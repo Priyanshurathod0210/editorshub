@@ -38,10 +38,22 @@ through this product, so every item here has a test or a code pointer.
   replays, voids, caps, dunning, cancellation).
 
 ### Files
-- Buckets `masters`, `previews`, `shop-files` are private with **no** storage policies for
-  anon/authenticated. Uploads use one-shot signed upload URLs minted after ownership, plan,
-  MIME and size checks, with server-chosen paths (`<editor>/<deliverable>/<uuid>.<ext>`);
-  `registerVersion` refuses any path outside that prefix.
+- Files live in one **private** Backblaze B2 bucket (or private Supabase buckets when B2 isn't
+  configured). Nothing is publicly listable or readable; every read is a short-lived signed link
+  minted by the server after its own checks. The B2 key is server-only.
+- Uploads go straight from the browser to storage after `/api/uploads/sign` checks ownership,
+  plan, MIME, size and quota and picks the path (`<editor>/<deliverable>/<uuid>.<ext>`). Each
+  presigned PUT, and each part of a multipart upload, is signed for its exact `Content-Length`,
+  so a browser can't store more than it was approved (and charged quota) for. Multipart uploads
+  are named by an HMAC-signed ticket bound to the editor and expiring after 7 days; the server
+  lists the stored parts itself and checks every size before completing. `registerVersion`
+  refuses any path outside the deliverable's prefix and records the size storage reports.
+- `/api/media/<path>` serves only the public folders (avatars, thumbnails, covers, portfolio
+  video web copies), by redirect to a signed link on the storage host, never our origin.
+  Masters, previews, shop files and portfolio originals can't be reached through it.
+- Portfolio video originals are queued only by `queue_media_job()` (service role), which
+  re-checks that the path sits in the editor's own `portfolio/` folder; editors can read their
+  `media_jobs` rows and write none.
 - Previews are watermarked in the pixels (ffmpeg), 720p, with the client's name and a
   timecode burn. Screen recording can't be prevented by anyone; the watermark makes it useless.
 - Masters are only ever served by `/c/<token>/download/<id>`, which re-checks the token, the

@@ -3,7 +3,7 @@ import { requireEditor } from "@/server/auth";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PageHeader, Section } from "@/components/ui";
 import { Icon } from "@/components/icons/icon";
-import type { PortfolioProject } from "@backend/db/types";
+import type { MediaJob, PortfolioProject } from "@backend/db/types";
 import { deleteProject, updateProject } from "../actions";
 import { ProjectFields } from "../project-fields";
 import "../../site/site.css";
@@ -13,6 +13,7 @@ export default async function EditProject({ params }: PageProps<"/dashboard/work
   const { supabase } = await requireEditor();
   const { data } = await supabase.from("portfolio_projects").select("*").eq("id", id).maybeSingle<PortfolioProject>();
   if (!data) notFound();
+  const { data: job } = await supabase.from("media_jobs").select("status,last_error").eq("project_id", id).maybeSingle<Pick<MediaJob, "status" | "last_error">>();
   const ratio = data.aspect.replace(":", " / ");
   return (
     <>
@@ -30,7 +31,7 @@ export default async function EditProject({ params }: PageProps<"/dashboard/work
       <div className="st-proj">
         <Section title="Details">
           <ActionForm action={updateProject.bind(null, id)}>
-            <ProjectFields p={data} />
+            <ProjectFields p={data} job={job} />
             <div className="mt-5">
               <Submit>Save</Submit>
             </div>
@@ -56,7 +57,7 @@ export default async function EditProject({ params }: PageProps<"/dashboard/work
       <div className="dash-danger mt-6">
         <div>
           <p className="dash-danger-h">Delete this project</p>
-          <p className="dash-danger-b">Removes it from your portfolio. The video file itself stays wherever it&apos;s hosted.</p>
+          <p className="dash-danger-b">Removes it from your portfolio, along with any video you uploaded for it. Videos linked from YouTube or Vimeo stay there.</p>
         </div>
         <form action={deleteProject.bind(null, id)}>
           <button className="btn btn-danger">
