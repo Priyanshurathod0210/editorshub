@@ -5,66 +5,122 @@ background work: watermarked previews, portfolio video web copies, the retainer 
 daily upload cleanup. Dailie needs **one** of it running. Several can run at once (jobs are
 claimed with `FOR UPDATE SKIP LOCKED`), which only makes renders finish sooner.
 
-It can't run on Vercel. It runs anywhere from `worker.Dockerfile`.
+It can't run on Vercel. It runs anywhere from `worker.Dockerfile`. Where it runs now: an Oracle
+Cloud Always Free server (decision D-30).
 
-## On Render's free tier
+## Oracle Cloud Always Free (the setup we use)
 
-Render's free instances are for web services only, and a free web service sleeps after 15 minutes
-without an incoming request. The worker works around both: when Render sets `PORT`, it answers
-`GET /` with a short status (`{"ok":true,"busy":false,...}`), so it counts as a web service, and
-a free uptime pinger hitting that URL every 5 minutes keeps it awake.
+An ARM server with 4 CPUs and 24 GB of memory, free with no time limit. Two scripts in
+`scripts/server/` do the server side:
 
-One account is enough. A workspace gets 750 free instance hours a month and one service running
-all month uses at most 744. Don't spread the worker over extra accounts to get more hours:
-there's nothing to gain with one worker, and Render can suspend accounts at its discretion.
+- `install-worker.sh` (run once): installs Docker and git, makes a read-only GitHub deploy key,
+  clones the repo to `/opt/dailie`, builds the worker image, starts it (it restarts by itself
+  after a crash or a reboot), and turns on automatic updates.
+- `update-worker.sh` (run every 5 minutes by a timer): when `main` has new commits, it builds
+  the new image while the old worker keeps running, waits until no render is in progress, then
+  swaps them. Pushing to `main` is all a deploy takes, like Vercel.
 
-**What to expect.** A free instance has 0.1 CPU and 512 MB of memory. Renders run, but slowly:
-roughly 25 times slower than the video's own length for a 1080p source (an estimate from timing
-the renders on one full core and scaling to 0.1). A 5 minute cut can take around two hours. The
-instance also restarts at Render's discretion; a job interrupted that way is picked up again
-after 60 minutes. Fine for testing with a few videos, not for real editors' client deliveries.
+The worker's status is at `http://127.0.0.1:8080/` on the server only; nothing is open to the
+internet except SSH.
+
+### The catches
+
+- **Idle servers get reclaimed.** On a free account Oracle stops a server whose CPU, network and
+  memory all stay under 20% for 7 days, and the worker is idle most of the time. Upgrading the
+  account to **Pay As You Go** stops that, and it still costs nothing inside the free limits.
+- **Sign-up checks a card.** Some Indian debit cards are refused; a credit card is more reliable.
+- **The free ARM servers are often "out of capacity"** in busy regions. The home region can't be
+  changed after sign-up.
+- **The server is ours to look after.** The scripts handle deploys and restarts; Ubuntu installs
+  security updates by itself.
 
 ### Steps (Priyanshu)
 
-1. **Render** → **New** → **Web Service** → connect GitHub and pick `editorshub`.
-2. Settings:
-   - Branch: `main`. Root directory: empty.
-   - Language: **Docker**. Dockerfile path: `./worker.Dockerfile`.
-   - Region: **Frankfurt (EU Central)**, next to the B2 bucket (`eu-central-003`).
-   - Instance type: **Free**.
-3. **Environment variables**, copied from your `.env.local`:
-   `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`,
-   `APP_ENCRYPTION_KEY`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
-   Then these with live values (not your laptop's localhost ones):
-   `NEXT_PUBLIC_APP_URL=https://dailie.si`, `NEXT_PUBLIC_ROOT_DOMAIN=dailie.si`.
-   And `FFMPEG_THREADS=1`, which stops ffmpeg from running out of the 512 MB of memory.
-   The image sets `NODE_ENV=production`, so the worker emails real clients (no dev allowlist).
-4. **Advanced** → Health Check Path: `/`. Then **Deploy Web Service**.
-5. The **Logs** tab should show `worker up` and `health on :10000`. Opening
-   `https://<your-service>.onrender.com/` should show `{"ok":true,...}`.
-6. **UptimeRobot** (uptimerobot.com, free): **New monitor** → HTTP(s), URL
-   `https://<your-service>.onrender.com/`, interval **5 minutes**. This keeps it awake, and it
-   emails you if the worker stops answering.
-7. Your laptop worker can keep running alongside it or be stopped. Both are safe.
+**1. Sign up** at [oracle.com/cloud/free](https://www.oracle.com/cloud/free/). Home region:
+**India West (Mumbai)** or **India South (Hyderabad)**. Oracle checks the card with a small
+temporary charge that it refunds.
 
-Every push to `main` redeploys it, like Vercel.
+**2. Upgrade to Pay As You Go.** Menu → **Billing & Cost Management** → **Upgrade and Manage
+Payment** → **Pay As You Go**. It can take a few minutes to an hour to go through. Then
+**Billing & Cost Management** → **Budgets** → **Create Budget**: amount ₹100 (or $1), alert at
+1% of actual spend to your email. Anything above zero means something outside the free tier.
 
-## When real editors use it
+**3. Create the server.** Menu → **Compute** → **Instances** → **Create instance**:
 
-Pick one of these, in order of preference:
+- Name: `dailie-worker`.
+- Image: **Change image** → **Canonical Ubuntu** → **24.04** (not "Minimal").
+- Shape: **Change shape** → **Ampere** → `VM.Standard.A1.Flex`, **4 OCPUs**, **24 GB** memory.
+- Networking: keep the defaults (a new virtual cloud network with a public subnet) and keep
+  **Automatically assign public IPv4 address** on.
+- SSH keys: **Generate a key pair for me** → **Save private key**. Keep this file safe; it's the
+  only way into the server.
+- Boot volume: the default size is fine.
 
-- **Oracle Cloud Always Free**: an ARM VM with up to 4 CPUs and 24 GB of memory, free with no
-  time limit, with about 40 times the CPU of Render's free instance. It needs a card
-  for identity checks at sign-up, sometimes has no free capacity in a region, and is set up as a
-  plain Linux server (Docker, then `docker run` with the env vars above).
-- **Render Starter background worker** (about $7 a month, 0.5 CPU, no pinger needed): same
-  steps, but **New → Background Worker** and no health check.
-- **Your laptop**, as now, while it's on.
+Click **Create**. If it says **Out of capacity**, pick another availability domain at the top of
+the form and try again, or try again later; capacity frees up through the day. 2 OCPUs and 12 GB
+also works if 4 won't fit.
+
+When it shows **Running**, copy its **Public IP address**.
+
+**4. Copy the setup script to the server.** In PowerShell on your laptop, after `git pull` in
+`C:\hub` (replace the key path and IP with yours):
+
+```
+icacls "C:\Users\<you>\Downloads\ssh-key.key" /inheritance:r /grant:r "$($env:USERNAME):(R)"
+scp -i "C:\Users\<you>\Downloads\ssh-key.key" C:\hub\scripts\server\install-worker.sh ubuntu@<IP>:
+ssh -i "C:\Users\<you>\Downloads\ssh-key.key" ubuntu@<IP>
+```
+
+The first line stops Windows refusing a key that other accounts could read. Answer `yes` the
+first time `scp` asks about the server's fingerprint. The last line logs you in to the server.
+
+**5. Run the script** on the server: `bash install-worker.sh`. It stops twice to ask for things:
+
+- **A deploy key.** It prints a key starting with `ssh-ed25519`. GitHub → `editorshub` →
+  **Settings** → **Deploy keys** → **Add deploy key**: title `dailie-worker`, paste the key,
+  leave **Allow write access** off. Run `bash install-worker.sh` again.
+- **Settings.** Run `nano /etc/dailie/worker.env` and fill in the empty values from your
+  `.env.local` (same names). Paste with a right-click, save with Ctrl+O then Enter, exit with
+  Ctrl+X. No quotes needed. `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_ROOT_DOMAIN` are already set
+  to the live site; keep them. Run `bash install-worker.sh` again.
+
+The last run builds the worker (a few minutes the first time) and ends with
+`{"ok":true,"busy":false,...}`. That's it running.
+
+**6. Your laptop worker** can keep running or be stopped. Both are safe together.
+
+### Looking after it
+
+```
+ssh -i "<key>" ubuntu@<IP>                  # log in
+sudo docker logs -f dailie-worker           # watch what it's doing (Ctrl+C to stop watching)
+curl http://127.0.0.1:8080/                 # status
+journalctl -u dailie-worker-update -n 20    # recent deploys
+/usr/local/bin/dailie-worker-update --force # rebuild and restart now
+nano /etc/dailie/worker.env                 # change settings, then the line above
+```
+
+## Render's free tier (fallback)
+
+Render's free instances are for web services only, and a free web service sleeps after 15 minutes
+without an incoming request. The worker supports it anyway: when `PORT` is set it answers
+`GET /` with its status, and a free uptime pinger hitting that every 5 minutes keeps it awake.
+One account is enough (750 free hours a month; running all month uses at most 744).
+
+A free instance has 0.1 CPU and 512 MB of memory, so renders take roughly 25 times the video's
+length at 1080p (an estimate from timing renders on one full core and scaling to 0.1): a 5
+minute cut can take around two hours. Set `FFMPEG_THREADS=1` there, or ffmpeg runs out of memory.
+
+Steps: Render → **New** → **Web Service** → `editorshub`, Language **Docker**, Dockerfile path
+`./worker.Dockerfile`, instance **Free**, the env vars from the Oracle settings file above plus
+`FFMPEG_THREADS=1`, Health Check Path `/`. Then an UptimeRobot HTTP monitor on
+`https://<service>.onrender.com/` every 5 minutes. A Render **Background Worker** on Starter
+(about $7 a month) needs no pinger and no port.
 
 ## Variables
 
 | Var | What |
 |---|---|
-| `PORT` | Set by the host. When present, the worker answers `GET /` with its status. |
+| `PORT` | Set by the host (or by `update-worker.sh` as 8080). When present, the worker answers `GET /` with its status. |
 | `FFMPEG_THREADS` | Optional. Caps ffmpeg's encoder threads; `1` on small instances. |
 | `WORKER_POLL_MS` | Optional. How often an idle worker checks for jobs (default 3000). |
