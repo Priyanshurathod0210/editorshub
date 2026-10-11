@@ -2,11 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { requireEditor } from "@/server/auth";
 import { attempt, check, optStr, str } from "@/server/actions";
 import type { ActionResult } from "@/components/action-form";
 import type { PortfolioProject } from "@backend/db/types";
 import { deleteProjectFiles, discardProjectVideo, isOwnWebCopy, queueProjectVideo } from "@backend/portfolio/video";
+import { kickWorker } from "@backend/delivery/worker-kick";
 
 const ASPECTS = ["16:9", "9:16", "1:1", "4:5", "2.39:1"];
 
@@ -45,7 +47,10 @@ export async function createProject(_: ActionResult, fd: FormData): Promise<Acti
     const { count } = await supabase.from("portfolio_projects").select("id", { count: "exact", head: true });
     const { data, error } = await supabase.from("portfolio_projects").insert({ ...f, editor_id: editor.id, sort_order: count ?? 0 }).select("id").single<{ id: string }>();
     check(error);
-    if (upload && data) await queueProjectVideo(editor.id, data.id, upload);
+    if (upload && data) {
+      await queueProjectVideo(editor.id, data.id, upload);
+      after(kickWorker);
+    }
     revalidatePath("/dashboard/work");
     revalidatePath("/", "layout");
     return upload ? "Project added. Your video is being prepared for the web and appears on your site when it's ready." : "Project added.";
@@ -68,6 +73,7 @@ export async function updateProject(id: string, _: ActionResult, fd: FormData): 
       const { error } = await supabase.from("portfolio_projects").update(rest).eq("id", id);
       check(error);
       await queueProjectVideo(editor.id, id, upload);
+      after(kickWorker);
       revalidatePath(`/dashboard/work/${id}`);
       revalidatePath("/", "layout");
       return "Saved. Your new video is being prepared for the web and replaces the current one when it's ready.";

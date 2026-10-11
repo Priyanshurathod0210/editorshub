@@ -14,7 +14,7 @@ export default function Privacy() {
       <h2>How it&apos;s used</h2>
       <p>Only to run the service: rendering previews, sending the emails you&apos;d expect (review links, invoices, receipts), preventing abuse and keeping an audit trail of payments and unlocks.</p>
       <h2>Who else sees it</h2>
-      <p>Our processors: Supabase (database), Backblaze (file storage), Resend (email) and Razorpay (payments). We don&apos;t sell data or use it for advertising.</p>
+      <p>Our processors: Supabase (database), Backblaze (file storage), Modal (video processing), Resend (email) and Razorpay (payments). We don&apos;t sell data or use it for advertising.</p>
       <h2>Your choices</h2>
       <p>Creators can export or delete their data at any time. Clients can ask the creator, or us, to delete their notes and details.</p>
       <h2>Contact</h2>

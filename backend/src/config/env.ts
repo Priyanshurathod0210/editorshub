@@ -23,6 +23,9 @@ export const env = {
   razorpayKeySecret: () => process.env.RAZORPAY_KEY_SECRET ?? "",
   razorpayWebhookSecret: () => process.env.RAZORPAY_WEBHOOK_SECRET ?? "",
   encryptionKey: () => req("APP_ENCRYPTION_KEY"),
+  /** On-demand worker (docs/WORKER.md). Unset: the worker finds jobs on its own schedule. */
+  workerKickUrl: () => process.env.WORKER_KICK_URL ?? "",
+  workerKickSecret: () => process.env.WORKER_KICK_SECRET ?? "",
   isProd: () => process.env.NODE_ENV === "production",
   /** Dev-only fake checkout. Hard-off in production regardless of the flag. */
   simulatorEnabled: () => process.env.NODE_ENV !== "production" && process.env.PAYMENTS_SIMULATOR === "1",
