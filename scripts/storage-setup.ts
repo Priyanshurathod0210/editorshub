@@ -22,7 +22,8 @@ const config: S3Config = (() => {
   process.exit(1);
 })();
 const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
-const origins = [...new Set([appUrl, "http://localhost:3000", ...(process.env.STORAGE_CORS_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean)])];
+// The live site is always allowed, so running this with a localhost .env.local still sets up production.
+const origins = [...new Set([appUrl, "https://dailie.si", "http://localhost:3000", ...(process.env.STORAGE_CORS_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean)])];
 
 const ok = (s: string) => console.log(`  ok    ${s}`);
 const fail = (s: string) => console.log(`  FAIL  ${s}`);
@@ -70,6 +71,10 @@ const lifecycleRules = [{ fileNamePrefix: "", daysFromHidingToDeleting: 1, daysF
 async function setupB2() {
   console.log("\nBackblaze B2");
   const auth = await b2Authorize();
+  // The master key's ID is the account ID. B2's S3 API refuses it ("Malformed Access Key Id").
+  if (config.accessKeyId === auth.accountId) {
+    throw new Error("S3_ACCESS_KEY_ID is the Master Application Key, which Backblaze's S3 API refuses. Create an application key (Application Keys, Add a New Application Key, All buckets, Read and Write) and use its keyID and applicationKey.");
+  }
   ok(`key accepted (account ${auth.accountId})`);
   if (auth.s3ApiUrl && auth.s3ApiUrl.replace(/\/+$/, "") !== config.endpoint) {
     fail(`S3_ENDPOINT is ${config.endpoint} but this account's endpoint is ${auth.s3ApiUrl}. Set S3_ENDPOINT=${auth.s3ApiUrl}`);
