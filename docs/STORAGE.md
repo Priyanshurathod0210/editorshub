@@ -64,13 +64,15 @@ Key**:
 - Type of access: **Read and Write**
 - Leave the other fields empty.
 
-Backblaze shows a `keyID` and an `applicationKey`, and shows the second one **only once**.
+Backblaze shows a `keyID` (25 characters, starting with `00`) and an `applicationKey`, and shows
+the second one **only once**. Don't use the Master Application Key at the top of that page: its
+ID is your 12-character account ID, and B2's S3 API refuses it.
 Copy both somewhere safe. Never paste them into chat.
 
 **2. Create the bucket.** Backblaze → **Buckets** → **Create a Bucket**: a name that's unique
 across Backblaze (for example `dailie-files`), Files in Bucket: **Private**, default encryption
 and Object Lock left off. The new bucket's card shows its **Endpoint**, like
-`s3.us-east-005.backblazeb2.com`. Copy it.
+`s3.us-east-005.backblazeb2.com`. Copy it. `S3_BUCKET` is the bucket's **name**, not its Bucket ID.
 
 **3. Add four lines to `.env.local`** on your laptop (in `C:\hub`):
 
@@ -87,8 +89,8 @@ S3_SECRET_ACCESS_KEY=<applicationKey>
 npm run storage:setup
 ```
 
-It allows uploads from `https://dailie.si` and
-`http://localhost:3000`, sets the bucket to keep only the latest version of each file, and then
+It allows uploads from `https://dailie.si`, `http://localhost:3000` and your
+`NEXT_PUBLIC_APP_URL`, sets the bucket to keep only the latest version of each file, and then
 tests an upload, a signed download, a browser-style upload (and that one with the wrong size is
 refused), and a delete. Every line should say `ok`. If the endpoint is wrong, it prints the
 right one.
