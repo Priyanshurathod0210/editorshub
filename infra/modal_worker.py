@@ -33,11 +33,12 @@ secrets = [modal.Secret.from_name("dailie-worker")]
 image = (
     modal.Image.from_registry("node:22-slim", add_python="3.12")
     .apt_install("ffmpeg", "fonts-dejavu-core", "ca-certificates")
-    # Modal containers can see more cores than they're given; cap ffmpeg to the 2 cores (4 vCPU) below.
-    .env({"NODE_ENV": "production", "FFMPEG_PATH": "/usr/bin/ffmpeg", "FFMPEG_THREADS": "4"})
     .add_local_file(ROOT / "package.json", "/app/package.json", copy=True)
     .add_local_file(ROOT / "package-lock.json", "/app/package-lock.json", copy=True)
-    .run_commands("cd /app && npm ci --ignore-scripts --no-audit --no-fund")
+    # tsx, which runs the worker, is a dev dependency: install before NODE_ENV=production, which would skip it.
+    .run_commands("cd /app && npm ci --include=dev --ignore-scripts --no-audit --no-fund")
+    # Modal containers can see more cores than they're given; cap ffmpeg to the 2 cores (4 vCPU) below.
+    .env({"NODE_ENV": "production", "FFMPEG_PATH": "/usr/bin/ffmpeg", "FFMPEG_THREADS": "4"})
     .add_local_file(ROOT / "tsconfig.json", "/app/tsconfig.json")
     .add_local_dir(ROOT / "backend", "/app/backend", ignore=["supabase/**"])
 )
