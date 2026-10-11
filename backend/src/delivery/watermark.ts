@@ -93,9 +93,16 @@ export function buildArgs(o: WatermarkOpts) {
   ];
 }
 
+/** FFMPEG_THREADS caps encoder threads (before the output path) on small hosts, where one thread per host core runs out of memory. */
+function withThreadCap(args: string[]) {
+  const n = Number(process.env.FFMPEG_THREADS);
+  if (!Number.isInteger(n) || n < 1) return args;
+  return [...args.slice(0, -1), "-threads", String(n), args[args.length - 1]];
+}
+
 export function run(args: string[], onStderr?: (s: string) => void): Promise<string> {
   return new Promise((resolve, reject) => {
-    const p = spawn(FFMPEG, args, { windowsHide: true });
+    const p = spawn(FFMPEG, withThreadCap(args), { windowsHide: true });
     let err = "";
     p.stderr.on("data", (d) => {
       const s = d.toString();

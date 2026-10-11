@@ -354,3 +354,13 @@ starting with clients.
   injected failure and a cancel then resume (bytes compared after). Not yet run against live B2:
   `npm run storage:setup` does that on Priyanshu's laptop once the key is in `.env.local`. The
   local server doesn't check signatures, so size enforcement is checked by `storage:setup` on B2.
+
+## 2026-10-11 · Worker on a free host
+
+- **Built**: the worker answers `GET /` with a status when `PORT` is set, so it can run as a
+  Render free web service kept awake by an uptime pinger. `FFMPEG_THREADS` caps ffmpeg's encoder
+  threads on small instances. Guide: `docs/WORKER.md` (Render free steps, what to expect, better
+  options for real use).
+- **Decided**: one worker on one Render account; not spreading it over several free accounts.
+- **Verified**: typecheck, lint, tests; the status endpoint answered while the worker ran; the
+  preview, poster and web copy renders pass with `FFMPEG_THREADS=1`.

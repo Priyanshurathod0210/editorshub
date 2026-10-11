@@ -10,8 +10,11 @@
  *     prepaid month that has now started). Once a day, cancels multipart
  *     uploads nobody finished, whose parts would otherwise stay billed.
  * Files go through backend/src/storage (Backblaze B2 or Supabase Storage).
- * Uses the service role; never exposed to the internet.
+ * Uses the service role. When PORT is set (a host that runs it as a web
+ * service, like Render's free tier), it also answers GET / with a short status
+ * so the host sees an open port and an uptime pinger can keep it awake.
  */
+import { createServer } from "node:http";
 import { createWriteStream, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -211,8 +214,23 @@ async function tick() {
   }
 }
 
+let lastLoop = Date.now();
+let busy = false;
+
+/** Status only: no job or customer details, and nothing to act on. */
+function serveHealth(port: number) {
+  createServer((req, res) => {
+    const idle = Math.round((Date.now() - lastLoop) / 1000);
+    // A render can hold the loop for a long time; only an idle loop that stopped turning is unhealthy.
+    const ok = busy || idle < 300;
+    res.writeHead(ok ? 200 : 503, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(req.method === "HEAD" ? undefined : JSON.stringify({ ok, busy, secondsSinceLoop: idle }));
+  }).listen(port, () => console.log(`health on :${port}`));
+}
+
 async function main() {
   console.log("worker up");
+  if (process.env.PORT) serveHealth(Number(process.env.PORT));
   let lastTick = 0;
   process.on("SIGINT", () => (stopping = true));
   process.on("SIGTERM", () => (stopping = true));
@@ -222,10 +240,15 @@ async function main() {
         lastTick = Date.now();
         await tick();
       }
+      lastLoop = Date.now();
       // Client previews first: a client is waiting on those.
+      busy = true;
       const did = (await processOne()) || (await processMediaOne());
+      busy = false;
+      lastLoop = Date.now();
       if (!did) await new Promise((r) => setTimeout(r, POLL_MS));
     } catch (e) {
+      busy = false;
       console.error("[loop]", e instanceof Error ? e.message : e);
       await new Promise((r) => setTimeout(r, POLL_MS * 3));
     }
