@@ -364,3 +364,15 @@ starting with clients.
 - **Decided**: one worker on one Render account; not spreading it over several free accounts.
 - **Verified**: typecheck, lint, tests; the status endpoint answered while the worker ran; the
   preview, poster and web copy renders pass with `FFMPEG_THREADS=1`.
+
+## 2026-10-11 · Worker on Oracle Cloud
+
+- **Built**: `scripts/server/install-worker.sh` (one-time server setup: Docker, read-only deploy
+  key, clone, settings file, build, start, auto-update timer) and `update-worker.sh` (deploys new
+  commits on `main` every 5 minutes; builds first, then waits for the current render to finish
+  before swapping). `docs/WORKER.md` now leads with the Oracle steps; Render free is the fallback.
+- **Decided**: D-30 (Oracle Always Free ARM, upgraded to Pay As You Go so it isn't reclaimed as idle).
+- **Verified**: shellcheck on both scripts; the update flow (no change, behind `main`, worker not
+  running) against a stubbed Docker and status endpoint. The image build couldn't be run here
+  (no npm registry access from containers in this sandbox); it is the same `worker.Dockerfile`
+  as before, and the first real build happens on the server.
