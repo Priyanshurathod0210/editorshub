@@ -53,3 +53,6 @@ next-env.d.ts
 
 # test failure screenshots
 *.local.png
+
+# Python
+__pycache__/
