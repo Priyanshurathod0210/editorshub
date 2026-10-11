@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { requirePlatformAdmin } from "@/server/auth";
 import { attempt, str } from "@/server/actions";
 import { createAdminClient } from "@backend/db/admin";
+import { kickWorker } from "@backend/delivery/worker-kick";
 import type { ActionResult } from "@/components/action-form";
 
 async function audit(actor: string, action: string, editorId: string, meta: Record<string, unknown>) {
@@ -40,5 +42,6 @@ export async function retryJob(jobId: string) {
   const admin = createAdminClient();
   const { data: j } = await admin.from("processing_jobs").update({ status: "pending", attempts: 0, last_error: null, locked_at: null }).eq("id", jobId).select("version_id").single();
   if (j) await admin.from("deliverable_versions").update({ processing: "pending", processing_error: null }).eq("id", j.version_id);
+  after(kickWorker);
   revalidatePath("/admin");
 }

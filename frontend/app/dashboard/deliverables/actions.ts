@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { requireEditor, requireFeature } from "@/server/auth";
 import { attempt, check, optStr, str } from "@/server/actions";
 import { rupeesToPaise } from "@backend/domain/money";
@@ -13,6 +14,7 @@ import { createAdminClient } from "@backend/db/admin";
 import { currentPortalUrl } from "@backend/delivery/portal";
 import { sendMail } from "@backend/notifications/email";
 import { storage } from "@backend/storage";
+import { kickWorker } from "@backend/delivery/worker-kick";
 
 async function owned(id: string) {
   const ctx = await requireEditor();
@@ -32,6 +34,7 @@ export async function registerVersion(deliverableId: string, path: string, _clai
     const stored = await storage().head("masters", path);
     if (!stored) throw new Error("The upload didn't arrive. Try uploading again.");
     await rpc("register_version", { p_deliverable: d.id, p_master_path: path, p_bytes: stored.size, p_notes: notes?.slice(0, 2000) ?? null });
+    after(kickWorker);
     revalidatePath(`/dashboard/deliverables/${d.id}`);
     return "Uploaded. Watermarking the preview now.";
   });

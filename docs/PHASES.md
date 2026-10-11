@@ -376,3 +376,18 @@ starting with clients.
   running) against a stubbed Docker and status endpoint. The image build couldn't be run here
   (no npm registry access from containers in this sandbox); it is the same `worker.Dockerfile`
   as before, and the first real build happens on the server.
+
+## 2026-10-11 · Worker on Modal (on demand)
+
+- **Built**: `worker.ts --once` (process everything waiting, then exit) and `--check` (minute
+  tasks, then print how many jobs wait). Long renders refresh their job lock every 5 minutes so
+  no second worker claims them. `infra/modal_worker.py` runs `run` (2 cores), a 5-minute `check`
+  and a `kick` web endpoint, protected by `WORKER_KICK_SECRET`. The app calls the endpoint after
+  queuing a preview, a portfolio video, or an admin retry (`after()`, so nobody waits on it).
+  `.github/workflows/modal-deploy.yml` redeploys on pushes to `main`, once the Modal token is set.
+- **Decided**: D-31 (Modal until the Oracle server exists).
+- **Verified**: typecheck, lint, tests. `--check` and `--once` against a stand-in Supabase API
+  (requests and output checked, including the stale-lock filter). The `kick` handler's password
+  check (right, wrong, missing, and an unset secret). The Modal app loads with all three functions.
+  Render cost from timed runs of our own render code on a 60-second 1080p clip, clean and grainy.
+  Not deployed to Modal from here (needs Priyanshu's account).

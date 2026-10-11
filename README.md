@@ -103,6 +103,6 @@ See ARCHITECTURE.md → Deployment.
 The worker can't run on Vercel. Run it on any always-on host from `worker.Dockerfile`
 with these env vars: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`,
 `EMAIL_FROM`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_ROOT_DOMAIN`, `APP_ENCRYPTION_KEY` and the
-`S3_*` storage variables. It runs on an Oracle Cloud Always Free server, set up and deployed by
-`scripts/server/`; steps in `docs/WORKER.md`.
+`S3_*` storage variables. For now it runs on demand on Modal (`infra/modal_worker.py`); later on an
+Oracle Cloud Always Free server set up by `scripts/server/`. Steps for both in `docs/WORKER.md`.
 Scripts read `.env.local` when it exists and the process environment otherwise.

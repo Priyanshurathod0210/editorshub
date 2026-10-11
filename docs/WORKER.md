@@ -5,10 +5,75 @@ background work: watermarked previews, portfolio video web copies, the retainer 
 daily upload cleanup. Dailie needs **one** of it running. Several can run at once (jobs are
 claimed with `FOR UPDATE SKIP LOCKED`), which only makes renders finish sooner.
 
-It can't run on Vercel. It runs anywhere from `worker.Dockerfile`. Where it runs now: an Oracle
-Cloud Always Free server (decision D-30).
+It can't run on Vercel. Two ways to run it:
 
-## Oracle Cloud Always Free (the setup we use)
+- **On demand on Modal** (now, decision D-31): nothing runs while there's no work. Modal starts a
+  worker when a job is queued, it processes everything waiting, then stops. Free up to $30 of
+  compute a month.
+- **Always on, on a server** (`worker.Dockerfile`): an Oracle Cloud Always Free server (D-30) once
+  Priyanshu's credit card arrives, or the laptop.
+
+Both can run at the same time while moving from one to the other.
+
+## Modal (on demand)
+
+`infra/modal_worker.py` defines three Modal functions:
+
+- `run`: `worker.ts --once` on 2 cores and 4 GiB. Processes every waiting job, then exits.
+- `check`: every 5 minutes, `worker.ts --check` on a quarter core. Drains retainer queues, sweeps
+  abandoned uploads once a day (03:00 UTC), and starts `run` only if a job is waiting.
+- `kick`: a web address. The app calls it right after it queues a job (`WORKER_KICK_URL`, sent
+  after the response so the editor never waits), so a preview starts in seconds. Without it, the
+  5-minute check still picks the job up.
+
+While a job renders, the worker refreshes its lock every 5 minutes, so a long render isn't taken
+for a crashed one and started again.
+
+**Cost.** Timed on our own render code with a 60-second 1080p clip (clean, and with heavy grain
+as the worst case), scaled to a 5-minute video on 2 cores: a client preview takes 2 to 3 minutes
+(about $0.005 to $0.008), a portfolio web copy 3 to 7 minutes (about $0.006 to $0.015). The
+5-minute check costs about $0.20 a month. So the $30 monthly credit covers roughly 2,000
+five-minute videos in the worst case and 4,000 to 6,000 normally. Choosing a region on the
+Starter plan multiplies prices by 1.15 to 1.75, so the region is left on Modal's default.
+
+The "Deploy worker to Modal" GitHub workflow redeploys it on every push to `main` that changes
+the worker, once the Modal token is in the repo's secrets.
+
+### Steps (Priyanshu)
+
+**1. Sign up** at [modal.com](https://modal.com) with your GitHub account. The Starter plan
+includes $30 of compute a month.
+
+**2. Make a kick password.** On your laptop:
+`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Copy the output;
+it's `WORKER_KICK_SECRET` below.
+
+**3. Add the settings as a Modal secret.** Modal → **Secrets** → **Create new secret** →
+**Custom**. Name it exactly `dailie-worker`, and add these keys, values from your `.env.local`:
+`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`,
+`APP_ENCRYPTION_KEY`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
+Then `NEXT_PUBLIC_APP_URL` = `https://dailie.si`, `NEXT_PUBLIC_ROOT_DOMAIN` = `dailie.si`, and
+`WORKER_KICK_SECRET` = the password from step 2. No quotes around values.
+
+**4. Let GitHub deploy it.** Modal → **Settings** → **API Tokens** → **New Token**; copy the
+token ID and secret. GitHub → `editorshub` → **Settings** → **Secrets and variables** →
+**Actions** → **New repository secret**, twice: `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`.
+Then GitHub → **Actions** → **Deploy worker to Modal** → **Run workflow**. The first deploy
+builds the image and takes a few minutes; it should end green.
+
+**5. Connect the app.** Modal → **Apps** → `dailie-worker` shows `run`, `check` and `kick`.
+Copy `kick`'s address (it ends in `-kick.modal.run`). In Vercel → editorshub → **Settings** →
+**Environment Variables**, add `WORKER_KICK_URL` = that address and `WORKER_KICK_SECRET` = the
+password from step 2 (mark it Sensitive). Then redeploy.
+
+**6. Try it.** Upload a cut to a client project. The preview should be ready within a few
+minutes; `dailie-worker` → `run` in Modal shows its logs. Your laptop worker can keep running or
+be stopped.
+
+If Modal asked for a card, set a spending limit under its billing settings so nothing is ever
+charged past the free credit.
+
+## Oracle Cloud Always Free (always on, once the credit card arrives)
 
 An ARM server with 4 CPUs and 24 GB of memory, free with no time limit. Two scripts in
 `scripts/server/` do the server side:
@@ -124,3 +189,5 @@ Steps: Render → **New** → **Web Service** → `editorshub`, Language **Docke
 | `PORT` | Set by the host (or by `update-worker.sh` as 8080). When present, the worker answers `GET /` with its status. |
 | `FFMPEG_THREADS` | Optional. Caps ffmpeg's encoder threads; `1` on small instances. |
 | `WORKER_POLL_MS` | Optional. How often an idle worker checks for jobs (default 3000). |
+| `WORKER_KICK_URL` | App only (Vercel). Modal's `kick` address; the app calls it after queuing a job. |
+| `WORKER_KICK_SECRET` | App and the Modal secret. The password `kick` checks. |
