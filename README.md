@@ -76,7 +76,7 @@ Then in the Supabase dashboard:
 ```bash
 npm run dev       # site on http://localhost:3000 + the background worker, one terminal
 npm run dev:web   # just the site
-npm run worker    # just the worker (watermark renders, retainer queue)
+npm run worker    # just the worker (watermark renders, portfolio video, retainer queue)
 ```
 
 - Marketing site: `/` · pricing `/pricing` · sample template sites: `/demo/timecode`, `/demo/contact-sheet`, `/demo/broadcast`
@@ -101,7 +101,7 @@ The web app runs on Vercel at https://dailie.si (auto-deploys from `main`). Edit
 See ARCHITECTURE.md → Deployment.
 
 The worker can't run on Vercel. Run it on any always-on host from `worker.Dockerfile`
-(Railway, Render or Fly: point the service at this repo and that Dockerfile, no port needed)
 with these env vars: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`,
-`EMAIL_FROM`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_ROOT_DOMAIN`, `APP_ENCRYPTION_KEY`.
+`EMAIL_FROM`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_ROOT_DOMAIN`, `APP_ENCRYPTION_KEY` and the
+`S3_*` storage variables. Steps for Render's free tier and better options: `docs/WORKER.md`.
 Scripts read `.env.local` when it exists and the process environment otherwise.
