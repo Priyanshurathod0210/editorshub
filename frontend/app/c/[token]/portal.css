@@ -200,6 +200,46 @@
 .pt-paid-box p:first-child { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--color-success); }
 .pt-paid-box p + p { margin-top: 6px; font-size: 13.5px; color: var(--color-body); }
 .pt-paid-box .btn { margin-top: 14px; width: 100%; }
+/* Pay your editor directly (UPI / bank transfer, components/pay-direct.tsx). */
+.pt-direct-h { margin-top: 2px; font-family: var(--font-display); font-stretch: 112%; font-weight: 600; font-size: 17px; letter-spacing: -0.02em; }
+.pt-direct-p { margin-top: 6px; font-size: 13.5px; line-height: 1.55; color: var(--color-body); }
+.pt-direct-mail { margin-top: 16px; width: 100%; }
+.pt-direct-part { display: grid; gap: 14px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--color-hairline); }
+.pt-direct-sub { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink); }
+.pt-direct-note { font-size: 12.5px; color: var(--color-body); }
+/* The app button only where a UPI app can answer the link: touch phones. */
+.pt-upi-app { display: none; width: 100%; height: 48px; font-size: 15px; }
+@media (hover: none) and (pointer: coarse) {
+  .pt-upi-app { display: inline-flex; }
+}
+.pt-qr { display: grid; justify-items: center; gap: 10px; margin: 0; }
+.pt-qr-frame { width: min(100%, 232px); }
+.pt-qr figcaption { max-width: 30ch; text-align: center; font-size: 12.5px; line-height: 1.5; color: var(--color-body); }
+.qr { display: block; width: 100%; height: auto; }
+.qr-plate { fill: var(--color-ink); }
+.qr-finder, .qr-row { fill: var(--color-canvas); }
+.pt-copies { display: grid; gap: 0; }
+.pt-copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 9px 0; border-top: 1px solid var(--color-hairline-soft); }
+.pt-copy:first-child { border-top: 0; padding-top: 0; }
+.pt-copy dt { grid-column: 1; font-size: 12px; color: var(--color-body); }
+.pt-copy dd { grid-column: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; color: var(--color-ink); }
+.pt-copy dd.is-mono, .pt-reported .is-mono { font-family: var(--font-mono); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.pt-copy .pt-copy-b { grid-column: 2; grid-row: 1 / span 2; }
+.pt-ownqr { border-radius: 12px; box-shadow: 0 0 0 1px var(--color-hairline) inset; }
+.pt-ownqr summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; cursor: pointer; list-style: none; font-size: 13px; color: var(--color-ink); }
+.pt-ownqr summary::-webkit-details-marker { display: none; }
+.pt-ownqr summary svg { color: var(--color-body); transform: rotate(90deg); transition: transform 300ms var(--ease-out-expo); }
+.pt-ownqr[open] summary svg { transform: rotate(-90deg); }
+.pt-ownqr img { display: block; width: min(calc(100% - 28px), 232px); margin: 2px auto 0; border-radius: 10px; background: var(--color-ink); }
+.pt-ownqr p { padding: 10px 14px 14px; text-align: center; font-size: 12.5px; color: var(--color-body); }
+.pt-reported { display: grid; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-hairline); }
+.pt-reported-k { font-size: 13px; font-weight: 550; color: var(--color-ink); }
+.pt-reported-done { display: flex; gap: 8px; font-size: 13px; line-height: 1.5; color: var(--color-body); }
+.pt-reported-done svg { flex: none; margin-top: 2px; color: var(--color-success); }
+.pt-reported-f { display: grid; gap: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .pt-ownqr summary svg { transition: none; }
+}
 .pay .btn-primary { width: 100%; height: 48px; font-size: 15px; }
 .pay-err { margin-top: 12px; }
 .pay-sim { width: 100%; margin-top: 10px; }

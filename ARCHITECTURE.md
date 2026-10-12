@@ -55,7 +55,7 @@ dailie/
 │  │  ├─ db/                 service-role client, row types
 │  │  └─ config/             environment access
 │  ├─ worker/worker.ts       background worker (watermark renders, portfolio video copies, retainer queue)
-│  └─ supabase/migrations/   0001 tables · 0002 RLS · 0003 unlock rule + money transitions · 0004 buckets · 0005 shop downloads · 0006 portfolio video jobs
+│  └─ supabase/migrations/   0001 tables · 0002 RLS · 0003 unlock rule + money transitions · 0004 buckets · 0005 shop downloads · 0006 portfolio video jobs · 0007 payout details
 ├─ tests/                    db/ (SQL state machine + RLS in PGlite), unit/ (payments, crypto, routing, ffmpeg)
 ├─ scripts/                  dev runner, db push, live e2e, checkout test, demo seed, screenshots
 └─ docs/                     build log, decisions
@@ -108,6 +108,12 @@ idempotent by payment id; closes finished cycles; applies rollover; drains waiti
   Order for the DB amount, browser opens Standard Checkout, `/api/pay/verify` checks
   order id ↔ invoice, HMAC signature, then fetches the payment from Razorpay, captures if
   authorised, and requires `amount == invoice total` before settling.
+- **Direct payment (beta default, no Razorpay):** when the editor has no gateway, an open invoice
+  in the portal shows the editor's UPI ID (a `upi://pay` link and a QR with the amount, drawn by
+  `backend/src/domain/qr.ts`), their own QR image if uploaded, and bank details
+  (`editor_payout_details`, 0007). The client may leave an "I've paid" note
+  (`invoices.client_reported_paid_at` / `client_payment_ref`, written only by the portal action);
+  the editor then uses Mark as paid, which runs `mark_invoice_paid` as usual.
 - **Webhooks:** HMAC over the raw body; `x-razorpay-event-id` recorded in `payment_events`
   for idempotency (released again if processing fails, so Razorpay's retry is processed).
   `payment.captured` / `order.paid` settle invoices/orders if checkout verification never
@@ -147,7 +153,7 @@ link, so stored URLs don't depend on the store.
 
 ## Deployment (not done yet: needs Priyanshu's go-ahead)
 
-1. Supabase: run migrations `0001`–`0006` (`npm run db:push`),
+1. Supabase: run migrations `0001` to `0007` (`npm run db:push`),
    set Auth Site URL + redirect URLs, configure SMTP (Resend) for auth emails.
 2. Web: Vercel (or any Node host). Set env vars from `.env.local` with production values;
    `NEXT_PUBLIC_ROOT_DOMAIN` = the real root domain; wildcard domain on the project.

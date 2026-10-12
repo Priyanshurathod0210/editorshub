@@ -132,7 +132,11 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/dashboa
                   <span className="iv-kind">{KIND[i.kind]}</span>
                   <span className="iv-when">
                     <span>{i.issued_at ? fmtDate(i.issued_at) : "Not issued"}</span>
-                    {due && <small className={due.late ? "is-late" : ""}>{due.text}</small>}
+                    {i.status === "issued" && i.client_reported_paid_at ? (
+                      <small className="is-claimed">Client says paid</small>
+                    ) : (
+                      due && <small className={due.late ? "is-late" : ""}>{due.text}</small>
+                    )}
                   </span>
                   <StatusBadge status={i.status} />
                   <span className="iv-total tabular">{formatINR(i.total_paise)}</span>

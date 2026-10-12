@@ -130,9 +130,9 @@ async function main() {
     await ed.goto(`${APP}/dashboard/invoices/${inv.data!.id}`);
     await ed.getByPlaceholder("Reference (UPI ref, cheque no.)").fill(`UPI-${stamp}`);
     ed.once("dialog", (dlg) => dlg.accept());
-    await ed.getByRole("button", { name: "Mark paid offline" }).click();
+    await ed.getByRole("button", { name: "Mark as paid" }).click();
     const paid = await waitFor(async () => (await admin.from("invoices").select("status").eq("id", inv.data!.id).single()).data?.status === "paid", 30000, 1000);
-    await ed.getByRole("button", { name: "Mark paid offline" }).waitFor({ state: "detached", timeout: 30000 });
+    await ed.getByRole("button", { name: "Mark as paid" }).waitFor({ state: "detached", timeout: 30000 });
     check("editor marked the invoice paid (page updated)", paid);
 
     // ── Client: download ───────────────────────────────────────────────────

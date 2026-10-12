@@ -123,7 +123,7 @@ export default async function PortalHome({ params }: PageProps<"/c/[token]">) {
                 <i aria-hidden="true" /> To pay
               </h2>
               <p>
-                <b className="tabular">{formatINR(owed)}</b> in {open.length} {open.length === 1 ? "invoice" : "invoices"}. Files unlock the moment it&apos;s paid.
+                <b className="tabular">{formatINR(owed)}</b> in {open.length} {open.length === 1 ? "invoice" : "invoices"}. Files unlock as soon as it&apos;s paid.
               </p>
             </div>
             {open.map((i) => {
