@@ -19,13 +19,13 @@ export default async function DemoProject({ params }: PageProps<"/demo/[template
   return (
     <div data-site className={allFontVars}>
       <SiteBar label="Sample site">
-        <span className="ad-bar-k">Sample site</span>
+        <span className="pa-bar-k">Sample site</span>
         <strong>{TEMPLATES.find((t) => t.key === template)?.name}</strong>
-        <span className="ad-bar-sep" aria-hidden="true" />
-        <Link href={`/demo/${template}`} className="ad-bar-link">
+        <span className="pa-bar-sep" aria-hidden="true" />
+        <Link href={`/demo/${template}`} className="pa-bar-link">
           All work
         </Link>
-        <Link href={env.earlyAccess() ? "/#early-access" : "/signup"} className="ad-bar-go">
+        <Link href={env.earlyAccess() ? "/#early-access" : "/signup"} className="pa-bar-go">
           Use this
         </Link>
       </SiteBar>

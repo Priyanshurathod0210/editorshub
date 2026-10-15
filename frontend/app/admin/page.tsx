@@ -46,34 +46,34 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const failed = (jobs ?? []).filter((j) => j.status === "failed").length;
 
   return (
-    <div className="ad">
+    <div className="pa">
       <AdminTop active="platform" waiting={waiting ?? 0} />
-      <main className="ad-main" id="main">
+      <main className="pa-main" id="main">
         <PageHeader title="Platform" description="Every editor on Dailie, their plan, and the health of the pipeline." />
-        <div className="card ad-figs">
-          <div className="ad-fig">
-            <p className="ad-fig-k">Editors</p>
-            <p className="ad-fig-v tabular">{(editors ?? []).length}</p>
-            <p className="ad-fig-s">{(editors ?? []).filter((e) => e.published).length} published</p>
+        <div className="card pa-figs">
+          <div className="pa-fig">
+            <p className="pa-fig-k">Editors</p>
+            <p className="pa-fig-v tabular">{(editors ?? []).length}</p>
+            <p className="pa-fig-s">{(editors ?? []).filter((e) => e.published).length} published</p>
           </div>
-          <div className="ad-fig">
-            <p className="ad-fig-k">Paying</p>
-            <p className="ad-fig-v tabular">{active.length}</p>
-            <p className="ad-fig-s">{(subs ?? []).filter((s) => s.status === "trialing").length} trialing</p>
+          <div className="pa-fig">
+            <p className="pa-fig-k">Paying</p>
+            <p className="pa-fig-v tabular">{active.length}</p>
+            <p className="pa-fig-s">{(subs ?? []).filter((s) => s.status === "trialing").length} trialing</p>
           </div>
-          <div className="ad-fig">
-            <p className="ad-fig-k">MRR</p>
-            <p className="ad-fig-v tabular">{formatINR(mrr)}</p>
-            <p className="ad-fig-s">Active plans at list price</p>
+          <div className="pa-fig">
+            <p className="pa-fig-k">MRR</p>
+            <p className="pa-fig-v tabular">{formatINR(mrr)}</p>
+            <p className="pa-fig-s">Active plans at list price</p>
           </div>
-          <div className="ad-fig">
-            <p className="ad-fig-k">Client GMV</p>
-            <p className="ad-fig-v tabular">{formatINR(gmv)}</p>
-            <p className="ad-fig-s">{clientCount ?? 0} clients, paid to editors</p>
+          <div className="pa-fig">
+            <p className="pa-fig-k">Client GMV</p>
+            <p className="pa-fig-v tabular">{formatINR(gmv)}</p>
+            <p className="pa-fig-s">{clientCount ?? 0} clients, paid to editors</p>
           </div>
         </div>
 
-        <div className="ad-cols ad-cols-gap">
+        <div className="pa-cols pa-cols-gap">
           <ProblemsSection rows={(problems ?? []) as ProblemRow[]} editors={editorBy} />
           <ErrorsSection rows={(errors ?? []) as ErrorRow[]} editors={editorBy} />
         </div>
@@ -83,13 +83,13 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           icon="clients"
           description={q ? `${list.length} matching "${q}"` : `${list.length} newest first`}
           actions={
-            <form className="ad-search" role="search">
+            <form className="pa-search" role="search">
               <Icon name="search" size={15} />
               <input name="q" defaultValue={q} placeholder="Search slug or name" aria-label="Search editors" className="input" />
             </form>
           }
         >
-          <div className="ad-table">
+          <div className="pa-table">
             <table className="table">
               <thead>
                 <tr>
@@ -104,9 +104,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                 {list.map((e) => {
                   const s = subBy.get(e.id);
                   return (
-                    <tr key={e.id} className={e.suspended ? "ad-row-off" : ""}>
+                    <tr key={e.id} className={e.suspended ? "pa-row-off" : ""}>
                       <td>
-                        <span className="ad-ed">
+                        <span className="pa-ed">
                           <a href={siteUrl(e.slug, root, process.env.NEXT_PUBLIC_APP_URL ?? "")} target="_blank" rel="noreferrer">
                             {e.display_name}
                           </a>
@@ -114,7 +114,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                         </span>
                       </td>
                       <td>
-                        <span className="ad-plan">
+                        <span className="pa-plan">
                           <b>{s?.plan_key ?? "none"}</b>
                           <StatusBadge status={s?.status ?? "expired"} />
                           {e.suspended && <StatusBadge status="failed" label="Suspended" />}
@@ -122,7 +122,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                       </td>
                       <td className="whitespace-nowrap text-body">{fmtDate(e.created_at)}</td>
                       <td>
-                        <ActionForm action={overridePlan.bind(null, e.id)} className="ad-ov">
+                        <ActionForm action={overridePlan.bind(null, e.id)} className="pa-ov">
                           <select name="plan_key" defaultValue={s?.plan_key} className="input" aria-label={`Plan for ${e.display_name}`}>
                             <option>portfolio</option>
                             <option>studio</option>
@@ -154,15 +154,15 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           </div>
         </Section>
 
-        <div className="ad-cols">
+        <div className="pa-cols">
           <Section title="Watermark queue" icon="watermark" description={(jobs ?? []).length ? `${(jobs ?? []).length} in the queue${failed ? `, ${failed} failed` : ""}` : undefined}>
             {(jobs ?? []).length === 0 ? (
-              <p className="ad-quiet">Queue is empty.</p>
+              <p className="pa-quiet">Queue is empty.</p>
             ) : (
-              <ul className="ad-jobs">
+              <ul className="pa-jobs">
                 {(jobs ?? []).map((j) => (
                   <li key={j.id} className={j.status === "failed" ? "is-failed" : ""}>
-                    <div className="ad-job-m">
+                    <div className="pa-job-m">
                       <StatusBadge status={j.status} />
                       <span>
                         Attempt {j.attempts} · {fmtDate(j.created_at, true)}
@@ -175,7 +175,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                     ) : (
                       <span />
                     )}
-                    {j.last_error && <p className="ad-job-err">{j.last_error}</p>}
+                    {j.last_error && <p className="pa-job-err">{j.last_error}</p>}
                   </li>
                 ))}
               </ul>
@@ -183,14 +183,14 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           </Section>
           <Section title="Payment events" icon="rupee" description="The latest 25, from checkouts, webhooks and offline records.">
             {(events ?? []).length === 0 ? (
-              <p className="ad-quiet">No payment events yet.</p>
+              <p className="pa-quiet">No payment events yet.</p>
             ) : (
-              <ul className="ad-events">
+              <ul className="pa-events">
                 {(events ?? []).map((e) => (
                   <li key={e.id}>
-                    <span className={`ad-ev-t ${/fail|halt/.test(e.event_type) ? "is-bad" : ""}`}>{e.event_type}</span>
-                    <span className="ad-ev-v tabular">{e.amount_paise != null ? formatINR(e.amount_paise) : ""}</span>
-                    <span className="ad-ev-s">
+                    <span className={`pa-ev-t ${/fail|halt/.test(e.event_type) ? "is-bad" : ""}`}>{e.event_type}</span>
+                    <span className="pa-ev-v tabular">{e.amount_paise != null ? formatINR(e.amount_paise) : ""}</span>
+                    <span className="pa-ev-s">
                       {e.source} · {fmtDate(e.created_at, true)}
                     </span>
                   </li>
