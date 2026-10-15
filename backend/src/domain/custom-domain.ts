@@ -12,6 +12,14 @@ import { env } from "../config/env";
  * `_dailies.<domain>` = `dailies-verify=<token>`. That one still counts, so an
  * editor who added it before the rename isn't asked to do it again.
  */
+/**
+ * Custom domains are shown as "coming soon" for now (Priyanshu, 2026-10-12).
+ * While this is false the site editor shows a note instead of the domain
+ * field and savePublishing ignores custom_domain, so domains already saved
+ * keep working untouched. Flip to true to switch the feature back on.
+ */
+export const CUSTOM_DOMAINS_OPEN: boolean = false;
+
 export function domainToken(editorId: string) {
   return hmacSha256Hex(env.encryptionKey(), `custom-domain:${editorId}`).slice(0, 32);
 }

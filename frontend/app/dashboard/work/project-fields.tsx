@@ -1,6 +1,8 @@
 import { Field } from "@/components/ui";
 import { FileUpload } from "@/components/file-upload";
 import type { MediaJob, PortfolioProject } from "@backend/db/types";
+import { LIMITS } from "@backend/portfolio/limits";
+import { LimitedInput, LimitedText } from "@/components/limited-field";
 
 /** Where an uploaded video stands, in the editor's words. */
 function videoStatus(job: Pick<MediaJob, "status" | "last_error"> | null | undefined, hasVideo: boolean) {
@@ -17,13 +19,13 @@ export function ProjectFields({ p, job }: { p?: Partial<PortfolioProject>; job?:
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       <Field label="Title" name="title">
-        <input id="title" name="title" defaultValue={p?.title ?? ""} required className="input" />
+        <LimitedInput name="title" defaultValue={p?.title} max={LIMITS.project.title} required />
       </Field>
       <Field label="Client" name="client_name">
-        <input id="client_name" name="client_name" defaultValue={p?.client_name ?? ""} className="input" />
+        <LimitedInput name="client_name" defaultValue={p?.client_name} max={LIMITS.project.client_name} />
       </Field>
       <Field label="Category" name="category">
-        <input id="category" name="category" defaultValue={p?.category ?? ""} className="input" placeholder="Documentary, Commercial, Music video…" />
+        <LimitedInput name="category" defaultValue={p?.category} max={LIMITS.project.category} placeholder="Documentary, Commercial, Music video…" />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Year" name="year">
@@ -38,7 +40,7 @@ export function ProjectFields({ p, job }: { p?: Partial<PortfolioProject>; job?:
         </Field>
       </div>
       <Field label="Your role" name="role">
-        <input id="role" name="role" defaultValue={p?.role ?? ""} className="input" placeholder="Editor, colourist" />
+        <LimitedInput name="role" defaultValue={p?.role} max={LIMITS.project.role} placeholder="Editor, colourist" />
       </Field>
       <Field label="Video link" name="video_url" hint="YouTube, Vimeo, or a direct .mp4 link.">
         <input id="video_url" name="video_url" defaultValue={p?.video_url ?? ""} className="input" placeholder="https://" />
@@ -62,7 +64,7 @@ export function ProjectFields({ p, job }: { p?: Partial<PortfolioProject>; job?:
       </div>
       <div className="md:col-span-2">
         <Field label="Description" name="description">
-          <textarea id="description" name="description" rows={3} defaultValue={p?.description ?? ""} className="input" />
+          <LimitedText name="description" rows={3} defaultValue={p?.description} max={LIMITS.project.description} />
         </Field>
       </div>
       <Field label="Still / thumbnail">

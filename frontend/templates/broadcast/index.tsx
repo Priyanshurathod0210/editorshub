@@ -6,6 +6,7 @@ import { DISPLAY_VAR } from "../fonts";
 import { ContactForm } from "../site-forms";
 import { ProjectPlayer, meta } from "../shared";
 import { Scrub } from "../motion";
+import { FitText } from "../fit-text";
 import { OnAirClock, Rundown, SplitFlap, Ticker } from "./kinetic";
 import "./broadcast.css";
 
@@ -27,6 +28,9 @@ function vars(site: SiteData): CSSProperties {
   };
 }
 
+/** Width of a name on the flap board in em: every character cell is .66em, a space .3em. */
+const flapWidth = (name: string) => [...name].reduce((n, ch) => n + (ch === " " ? 0.3 : 0.66), 0);
+
 const BARS = ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"];
 
 function Shell({ site, children }: { site: SiteData; children: ReactNode }) {
@@ -36,7 +40,7 @@ function Shell({ site, children }: { site: SiteData; children: ReactNode }) {
       <style>{characterCss}</style>
       <header className="bc-bar">
         <Link href={site.base || "/"} className="bc-ch">
-          <span className="bc-ch-n">CH.{String((e.slug.length * 7) % 99).padStart(2, "0")}</span> {e.display_name}
+          <span className="bc-ch-n">CH.{String((e.slug.length * 7) % 99).padStart(2, "0")}</span> <span className="bc-ch-name">{e.display_name}</span>
         </Link>
         <nav>
           <Link href={`${site.base}/#work`}>Rundown</Link>
@@ -76,9 +80,9 @@ export function Home({ site }: { site: SiteData }) {
           <span>{e.location ?? "Studio"}</span>
           {c.availability && <span className="bc-avail">{c.availability}</span>}
         </div>
-        <h1 className="bc-name">
+        <FitText className="bc-name" min={40} style={{ ["--name-em" as string]: flapWidth(e.display_name) }}>
           <SplitFlap text={e.display_name} />
-        </h1>
+        </FitText>
         <Scrub className="bc-bars">
           {BARS.map((b, i) => (
             <span key={b} style={{ background: b, ["--i" as string]: i }} />

@@ -10,9 +10,11 @@
 .tpl-bc ::selection { background: var(--sig); color: var(--bg); }
 .tpl-bc a { color: inherit; text-decoration: none; }
 
-.bc-bar { display: flex; justify-content: space-between; align-items: center; padding: 14px var(--pad); border-bottom: 2px solid var(--rule); font: 700 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; position: sticky; top: 0; z-index: 20; background: var(--bg); }
-.bc-ch-n { background: var(--fg); color: var(--bg); padding: 4px 6px; margin-right: 8px; }
-.bc-bar nav { display: flex; gap: clamp(12px, 2.4vw, 30px); align-items: center; }
+.bc-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px var(--pad); border-bottom: 2px solid var(--rule); font: 700 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; position: sticky; top: 0; z-index: 20; background: var(--bg); }
+.bc-ch { display: inline-flex; align-items: center; min-width: 0; }
+.bc-ch-n { flex: none; background: var(--fg); color: var(--bg); padding: 4px 6px; margin-right: 8px; }
+.bc-ch-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc-bar nav { flex: none; display: flex; gap: clamp(12px, 2.4vw, 30px); align-items: center; }
 .bc-bar nav a:hover { color: var(--sig); }
 .bc-onair { display: inline-flex; align-items: center; gap: 8px; border: 2px solid var(--fg); padding: 6px 10px; }
 .bc-live-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 10px #ff2a2a; animation: bc-pulse 1.4s ease-in-out infinite; }
@@ -23,14 +25,23 @@
 .bc-hero-meta { display: flex; gap: 26px; flex-wrap: wrap; padding: 0 var(--pad); font: 12px/1 var(--mono); text-transform: uppercase; color: var(--muted); }
 .bc-clock { color: var(--fg); }
 .bc-avail { color: var(--sig); }
-.bc-name { margin: clamp(18px, 3vw, 40px) 0 0; padding: 0 var(--pad); font-family: var(--display); font-weight: 800; font-size: clamp(48px, 10.5vw, 210px); line-height: .9; letter-spacing: 0; font-variation-settings: "wdth" 75, "opsz" 96; }
-.bc-mono .bc-name { font-weight: 700; letter-spacing: -.06em; font-size: clamp(44px, 10vw, 190px); }
+/* Sized to fit by templates/fit-text.tsx; --name-em (the board's width in em)
+   gives the same answer in CSS before the script runs. */
+.bc-name {
+  --bc-name-max: clamp(48px, 10.5vw, 210px);
+  margin: clamp(18px, 3vw, 40px) 0 0; padding: 0 var(--pad); font-family: var(--display); font-weight: 800; line-height: .9; letter-spacing: 0; font-variation-settings: "wdth" 75, "opsz" 96;
+  font-size: max(36px, min(var(--bc-name-max), calc((100vw - 2 * var(--pad)) / var(--name-em, 8))));
+}
+.bc-name[data-fit] { font-size: var(--bc-name-max); }
+.bc-mono .bc-name { --bc-name-max: clamp(44px, 10vw, 190px); font-weight: 700; letter-spacing: -.06em; }
 .bc-name > span { display: flex; flex-wrap: wrap; }
+.bc-name[data-fit="one"] > span { flex-wrap: nowrap; }
+.bc-word { display: inline-flex; white-space: nowrap; }
 .bc-flap { position: relative; display: inline-block; width: .66em; text-align: center; }
 /* the split line of a flap board, cut through every character cell */
 .bc-flap::after { content: ""; position: absolute; left: 3%; right: 3%; top: 51%; height: max(2px, .018em); background: var(--bg); }
 .bc-mono .bc-flap { width: .62em; }
-.bc-sp { width: .3em; }
+.bc-sp { flex: none; width: .3em; }
 .bc-bars { display: grid; grid-template-columns: repeat(7, 1fr); height: clamp(80px, 16vw, 220px); margin: clamp(24px, 4vw, 48px) 0 0; transform-origin: left; }
 .bc-bars span {
   display: block;
@@ -38,7 +49,7 @@
   transition: filter .3s;
 }
 .bc-bars span:nth-child(odd) { filter: saturate(1.1); }
-.bc-headline { margin: 0; padding: clamp(18px, 3vw, 36px) var(--pad); font-size: clamp(22px, 2.8vw, 44px); line-height: 1.08; letter-spacing: -.02em; max-width: 26ch; font-weight: 600; }
+.bc-headline { margin: 0; padding: clamp(18px, 3vw, 36px) var(--pad); font-size: clamp(22px, 2.8vw, 44px); line-height: 1.08; letter-spacing: -.02em; max-width: 26ch; font-weight: 600; overflow-wrap: anywhere; }
 .bc-ticker { overflow: hidden; border-top: 2px solid var(--rule); border-bottom: 2px solid var(--rule); background: var(--sig); color: var(--bg); }
 .bc-ticker-track { display: flex; width: max-content; will-change: transform; }
 .bc-ticker-track span { padding: 14px 20px; font: 700 15px/1 var(--mono); text-transform: uppercase; white-space: nowrap; }
@@ -76,7 +87,7 @@
 .bc-portrait { aspect-ratio: 4/5; border: 2px solid var(--rule); display: grid; place-items: center; overflow: hidden; color: var(--fg); --accent: var(--sig); }
 .bc-portrait img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.15); }
 .bc-lower-bar { position: absolute; left: -10px; right: 20%; bottom: 22px; z-index: 2; display: grid; }
-.bc-lower-bar strong { background: var(--sig); color: var(--bg); padding: 8px 12px; font-family: var(--display); font-size: 22px; letter-spacing: -.01em; animation: bc-wipe .8s cubic-bezier(.7, 0, .2, 1) both .2s; }
+.bc-lower-bar strong { overflow-wrap: anywhere; background: var(--sig); color: var(--bg); padding: 8px 12px; font-family: var(--display); font-size: 22px; letter-spacing: -.01em; animation: bc-wipe .8s cubic-bezier(.7, 0, .2, 1) both .2s; }
 .bc-lower-bar span { background: var(--fg); color: var(--bg); padding: 6px 12px; font: 700 11px/1.2 var(--mono); text-transform: uppercase; animation: bc-wipe .8s cubic-bezier(.7, 0, .2, 1) both .35s; }
 .bc-bio p { margin: 0; font-size: clamp(24px, 3vw, 48px); line-height: 1.08; letter-spacing: -.025em; font-weight: 500; max-width: 24ch; clip-path: inset(0 calc((1 - min(1, var(--p) * 2.2)) * 100%) 0 0); }
 .bc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); border-top: 2px solid var(--rule); margin-top: clamp(40px, 6vw, 80px); }
@@ -88,7 +99,7 @@
 .bc-service { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 4fr); gap: 24px; align-items: end; padding: 18px 0; border-bottom: 2px solid var(--rule); }
 .bc-service.is-r { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); }
 .bc-service.is-r h3 { order: 2; text-align: right; }
-.bc-service h3 { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(40px, 7.2vw, 128px); letter-spacing: -.02em; line-height: .9; font-variation-settings: "wdth" 75; transform: translateX(calc((.5 - var(--p)) * 8vw)); }
+.bc-service h3 { overflow-wrap: anywhere; margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(40px, 7.2vw, 128px); letter-spacing: -.02em; line-height: .9; font-variation-settings: "wdth" 75; transform: translateX(calc((.5 - var(--p)) * 8vw)); }
 .bc-service.is-r h3 { transform: translateX(calc((var(--p) - .5) * 8vw)); }
 .bc-service p { margin: 0; font-size: 17px; line-height: 1.45; max-width: 38ch; color: var(--muted); }
 @media (max-width: 760px) { .bc-service, .bc-service.is-r { grid-template-columns: 1fr; } .bc-service.is-r h3 { text-align: left; order: 0; } .bc-service h3, .bc-service.is-r h3 { transform: none; } .bc-bars { margin-bottom: 12px; } }
@@ -134,9 +145,11 @@
 .bc-project { padding: clamp(30px, 5vw, 70px) var(--pad) clamp(80px, 10vw, 140px); }
 .bc-back { font: 700 12px/1 var(--mono); text-transform: uppercase; }
 .bc-back:hover { color: var(--sig); }
-.bc-project-title { margin: 22px 0 10px; font-family: var(--display); font-weight: 800; font-size: clamp(48px, 9vw, 170px); line-height: .88; letter-spacing: -.02em; font-variation-settings: "wdth" 75; }
+.bc-project-title { overflow-wrap: anywhere; margin: 22px 0 10px; font-family: var(--display); font-weight: 800; font-size: clamp(48px, 9vw, 170px); line-height: .88; letter-spacing: -.02em; font-variation-settings: "wdth" 75; }
 .bc-project-meta { font: 700 13px/1.4 var(--mono); text-transform: uppercase; color: var(--muted); }
-.bc-project-media { margin: 36px 0; border: 2px solid var(--rule); background: #000; }
+/* the rule hugs the film: the player caps its own height (shared ProjectPlayer) */
+.bc-project-media { margin: 36px 0; }
+.bc-project-media > * { outline: 2px solid var(--rule); }
 .bc-project-body { font-size: clamp(20px, 2vw, 28px); line-height: 1.3; letter-spacing: -.01em; max-width: 50ch; }
 .bc-next { display: block; margin-top: 80px; padding-top: 18px; border-top: 2px solid var(--rule); font-family: var(--display); font-weight: 800; font-size: clamp(34px, 5vw, 80px); letter-spacing: -.04em; }
 .bc-next span { display: block; font: 700 12px/1 var(--mono); color: var(--sig); text-transform: uppercase; letter-spacing: 0; margin-bottom: 10px; }
