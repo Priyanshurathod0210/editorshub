@@ -55,7 +55,7 @@ dailie/
 │  │  ├─ db/                 service-role client, row types
 │  │  └─ config/             environment access
 │  ├─ worker/worker.ts       background worker (watermark renders, portfolio video copies, retainer queue)
-│  └─ supabase/migrations/   0001 tables · 0002 RLS · 0003 unlock rule + money transitions · 0004 buckets · 0005 shop downloads · 0006 portfolio video jobs · 0007 payout details
+│  └─ supabase/migrations/   0001 tables · 0002 RLS · 0003 unlock rule + money transitions · 0004 buckets · 0005 shop downloads · 0006 portfolio video jobs · 0007 payout details · 0008 feedback + errors · 0009 early access · 0010 admin team
 ├─ tests/                    db/ (SQL state machine + RLS in PGlite), unit/ (payments, crypto, routing, ffmpeg)
 ├─ scripts/                  dev runner, db push, live e2e, checkout test, demo seed, screenshots
 └─ docs/                     build log, decisions
@@ -171,9 +171,33 @@ from) and `early_access_codes` (SHA-256 only, with a use limit and optional expi
 - **Admin** (`/admin/early-access`): requests with approve and decline, approve an email directly,
   create codes (shown once), disable codes. Audited; approving sends no email.
 
+## Admin console
+
+`/admin` opens for members of `platform_team` (migration `0010`) with a current authenticator code
+(TOTP, RFC 6238, `backend/src/security/totp.ts`). The gate is `requireAdmin()` in
+`frontend/server/admin.ts`, called by every admin page and server action:
+
+- **Set-up** (`/admin/enroll`): the page draws a 20-byte secret, shows it as a QR code
+  (`otpauth://`, drawn by `backend/src/domain/qr.ts`) and as text, and seals it (AES-GCM, bound to
+  the user, 30 minutes) in a hidden field. Once a code matches, `enroll_platform_member()` stores
+  the secret AES-GCM encrypted with eight recovery codes as SHA-256. With no owner yet, the
+  `ADMIN_OWNER_EMAIL` account, or one already flagged `is_platform_admin`, becomes the owner.
+- **Each opening** (`/admin/unlock`): `platform_unlock_attempt()` counts the try first (five in a
+  row lock the member for 15 minutes), the code is checked with ±1 step, and
+  `platform_unlock_success()` refuses a step at or below the last one used. Then a signed
+  session cookie (`backend/src/security/admin-unlock.ts`: HMAC under a key derived from
+  `APP_ENCRYPTION_KEY`, httpOnly, Secure, SameSite=Strict, Path=/admin, no Max-Age) holds the user
+  id, unlock time and last use. `proxy.ts` renews "last use"; the server refuses it after 15 idle
+  minutes, after 8 hours, or when it predates `sessions_after` (moved by Lock and by a reset).
+- **Team** (`/admin/team`): the owner adds members by the email of an existing account, removes
+  them and resets their authenticator; others only see the list. A trigger keeps
+  `profiles.is_platform_admin` equal to membership, so the `admin_read` policies follow the team.
+  All of it is written to `audit_log` (`admin.unlock`, `admin.unlock_failed`, `admin.lockout`,
+  `admin.enroll`, `admin.lock`, `admin.team_*`).
+
 ## Deployment (not done yet: needs Priyanshu's go-ahead)
 
-1. Supabase: run migrations `0001` to `0007` (`npm run db:push`),
+1. Supabase: run migrations `0001` to `0010` (`npm run db:push`),
    set Auth Site URL + redirect URLs, configure SMTP (Resend) for auth emails.
 2. Web: Vercel (or any Node host). Set env vars from `.env.local` with production values;
    `NEXT_PUBLIC_ROOT_DOMAIN` = the real root domain; wildcard domain on the project.

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { requirePlatformAdmin } from "@/server/auth";
+import { requireAdmin } from "@/server/admin";
 import { attempt, str } from "@/server/actions";
 import { createAdminClient } from "@backend/db/admin";
 import { kickWorker } from "@backend/delivery/worker-kick";
@@ -13,7 +13,7 @@ async function audit(actor: string, action: string, editorId: string, meta: Reco
 }
 
 export async function setSuspended(editorId: string, suspended: boolean) {
-  const { user } = await requirePlatformAdmin();
+  const { user } = await requireAdmin();
   await createAdminClient().from("editors").update({ suspended }).eq("id", editorId);
   await audit(`admin:${user.id}`, suspended ? "admin.suspend" : "admin.unsuspend", editorId, {});
   revalidatePath("/admin");
@@ -21,7 +21,7 @@ export async function setSuspended(editorId: string, suspended: boolean) {
 
 export async function overridePlan(editorId: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
   return attempt(async () => {
-    const { user } = await requirePlatformAdmin();
+    const { user } = await requireAdmin();
     const plan = str(fd, "plan_key");
     const status = str(fd, "status");
     const days = Number(str(fd, "days")) || 30;
@@ -38,7 +38,7 @@ export async function overridePlan(editorId: string, _: ActionResult, fd: FormDa
 }
 
 export async function retryJob(jobId: string) {
-  await requirePlatformAdmin();
+  await requireAdmin();
   const admin = createAdminClient();
   const { data: j } = await admin.from("processing_jobs").update({ status: "pending", attempts: 0, last_error: null, locked_at: null }).eq("id", jobId).select("version_id").single();
   if (j) await admin.from("deliverable_versions").update({ processing: "pending", processing_error: null }).eq("id", j.version_id);
@@ -48,7 +48,7 @@ export async function retryJob(jobId: string) {
 
 /** Problems (feedback_reports): mark resolved, or reopen. */
 export async function setReportResolved(reportId: string, resolved: boolean) {
-  const { user } = await requirePlatformAdmin();
+  const { user } = await requireAdmin();
   const admin = createAdminClient();
   const { data } = await admin
     .from("feedback_reports")
@@ -64,7 +64,7 @@ export async function setReportResolved(reportId: string, resolved: boolean) {
 
 /** Errors (error_events): mark a group resolved, or reopen it. A resolved group reopens by itself when it happens again. */
 export async function setErrorResolved(errorId: string, resolved: boolean) {
-  const { user } = await requirePlatformAdmin();
+  const { user } = await requireAdmin();
   const admin = createAdminClient();
   const { data } = await admin.from("error_events").update({ resolved }).eq("id", errorId).select("editor_id").maybeSingle();
   if (data) {

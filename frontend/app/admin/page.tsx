@@ -1,4 +1,4 @@
-import { requirePlatformAdmin } from "@/server/auth";
+import { requireAdmin } from "@/server/admin";
 import { createAdminClient } from "@backend/db/admin";
 import { Icon } from "@/components/icons/icon";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -14,11 +14,11 @@ export const metadata = { title: "Platform admin" };
 
 /**
  * Platform admin. Separate from every editor's own dashboard. Reads via the
- * service role after requirePlatformAdmin(); every write is audited.
- * Grant access with: update profiles set is_platform_admin = true where email = '…';
+ * service role after requireAdmin(); every write is audited.
+ * Access: members of the admin team (/admin/team), with a fresh authenticator code (D-37).
  */
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
-  await requirePlatformAdmin();
+  await requireAdmin();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const admin = createAdminClient();

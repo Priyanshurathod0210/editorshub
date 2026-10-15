@@ -18,7 +18,7 @@
 .pa-nav > a[aria-current="page"] { box-shadow: 0 0 0 1px var(--color-hairline-strong) inset; }
 .pa-nav .pa-out { margin-left: 10px; }
 .pa-nav-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; display: inline-grid; place-items: center; font: 600 11px/1 var(--font-mono); color: #fff; background: var(--color-rec); }
-@media (max-width: 720px) { .pa-role, .pa-nav .pa-out { display: none; } .pa-top { height: 64px; } }
+@media (max-width: 720px) { .pa-role, .pa-nav .pa-out { display: none; } .pa-top { height: auto; min-height: 64px; flex-wrap: wrap; padding: 10px 0; row-gap: 8px; } .pa-nav { max-width: 100%; overflow-x: auto; scrollbar-width: none; } .pa-nav > a, .pa-lock button { flex: none; } .pa-lock { margin-left: 0; } }
 .pa-main { width: min(100% - 32px, 1240px); margin: 0 auto; padding: clamp(20px, 3vw, 36px) 0 80px; }
 
 .pa-figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 24px; padding: 18px 0; }
@@ -120,6 +120,88 @@
 .pa-ea-once-k { font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-body); }
 .pa-ea-once-v { margin-top: 6px; font: 600 clamp(22px, 2.4vw, 30px)/1 var(--font-mono); letter-spacing: 0.08em; color: var(--color-ink); }
 .pa-ea-once-s { margin-top: 8px; font-size: 12.5px; color: var(--color-body); }
+
+/* ---- Lock in the top bar --------------------------------------------------- */
+.pa-lock { display: inline-flex; margin-left: 6px; }
+.pa-lock button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: var(--color-body); box-shadow: 0 0 0 1px var(--color-hairline-strong) inset; transition: color 200ms, background-color 200ms; }
+.pa-lock button:hover { color: var(--color-ink); background: rgb(255 255 255 / 0.06); }
+.pa-lock button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+/* ---- the console's doors: set up an authenticator, type a code ------------- */
+.pa-gate { display: flex; flex-direction: column; }
+.pa-gate-main { flex: 1; display: grid; place-items: center; padding: clamp(24px, 6vh, 72px) 16px 56px; }
+.pa-gate-box { width: min(100%, 400px); }
+.pa-gate-wide { width: min(100%, 760px); }
+.pa-gate-k { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px; font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-body); }
+.pa-gate-k i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-rec); box-shadow: 0 0 10px color-mix(in oklab, var(--color-rec) 70%, transparent); }
+.pa-gate-k.is-on i { background: var(--color-success); box-shadow: 0 0 10px color-mix(in oklab, var(--color-success) 60%, transparent); }
+.pa-gate-h { font-family: var(--font-display); font-stretch: 125%; font-weight: 560; font-size: clamp(30px, 3vw, 38px); line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance; }
+.pa-gate-sub { margin-top: 12px; max-width: 58ch; font-size: 14.5px; line-height: 1.55; color: var(--color-body); }
+.pa-gate-sub b { font-weight: 550; color: var(--color-ink); }
+.pa-gate-note { margin-top: 18px; }
+.pa-gate-form { display: grid; gap: 12px; margin-top: 24px; }
+.pa-gate-form .btn { width: 100%; height: 44px; }
+.pa-gate-form .action-note { margin-top: 0; }
+.pa-gate-alt { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--color-hairline); }
+.pa-gate-alt > summary { list-style: none; display: inline-flex; align-items: center; min-height: 28px; font-size: 13px; color: var(--color-body); cursor: pointer; transition: color 200ms; }
+.pa-gate-alt > summary::-webkit-details-marker { display: none; }
+.pa-gate-alt > summary:hover, .pa-gate-alt[open] > summary { color: var(--color-ink); }
+.pa-gate-alt .pa-gate-form { margin-top: 14px; }
+.pa-gate-rc { font-family: var(--font-mono); letter-spacing: 0.08em; }
+.pa-gate-fine { margin-top: 14px; font-size: 12.5px; line-height: 1.5; color: var(--color-muted); }
+.pa-gate-foot { padding: 20px 16px 26px; text-align: center; font-size: 12.5px; color: var(--color-muted); }
+.pa-gate-foot b { font-weight: 500; color: var(--color-body); }
+.pa-gate-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 24px; }
+
+/* one field for the six digits: the digits are the interface */
+.pa-code { display: block; }
+.pa-code-input {
+  width: 100%; height: 68px; padding: 0 18px; border-radius: 14px; outline: none; text-align: center; caret-color: var(--color-rec);
+  font: 600 32px/1 var(--font-mono); letter-spacing: 0.42em; text-indent: 0.42em; font-variant-numeric: tabular-nums; color: var(--color-ink);
+  background: rgb(255 255 255 / 0.035); box-shadow: 0 0 0 1px var(--color-hairline-strong) inset;
+  transition: box-shadow 220ms var(--ease-out-expo), background-color 200ms;
+}
+.pa-code-input::placeholder { color: rgb(255 255 255 / 0.14); }
+.pa-code-input:hover { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.24) inset; }
+.pa-code-input:focus { background: rgb(255 255 255 / 0.06); box-shadow: 0 0 0 1.5px var(--color-ink) inset, 0 0 0 5px rgb(255 255 255 / 0.07); }
+@media (max-width: 380px) { .pa-code-input { font-size: 26px; letter-spacing: 0.32em; text-indent: 0.32em; } }
+
+/* set-up: the QR plate beside three steps */
+.pa-enroll { display: grid; gap: 28px; margin-top: 30px; align-items: start; }
+@media (min-width: 720px) { .pa-enroll { grid-template-columns: 232px minmax(0, 1fr); gap: 40px; } }
+.pa-enroll-qr { display: grid; gap: 10px; justify-items: center; margin: 0; }
+.pa-qr { display: block; width: 232px; max-width: 100%; height: auto; border-radius: 14px; box-shadow: 0 0 0 1px var(--color-hairline-strong), 0 18px 40px -18px rgb(0 0 0 / 0.8); }
+.pa-qr .qr-plate { fill: #f2f2f3; }
+.pa-qr .qr-finders, .pa-qr .qr-rows { fill: #0b0b0c; }
+.pa-enroll-qr figcaption { font: 12px/1.4 var(--font-mono); color: var(--color-muted); text-align: center; overflow-wrap: anywhere; }
+.pa-steps { display: grid; gap: 22px; }
+.pa-steps > li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; padding-top: 14px; border-top: 1px solid var(--color-hairline-strong); }
+.pa-steps > li > span { font: 500 11px/1.6 var(--font-mono); letter-spacing: 0.08em; color: var(--color-rec); }
+.pa-steps b { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+.pa-steps p { margin-top: 4px; font-size: 13.5px; line-height: 1.55; color: var(--color-body); }
+.pa-steps .pa-gate-form { margin-top: 14px; max-width: 360px; }
+.pa-secret { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px !important; }
+.pa-secret code { padding: 8px 10px; border-radius: 8px; font: 500 13.5px/1.3 var(--font-mono); letter-spacing: 0.06em; color: var(--color-ink); background: var(--color-night); box-shadow: 0 0 0 1px var(--color-hairline) inset; overflow-wrap: anywhere; }
+
+/* recovery codes, shown once */
+.pa-rc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 24px; padding: 18px; border-radius: 14px; background: var(--color-night); box-shadow: 0 0 0 1px var(--color-hairline-strong) inset; counter-reset: rc; }
+@media (min-width: 640px) { .pa-rc { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.pa-rc li { counter-increment: rc; display: flex; align-items: baseline; gap: 8px; font: 500 14px/1.6 var(--font-mono); letter-spacing: 0.04em; color: var(--color-ink); }
+.pa-rc li::before { content: counter(rc); min-width: 12px; font-size: 11px; color: var(--color-muted); }
+
+/* ---- team (admin/team) ----------------------------------------------------- */
+.pa-team-add { display: grid; gap: 8px; margin-bottom: 20px; }
+.pa-team-add .pa-ea-add .input { width: min(320px, 70vw); }
+.pa-team-hint { font-size: 12.5px; line-height: 1.5; color: var(--color-muted); }
+.pa-team-hint b { font: 500 12px/1 var(--font-mono); color: var(--color-body); }
+.pa-team-table { min-width: 820px; }
+.pa-team-you { font-weight: 400; color: var(--color-muted); }
+.pa-team-role { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-body); box-shadow: 0 0 0 1px var(--color-hairline-strong) inset; }
+.pa-team-role.is-owner { color: var(--color-ink); box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-rec) 55%, transparent) inset; }
+.pa-team-table .action-note { margin-top: 6px; text-align: left; white-space: normal; }
+.pa-team-rules { display: grid; gap: 10px; max-width: 76ch; font-size: 13.5px; line-height: 1.55; color: var(--color-body); }
+.pa-team-rules li { position: relative; padding-left: 18px; }
+.pa-team-rules li::before { content: ""; position: absolute; left: 2px; top: 0.62em; width: 5px; height: 5px; border-radius: 50%; background: var(--color-muted); }
 
 /* ---- the bar over sample and preview sites ---------------------------------
    It floats over templates that may be light or dark, so it is a small dark

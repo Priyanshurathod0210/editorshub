@@ -96,6 +96,27 @@ through this product, so every item here has a test or a code pointer.
   asked for this screen). Sign-in for existing accounts answers exactly as before.
 - Tested: `tests/db/early-access.test.ts`, `tests/unit/early-access.test.ts`.
 
+### Admin console (migration 0010)
+- Only `platform_team` members open `/admin`, and each opening needs a current code from their
+  authenticator app (TOTP, HMAC-SHA1, 6 digits, 30 s, ±1 step, constant-time compare). A step at or
+  below the last one used is refused, so a seen code can't be replayed. Every admin page and
+  server action re-checks membership and the unlock cookie (`requireAdmin`), not just the layout.
+- Attempts are counted in the database before the check, so parallel guesses can't race past the
+  limit: five in a row lock that member for 15 minutes. Recovery codes (8, shown once, SHA-256
+  only) count against the same limit and work once each.
+- Unlock cookie: HMAC-SHA256 under a key derived from `APP_ENCRYPTION_KEY`, bound to the user id,
+  httpOnly, Secure, SameSite=Strict, Path=/admin, no Max-Age; refused after 15 idle minutes, 8 hours,
+  or a Lock or reset (`sessions_after`).
+- The TOTP secret is AES-256-GCM encrypted; no API role can read it, the recovery hashes or the
+  counters, or write the table at all (column grants, `admin_read` on safe columns only). Team
+  changes are `service_role` functions that re-check the owner. `profiles.is_platform_admin`
+  follows membership by trigger; the first owner's enrolment clears any other stray flag.
+- Owner bootstrap: only while no owner exists, only the `ADMIN_OWNER_EMAIL` account or an account
+  already flagged admin. Audited: unlocks, failures, lockouts, enrolments, Lock, team changes.
+- Trade-off: the lock is per member, so someone with a member's Dailie session could lock them out
+  for 15 minutes at a time (not in). Recovery for a lost phone and lost codes is by SQL.
+- Tested: `tests/db/admin-team.test.ts`, `tests/unit/admin-totp.test.ts` (RFC 6238 and 4226 vectors).
+
 ## Known gaps / to do before launch
 
 - Rate limiter is in-memory: use Redis/Upstash when running more than one instance.

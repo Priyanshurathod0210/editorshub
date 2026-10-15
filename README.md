@@ -47,6 +47,7 @@ cp .env.example .env.local      # then fill it in (see below)
 | `APP_ENCRYPTION_KEY` | 32 random bytes, base64. Encrypts editors' Razorpay secrets and stored link tokens. `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
 | `PAYMENTS_SIMULATOR` | `1` enables the dev-only "Simulate payment" button. Ignored in production. |
 | `EARLY_ACCESS` | Early access gate for new accounts (migration 0009). On when unset; `off` opens sign-up. Requests and codes are managed at `/admin/early-access`. |
+| `ADMIN_OWNER_EMAIL` | The account that may set up the admin console as its owner (migration 0010), while no owner exists. An account already flagged `is_platform_admin` may too. Ignored once the owner is set up. |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | File storage on Backblaze B2. Without them, files stay on Supabase Storage. Setup: `docs/STORAGE.md`. |
 
 ### Database
@@ -62,7 +63,11 @@ Then in the Supabase dashboard:
 
 - **Auth → URL configuration:** Site URL = `NEXT_PUBLIC_APP_URL`; add `<app url>/auth/callback` to redirect URLs.
 - **Auth → SMTP:** use Resend (`smtp.resend.com`, port 465, user `resend`, password = Resend API key) so confirmation emails aren't rate-limited.
-- **Make yourself platform admin** (SQL editor): `update profiles set is_platform_admin = true where email = 'you@example.com';`
+- **Admin console** (migration 0010): set `ADMIN_OWNER_EMAIL` to your account's email, sign in, open
+  `/admin`, scan the QR code with Microsoft or Google Authenticator, type a code, save the recovery
+  codes. Each later opening asks for a code. Add the team at `/admin/team` (they need a Dailie
+  account first). Lost the phone and the recovery codes? In the SQL editor,
+  `delete from platform_team where role = 'owner';` and set up again with `ADMIN_OWNER_EMAIL`.
 
 ### Razorpay
 
@@ -83,7 +88,7 @@ npm run worker    # just the worker (watermark renders, portfolio video, retaine
 - Marketing site: `/` · pricing `/pricing` · sample template sites: `/demo/timecode`, `/demo/contact-sheet`, `/demo/broadcast`
 - Sign up → onboarding → dashboard. Your site: `http://<slug>.localhost:3000` (Chrome resolves `*.localhost`), or `/s/<slug>`.
 - Client portal: create a client, then "Create link" on the client page.
-- Platform admin: `/admin`
+- Platform admin: `/admin` (team members with an authenticator code; see Database above)
 
 ## Test
 

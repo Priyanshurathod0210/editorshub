@@ -29,6 +29,8 @@ export const env = {
   workerKickSecret: () => process.env.WORKER_KICK_SECRET ?? "",
   /** New accounts need an approved email or a code (migration 0009). On unless EARLY_ACCESS=off. */
   earlyAccess: () => earlyAccessFlag(process.env.EARLY_ACCESS),
+  /** Who may set up the admin console as its first owner (migration 0010). Ignored once an owner exists. */
+  adminOwnerEmail: () => (process.env.ADMIN_OWNER_EMAIL ?? "").trim().toLowerCase(),
   isProd: () => process.env.NODE_ENV === "production",
   /** Dev-only fake checkout. Hard-off in production regardless of the flag. */
   simulatorEnabled: () => process.env.NODE_ENV !== "production" && process.env.PAYMENTS_SIMULATOR === "1",

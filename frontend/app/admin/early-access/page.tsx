@@ -1,4 +1,4 @@
-import { requirePlatformAdmin } from "@/server/auth";
+import { requireAdmin } from "@/server/admin";
 import { createAdminClient } from "@backend/db/admin";
 import { env } from "@backend/config/env";
 import { Icon } from "@/components/icons/icon";
@@ -39,11 +39,11 @@ function codeState(c: Code) {
 
 /**
  * Who asked for early access, who is approved, and the codes that let people
- * in. Reads with the service role after requirePlatformAdmin(); every write
+ * in. Reads with the service role after requireAdmin(); every write
  * is audited (actions.ts). Approving sends no email.
  */
 export default async function EarlyAccessAdmin({ searchParams }: PageProps<"/admin/early-access">) {
-  await requirePlatformAdmin();
+  await requireAdmin("/admin/early-access");
   const sp = await searchParams;
   const filter: Filter = FILTERS.includes(sp.status as Filter) ? (sp.status as Filter) : "requested";
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase().slice(0, 120) : "";
