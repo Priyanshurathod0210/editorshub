@@ -9,9 +9,9 @@ import "@/app/admin/admin.css";
  */
 export function SiteBar({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="ad-bar-wrap">
-      <span className="ad-bar-shade" aria-hidden="true" />
-      <Glass as="nav" className="ad-bar" radius="pill" bezel={14} strength={16} blur={1.2} saturate={1.6} aria-label={label}>
+    <div className="pa-bar-wrap">
+      <span className="pa-bar-shade" aria-hidden="true" />
+      <Glass as="nav" className="pa-bar" radius="pill" bezel={14} strength={16} blur={1.2} saturate={1.6} aria-label={label}>
         {children}
       </Glass>
     </div>

@@ -22,11 +22,11 @@ export default async function Preview({ params }: PageProps<"/preview/[template]
   return (
     <div data-site className={allFontVars}>
       <SiteBar label="Preview">
-        <span className="ad-bar-k">Previewing</span>
+        <span className="pa-bar-k">Previewing</span>
         <strong>{s.template.name}</strong>
-        <span className="ad-bar-k">with your content</span>
-        <span className="ad-bar-sep" aria-hidden="true" />
-        <a href="/dashboard/site" className="ad-bar-go">
+        <span className="pa-bar-k">with your content</span>
+        <span className="pa-bar-sep" aria-hidden="true" />
+        <a href="/dashboard/site" className="pa-bar-go">
           Back to dashboard
         </a>
       </SiteBar>

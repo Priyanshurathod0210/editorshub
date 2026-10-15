@@ -8,8 +8,8 @@ import { createCode, type CodeResult } from "./actions";
 export function CodeForm() {
   const [state, action, pending] = useActionState<CodeResult, FormData>(createCode, null);
   return (
-    <div className="ad-ea-new">
-      <form action={action} className="ad-ea-codeform">
+    <div className="pa-ea-new">
+      <form action={action} className="pa-ea-codeform">
         <label>
           <span className="label">Label</span>
           <input name="label" maxLength={80} placeholder="Wedding editors, wave 1" className="input" />
@@ -32,11 +32,11 @@ export function CodeForm() {
         </p>
       )}
       {state?.code && (
-        <div className="ad-ea-once" role="status">
+        <div className="pa-ea-once" role="status">
           <div>
-            <p className="ad-ea-once-k">{state.label ? `${state.label} · ` : ""}shown once</p>
-            <p className="ad-ea-once-v tabular">{state.code}</p>
-            <p className="ad-ea-once-s">Copy it now. Only a hash is stored, so it can&apos;t be shown again.</p>
+            <p className="pa-ea-once-k">{state.label ? `${state.label} · ` : ""}shown once</p>
+            <p className="pa-ea-once-v tabular">{state.code}</p>
+            <p className="pa-ea-once-s">Copy it now. Only a hash is stored, so it can&apos;t be shown again.</p>
           </div>
           <CopyButton value={state.code} label="Copy code" />
         </div>

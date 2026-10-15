@@ -29,30 +29,30 @@ export default async function Demo({ params, searchParams }: PageProps<"/demo/[t
     <div data-site className={allFontVars}>
       {!embed && (
         <SiteBar label="Sample site">
-          <span className="ad-bar-k">Sample site</span>
+          <span className="pa-bar-k">Sample site</span>
           <strong>{meta.name}</strong>
-          <span className="ad-bar-sep" aria-hidden="true" />
-          <span className="ad-sws">
+          <span className="pa-bar-sep" aria-hidden="true" />
+          <span className="pa-sws">
             {meta.palettes.map((p) => {
               const on = (palette ?? meta.palettes[0].key) === p.key;
               return (
-                <Link key={p.key} href={`?palette=${p.key}${display ? `&display=${display}` : ""}`} title={p.name} aria-label={`${p.name} palette`} aria-current={on ? "true" : undefined} className={`ad-sw ${on ? "is-on" : ""}`}>
+                <Link key={p.key} href={`?palette=${p.key}${display ? `&display=${display}` : ""}`} title={p.name} aria-label={`${p.name} palette`} aria-current={on ? "true" : undefined} className={`pa-sw ${on ? "is-on" : ""}`}>
                   <i style={{ background: p.accent }} />
                 </Link>
               );
             })}
           </span>
-          <span className="ad-faces">
+          <span className="pa-faces">
             {meta.displays.map((d) => {
               const on = (display ?? meta.displays[0].key) === d.key;
               return (
-                <Link key={d.key} href={`?display=${d.key}${palette ? `&palette=${palette}` : ""}`} aria-current={on ? "true" : undefined} className={`ad-face ${on ? "is-on" : ""}`}>
+                <Link key={d.key} href={`?display=${d.key}${palette ? `&palette=${palette}` : ""}`} aria-current={on ? "true" : undefined} className={`pa-face ${on ? "is-on" : ""}`}>
                   {d.name}
                 </Link>
               );
             })}
           </span>
-          <Link href={env.earlyAccess() ? "/#early-access" : "/signup"} className="ad-bar-go">
+          <Link href={env.earlyAccess() ? "/#early-access" : "/signup"} className="pa-bar-go">
             Use this
           </Link>
         </SiteBar>

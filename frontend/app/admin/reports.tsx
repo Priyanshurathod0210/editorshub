@@ -42,26 +42,26 @@ export function ProblemsSection({ rows, editors }: { rows: ProblemRow[]; editors
   return (
     <Section title="Problems" icon="note" id="problems" description={rows.length ? `${open} open, newest first. Sent from the dashboard's "Report a problem".` : undefined}>
       {rows.length === 0 ? (
-        <p className="ad-quiet">No problems reported.</p>
+        <p className="pa-quiet">No problems reported.</p>
       ) : (
-        <ul className="ad-reports">
+        <ul className="pa-reports">
           {rows.map((r) => {
             const ed = r.editor_id ? editors.get(r.editor_id) : undefined;
             const done = r.status === "resolved";
             return (
               <li key={r.id} className={done ? "is-done" : ""}>
-                <div className="ad-rep-m">
+                <div className="pa-rep-m">
                   <StatusBadge status={done ? "ready" : "waiting"} label={done ? "Resolved" : "Open"} />
-                  <span className="ad-rep-who">{ed ? ed.display_name : "Unknown editor"}</span>
-                  {ed && <span className="ad-mono">{ed.slug}</span>}
+                  <span className="pa-rep-who">{ed ? ed.display_name : "Unknown editor"}</span>
+                  {ed && <span className="pa-mono">{ed.slug}</span>}
                   <span>{fmtDate(r.created_at, true)}</span>
                 </div>
-                <form action={setReportResolved.bind(null, r.id, !done)} className="ad-rep-act">
+                <form action={setReportResolved.bind(null, r.id, !done)} className="pa-rep-act">
                   <button className="btn btn-secondary btn-sm">{done ? "Reopen" : "Mark resolved"}</button>
                 </form>
-                <p className="ad-rep-msg">{r.message}</p>
-                <p className="ad-rep-s">
-                  {r.path && <span className="ad-mono">{r.path}</span>}
+                <p className="pa-rep-msg">{r.message}</p>
+                <p className="pa-rep-s">
+                  {r.path && <span className="pa-mono">{r.path}</span>}
                   {r.user_agent && <span title={r.user_agent}>{browser(r.user_agent)}</span>}
                   {done && r.resolved_at && <span>Resolved {fmtDate(r.resolved_at, true)}</span>}
                 </p>
@@ -86,35 +86,35 @@ export function ErrorsSection({ rows, editors }: { rows: ErrorRow[]; editors: Ma
       description={rows.length ? `${open.length} open ${open.length === 1 ? "group" : "groups"}, ${hits} ${hits === 1 ? "sighting" : "sightings"}. A resolved group reopens if it happens again.` : undefined}
     >
       {rows.length === 0 ? (
-        <p className="ad-quiet">No errors recorded.</p>
+        <p className="pa-quiet">No errors recorded.</p>
       ) : (
-        <ul className="ad-errs">
+        <ul className="pa-errs">
           {rows.map((r) => {
             const ed = r.editor_id ? editors.get(r.editor_id) : undefined;
             return (
               <li key={r.id} className={r.resolved ? "is-done" : ""}>
-                <div className="ad-err-top">
-                  <span className={`ad-src is-${r.source}`}>{r.source}</span>
-                  <p className="ad-err-msg">{r.message}</p>
-                  <span className="ad-err-n tabular" title={`${r.count} ${r.count === 1 ? "time" : "times"}`}>
+                <div className="pa-err-top">
+                  <span className={`pa-src is-${r.source}`}>{r.source}</span>
+                  <p className="pa-err-msg">{r.message}</p>
+                  <span className="pa-err-n tabular" title={`${r.count} ${r.count === 1 ? "time" : "times"}`}>
                     ×{r.count}
                   </span>
                 </div>
-                <p className="ad-rep-s">
+                <p className="pa-rep-s">
                   <span>Last {fmtDate(r.last_seen, true)}</span>
                   <span>First {fmtDate(r.first_seen, true)}</span>
-                  {r.path && <span className="ad-mono">{r.path}</span>}
+                  {r.path && <span className="pa-mono">{r.path}</span>}
                   {ed && <span>{ed.display_name}</span>}
-                  {r.digest && <span className="ad-mono">ref {r.digest}</span>}
+                  {r.digest && <span className="pa-mono">ref {r.digest}</span>}
                 </p>
-                <div className="ad-err-foot">
+                <div className="pa-err-foot">
                   {r.stack ? (
-                    <details className="ad-stack">
+                    <details className="pa-stack">
                       <summary>Stack</summary>
                       <pre>{r.stack}</pre>
                     </details>
                   ) : (
-                    <span className="ad-rep-s">No stack</span>
+                    <span className="pa-rep-s">No stack</span>
                   )}
                   <form action={setErrorResolved.bind(null, r.id, !r.resolved)}>
                     <button className="btn btn-secondary btn-sm">{r.resolved ? "Reopen" : "Mark resolved"}</button>

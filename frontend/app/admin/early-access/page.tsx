@@ -66,38 +66,38 @@ export default async function EarlyAccessAdmin({ searchParams }: PageProps<"/adm
   const href = (f: Filter) => `/admin/early-access?status=${f}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
 
   return (
-    <div className="ad">
+    <div className="pa">
       <AdminTop active="early-access" waiting={n.requested} />
-      <main className="ad-main" id="main">
+      <main className="pa-main" id="main">
         <PageHeader
           title="Early access"
           description="Who asked to join, who is approved, and the codes that let people in. Approving sends no email: an approved address can sign up right away."
         />
         {error && (
-          <p className="note note-warn ad-ea-warn">
+          <p className="note note-warn pa-ea-warn">
             Early access tables aren&apos;t in the database yet. Run migration 0009 (npm run db:push) and reload.
           </p>
         )}
-        <div className="card ad-figs">
-          <div className="ad-fig">
-            <p className="ad-fig-k">Waiting</p>
-            <p className="ad-fig-v tabular">{n.requested}</p>
-            <p className="ad-fig-s">Asked, not reviewed yet</p>
+        <div className="card pa-figs">
+          <div className="pa-fig">
+            <p className="pa-fig-k">Waiting</p>
+            <p className="pa-fig-v tabular">{n.requested}</p>
+            <p className="pa-fig-s">Asked, not reviewed yet</p>
           </div>
-          <div className="ad-fig">
-            <p className="ad-fig-k">Approved</p>
-            <p className="ad-fig-v tabular">{n.approved}</p>
-            <p className="ad-fig-s">{joined.count ?? 0} have signed up</p>
+          <div className="pa-fig">
+            <p className="pa-fig-k">Approved</p>
+            <p className="pa-fig-v tabular">{n.approved}</p>
+            <p className="pa-fig-s">{joined.count ?? 0} have signed up</p>
           </div>
-          <div className="ad-fig">
-            <p className="ad-fig-k">Declined</p>
-            <p className="ad-fig-v tabular">{n.declined}</p>
-            <p className="ad-fig-s">Still on file</p>
+          <div className="pa-fig">
+            <p className="pa-fig-k">Declined</p>
+            <p className="pa-fig-v tabular">{n.declined}</p>
+            <p className="pa-fig-s">Still on file</p>
           </div>
-          <div className="ad-fig">
-            <p className="ad-fig-k">Gate</p>
-            <p className="ad-fig-v">{gate ? "On" : "Off"}</p>
-            <p className="ad-fig-s">{gate ? "New accounts need approval or a code" : "Anyone can sign up (EARLY_ACCESS=off)"}</p>
+          <div className="pa-fig">
+            <p className="pa-fig-k">Gate</p>
+            <p className="pa-fig-v">{gate ? "On" : "Off"}</p>
+            <p className="pa-fig-s">{gate ? "New accounts need approval or a code" : "Anyone can sign up (EARLY_ACCESS=off)"}</p>
           </div>
         </div>
 
@@ -106,20 +106,20 @@ export default async function EarlyAccessAdmin({ searchParams }: PageProps<"/adm
           icon="clients"
           description={`${requests.length}${requests.length === 500 ? "+" : ""} ${filter === "all" ? "in total" : FILTER_LABEL[filter].toLowerCase()}${q ? ` matching "${q}"` : ""}, newest first`}
           actions={
-            <form className="ad-search" role="search">
+            <form className="pa-search" role="search">
               <input type="hidden" name="status" value={filter} />
               <Icon name="search" size={15} />
               <input name="q" defaultValue={q} placeholder="Search email" aria-label="Search requests by email" className="input" />
             </form>
           }
         >
-          <div className="ad-ea-bar">
+          <div className="pa-ea-bar">
             <Segmented
               label="Filter requests"
               active={href(filter)}
               items={FILTERS.map((f) => ({ href: href(f), label: FILTER_LABEL[f], count: f === "all" ? n.requested + n.approved + n.declined : n[f] }))}
             />
-            <ActionForm action={approveEmail} className="ad-ea-add" resetOnSuccess>
+            <ActionForm action={approveEmail} className="pa-ea-add" resetOnSuccess>
               <input name="email" type="email" required placeholder="Approve an email directly" aria-label="Email to approve" className="input" />
               <Submit variant="secondary" className="btn-sm" pendingLabel="Approving…">
                 Approve
@@ -127,10 +127,10 @@ export default async function EarlyAccessAdmin({ searchParams }: PageProps<"/adm
             </ActionForm>
           </div>
           {requests.length === 0 ? (
-            <p className="ad-quiet">{q ? "No requests match that search." : filter === "requested" ? "Nobody is waiting. New requests from the landing page and blocked sign-ins land here." : "Nothing here yet."}</p>
+            <p className="pa-quiet">{q ? "No requests match that search." : filter === "requested" ? "Nobody is waiting. New requests from the landing page and blocked sign-ins land here." : "Nothing here yet."}</p>
           ) : (
-            <div className="ad-table">
-              <table className="table ad-ea-table">
+            <div className="pa-table">
+              <table className="table pa-ea-table">
                 <thead>
                   <tr>
                     <th>Email</th>
@@ -145,22 +145,22 @@ export default async function EarlyAccessAdmin({ searchParams }: PageProps<"/adm
                   {requests.map((r) => (
                     <tr key={r.id}>
                       <td>
-                        <span className="ad-ed">
-                          <b className="ad-ea-email">{r.email}</b>
+                        <span className="pa-ed">
+                          <b className="pa-ea-email">{r.email}</b>
                           <span>{r.name || "No name given"}</span>
                         </span>
                       </td>
-                      <td className="ad-ea-cuts">{r.edits || <span className="text-muted">-</span>}</td>
+                      <td className="pa-ea-cuts">{r.edits || <span className="text-muted">-</span>}</td>
                       <td className="whitespace-nowrap text-body">{r.source}</td>
                       <td className="whitespace-nowrap text-body">{fmtDate(r.created_at)}</td>
                       <td>
-                        <span className="ad-plan">
+                        <span className="pa-plan">
                           <StatusBadge status={STATUS_BADGE[r.status].s} label={STATUS_BADGE[r.status].l} />
                           {r.signed_up_at && <StatusBadge status="active" label="Signed up" />}
                         </span>
                       </td>
                       <td className="text-right">
-                        <span className="ad-ea-acts">
+                        <span className="pa-ea-acts">
                           {r.status !== "approved" && (
                             <form action={reviewRequest.bind(null, r.id, "approved")}>
                               <button className="btn btn-primary btn-sm">Approve</button>
@@ -171,7 +171,7 @@ export default async function EarlyAccessAdmin({ searchParams }: PageProps<"/adm
                               <button className="btn btn-secondary btn-sm">Decline</button>
                             </form>
                           )}
-                          {r.status === "approved" && !r.signed_up_at && <span className="ad-ea-hint">Can sign up now</span>}
+                          {r.status === "approved" && !r.signed_up_at && <span className="pa-ea-hint">Can sign up now</span>}
                         </span>
                       </td>
                     </tr>
@@ -185,10 +185,10 @@ export default async function EarlyAccessAdmin({ searchParams }: PageProps<"/adm
         <Section title="Codes" icon="unlock" description="A code lets whoever has it create an account with their own email, up to its number of uses.">
           <CodeForm />
           {(codes ?? []).length === 0 ? (
-            <p className="ad-quiet ad-ea-gap">No codes yet.</p>
+            <p className="pa-quiet pa-ea-gap">No codes yet.</p>
           ) : (
-            <div className="ad-table ad-ea-gap">
-              <table className="table ad-ea-table">
+            <div className="pa-table pa-ea-gap">
+              <table className="table pa-ea-table">
                 <thead>
                   <tr>
                     <th>Code</th>
@@ -203,7 +203,7 @@ export default async function EarlyAccessAdmin({ searchParams }: PageProps<"/adm
                   {((codes ?? []) as Code[]).map((c) => {
                     const st = codeState(c);
                     return (
-                      <tr key={c.id} className={st.l === "Active" ? "" : "ad-ea-off"}>
+                      <tr key={c.id} className={st.l === "Active" ? "" : "pa-ea-off"}>
                         <td className="font-mono whitespace-nowrap">•••••-•{c.hint}</td>
                         <td>{c.label || <span className="text-muted">-</span>}</td>
                         <td className="text-right font-mono tabular">
