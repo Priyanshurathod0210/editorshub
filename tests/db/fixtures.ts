@@ -3,6 +3,8 @@ import { as, one, type Db } from "./harness";
 
 export async function makeEditor(db: Db, slug: string) {
   const uid = randomUUID();
+  // New accounts need an approved email (0009_early_access.sql).
+  await db.query(`select approve_early_access_email($1, 'admin')`, [`${slug}@test.dev`]);
   await db.query(`insert into auth.users(id, email) values ($1, $2)`, [uid, `${slug}@test.dev`]);
   const e = await as(db, "authenticated", uid, () =>
     one<{ id: string }>(db, `insert into editors(owner_id, slug, display_name) values ($1,$2,$3) returning id`, [uid, slug, slug]),

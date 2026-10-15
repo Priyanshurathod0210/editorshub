@@ -83,6 +83,8 @@ async function main() {
   // ── Editor via the real auth + RLS path ─────────────────────────────────────
   const email = `e2e+${stamp}@example.com`;
   const password = randomUUID();
+  // New accounts need an approved email (migration 0009); harmless before it runs.
+  await admin.rpc("approve_early_access_email", { p_email: email, p_source: "admin" });
   const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: "E2E Editor" } });
   if (created.error) throw created.error;
   const uid = created.data.user.id;
@@ -274,6 +276,7 @@ async function main() {
 
     // ── Tenant isolation on the live database ────────────────────────────────
     const otherEmail = `e2e-other+${stamp}@example.com`;
+    await admin.rpc("approve_early_access_email", { p_email: otherEmail, p_source: "admin" });
     const other = await admin.auth.admin.createUser({ email: otherEmail, password, email_confirm: true });
     const otherClient = createClient(URL_, ANON, { auth: { persistSession: false } });
     await otherClient.auth.signInWithPassword({ email: otherEmail, password });
@@ -291,6 +294,7 @@ async function main() {
       for (const bucket of BUCKETS) await storage().removePrefix(bucket, editorId);
     }
     await admin.auth.admin.deleteUser(uid);
+    await admin.from("early_access_requests").delete().like("email", `e2e%+${stamp}@example.com`);
     rmSync(work, { recursive: true, force: true });
     console.log(`\n${results.length - failures}/${results.length} checks passed in ${((Date.now() - t0) / 1000).toFixed(0)} s. Test data removed.`);
     process.exitCode = failures ? 1 : 0;

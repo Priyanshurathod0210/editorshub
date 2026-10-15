@@ -64,6 +64,8 @@ function dataUriToBuffer(uri: string) {
 async function main() {
   await resetExisting();
   const password = randomBytes(12).toString("base64url");
+  // New accounts need an approved email (migration 0009); harmless before it runs.
+  await admin.rpc("approve_early_access_email", { p_email: EMAIL, p_source: "admin" });
   const created = await admin.auth.admin.createUser({ email: EMAIL, password, email_confirm: true, user_metadata: { full_name: "Mira Kapoor (demo)" } });
   if (created.error) throw created.error;
   const uid = created.data.user.id;

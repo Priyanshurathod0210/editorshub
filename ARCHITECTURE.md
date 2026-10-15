@@ -145,6 +145,26 @@ link, so stored URLs don't depend on the store.
   the app. Custom domains are matched on `editors.custom_domain` (Studio plan+); the host must
   also be added to the hosting provider (Vercel domains API), not automated yet.
 
+## Early access
+
+New accounts are gated while `EARLY_ACCESS` is on (the default). Migration `0009` adds
+`early_access_requests` (one row per email: requested, approved or declined, and where it came
+from) and `early_access_codes` (SHA-256 only, with a use limit and optional expiry).
+
+- **Landing** (`components/landing/early-access.tsx`) → `requestEarlyAccess` → `request_early_access()`.
+  "Get started" buttons lead there while the gate is on (`startCta()` in `components/marketing.tsx`).
+- **Sign-up, password sign-in, code sign-in** (`app/(auth)/actions.ts`): before Supabase creates a
+  user or sends an email, `early_access_status()` answers `account` (sign in normally), `approved`
+  (go on to sign up) or anything else: the attempt is recorded and the person lands on
+  `/early-access`, which takes a code (`redeem_early_access_code()`, atomic, counts uses) and sends
+  them back to sign-up with that email. Code sign-in always uses `shouldCreateUser: false`.
+- **Database backstop**: a `BEFORE INSERT` trigger on `auth.users` refuses an email that isn't
+  approved, so the public anon key can't be used to sign up around the app. With
+  `EARLY_ACCESS=off` the sign-up action approves the email itself first (source `open sign-up`).
+  Users created by scripts or in the Supabase dashboard need `approve_early_access_email()` first.
+- **Admin** (`/admin/early-access`): requests with approve and decline, approve an email directly,
+  create codes (shown once), disable codes. Audited; approving sends no email.
+
 ## Deployment (not done yet: needs Priyanshu's go-ahead)
 
 1. Supabase: run migrations `0001`–`0006` (`npm run db:push`),

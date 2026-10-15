@@ -1,13 +1,12 @@
-import Link from "next/link";
 import { requirePlatformAdmin } from "@/server/auth";
 import { createAdminClient } from "@backend/db/admin";
-import { RecordWordmark, SundownMark } from "@/components/wordmark";
 import { Icon } from "@/components/icons/icon";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PageHeader, Section, StatusBadge, fmtDate } from "@/components/ui";
 import { formatINR } from "@backend/domain/money";
 import { siteUrl } from "@backend/domain/tenant";
 import { overridePlan, retryJob, setSuspended } from "./actions";
+import { AdminTop } from "./admin-top";
 import "./admin.css";
 
 export const metadata = { title: "Platform admin" };
@@ -22,7 +21,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const admin = createAdminClient();
-  const [{ data: editors }, { data: subs }, { data: plans }, { data: jobs }, { data: events }, { count: clientCount }, { data: paid }] = await Promise.all([
+  const [{ data: editors }, { data: subs }, { data: plans }, { data: jobs }, { data: events }, { count: clientCount }, { data: paid }, { count: waiting }] = await Promise.all([
     admin.from("editors").select("id,slug,display_name,published,suspended,created_at,owner_id").order("created_at", { ascending: false }).limit(500),
     admin.from("editor_subscriptions").select("*"),
     admin.from("plans").select("*"),
@@ -30,6 +29,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     admin.from("payment_events").select("*").order("created_at", { ascending: false }).limit(25),
     admin.from("clients").select("id", { count: "exact", head: true }),
     admin.from("invoices").select("total_paise").eq("status", "paid"),
+    admin.from("early_access_requests").select("id", { count: "exact", head: true }).eq("status", "requested"),
   ]);
   const subBy = new Map((subs ?? []).map((s) => [s.editor_id, s]));
   const price = new Map((plans ?? []).map((p) => [p.key, p.price_paise as number]));
@@ -43,20 +43,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   return (
     <div className="ad">
-      <header className="ad-top">
-        <span className="flex items-center gap-4">
-          <Link href="/admin" className="ad-brand" aria-label="Platform admin">
-            <SundownMark size={24} />
-            <RecordWordmark />
-          </Link>
-          <span className="ad-role">
-            <Icon name="shield" size={13} weight={2} /> Platform admin
-          </span>
-        </span>
-        <Link href="/dashboard" className="ad-out">
-          My dashboard
-        </Link>
-      </header>
+      <AdminTop active="platform" waiting={waiting ?? 0} />
       <main className="ad-main" id="main">
         <PageHeader title="Platform" description="Every editor on Dailie, their plan, and the health of the pipeline." />
         <div className="card ad-figs">

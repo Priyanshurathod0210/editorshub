@@ -1,4 +1,5 @@
 import "server-only";
+import { earlyAccessFlag } from "../domain/early-access";
 
 function req(name: string): string {
   const v = process.env[name];
@@ -26,6 +27,8 @@ export const env = {
   /** On-demand worker (docs/WORKER.md). Unset: the worker finds jobs on its own schedule. */
   workerKickUrl: () => process.env.WORKER_KICK_URL ?? "",
   workerKickSecret: () => process.env.WORKER_KICK_SECRET ?? "",
+  /** New accounts need an approved email or a code (migration 0009). On unless EARLY_ACCESS=off. */
+  earlyAccess: () => earlyAccessFlag(process.env.EARLY_ACCESS),
   isProd: () => process.env.NODE_ENV === "production",
   /** Dev-only fake checkout. Hard-off in production regardless of the flag. */
   simulatorEnabled: () => process.env.NODE_ENV !== "production" && process.env.PAYMENTS_SIMULATOR === "1",

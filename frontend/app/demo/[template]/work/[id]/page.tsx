@@ -5,6 +5,7 @@ import { TEMPLATES } from "@/templates/registry";
 import { allFontVars } from "@/templates/fonts";
 import { demoSite } from "@/templates/demo-data";
 import { SiteBar } from "@/components/site-bar";
+import { env } from "@backend/config/env";
 
 export const metadata = { robots: { index: false } };
 
@@ -24,7 +25,7 @@ export default async function DemoProject({ params }: PageProps<"/demo/[template
         <Link href={`/demo/${template}`} className="ad-bar-link">
           All work
         </Link>
-        <Link href="/signup" className="ad-bar-go">
+        <Link href={env.earlyAccess() ? "/#early-access" : "/signup"} className="ad-bar-go">
           Use this
         </Link>
       </SiteBar>
