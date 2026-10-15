@@ -68,7 +68,7 @@ function statusAt(S: number): Status {
   return "unlocked";
 }
 
-export function HeroFilm() {
+export function HeroFilm({ cta = { href: "/signup", label: "Start free for 14 days" } }: { cta?: { href: string; label: string } }) {
   const reduced = useReducedMotion();
   const track = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -329,8 +329,8 @@ export function HeroFilm() {
           <div className="hf-foot" data-fade>
             <p className="hf-sub">Watermarked previews, notes on the exact frame, invoices, and masters that unlock the moment you&apos;re paid. Plus a portfolio site that looks like yours.</p>
             <div className="hf-cta">
-              <Link href="/signup" className="btn btn-primary hf-btn" data-cursor="snap">
-                Start free for 14 days
+              <Link href={cta.href} className="btn btn-primary hf-btn" data-cursor="snap">
+                {cta.label}
               </Link>
               <Link href="/demo/timecode" className="btn btn-secondary hf-btn" data-cursor="snap">
                 See a sample site

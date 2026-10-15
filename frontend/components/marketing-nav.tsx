@@ -12,7 +12,7 @@ import { getScroll } from "@/lib/motion/scroll";
  * back the moment you scroll up (direction from the scroll engine, with a
  * little hysteresis so a trackpad's jitter doesn't flicker it).
  */
-export function MarketingNav() {
+export function MarketingNavBar({ cta }: { cta: { href: string; label: string } }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -57,8 +57,8 @@ export function MarketingNav() {
           <Link href="/login" className="mk-nav-signin" data-cursor="snap">
             Sign in
           </Link>
-          <Link href="/signup" className="btn btn-primary btn-sm" data-cursor="snap">
-            Get started
+          <Link href={cta.href} className="btn btn-primary btn-sm" data-cursor="snap">
+            {cta.label}
           </Link>
         </span>
       </Glass>

@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { MarketingFooter, MarketingNav, PricingCards } from "@/components/marketing";
+import { MarketingFooter, MarketingNav, PricingCards, startCta } from "@/components/marketing";
 import { HeroFilm } from "@/components/landing/hero-film";
 import { BillingScrub } from "@/components/landing/billing-scrub";
 import { FeatureIndex } from "@/components/landing/feature-index";
 import { TemplateCarousel } from "@/components/landing/template-carousel";
 import { ProximityType } from "@/components/landing/proximity-type";
+import { EarlyAccess } from "@/components/landing/early-access";
 import { Words } from "@/components/motion/words";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { Cursor } from "@/components/motion/cursor";
@@ -19,6 +20,7 @@ const PROOF = [
 ];
 
 export default function Home() {
+  const cta = startCta();
   return (
     <div className="lp">
       <SmoothScroll />
@@ -27,7 +29,7 @@ export default function Home() {
       <main>
         {/* the opening shot: hero → record dot → review player → six chapters */}
         <div id="delivery" className="lp-anchor" />
-        <HeroFilm />
+        <HeroFilm cta={cta.on ? { href: "#early-access", label: cta.label } : undefined} />
 
         {/* manifesto, lit word by word as you read */}
         <section className="lp-manifesto">
@@ -90,14 +92,17 @@ export default function Home() {
           </div>
         </section>
 
+        {/* while early access is on (EARLY_ACCESS), the way in */}
+        {cta.on && <EarlyAccess />}
+
         <section className="lp-close">
           <div className="lp-wrap">
             <ProximityType text="Send tonight’s cut." className="lp-close-h" />
             <div className="lp-close-row">
               <p className="lp-lede">Your portfolio, your clients and your invoices in one place. Set up in an afternoon.</p>
               <div className="lp-close-cta">
-                <Link href="/signup" className="btn btn-primary lp-btn-lg" data-cursor="snap">
-                  Create your site
+                <Link href={cta.on ? "#early-access" : "/signup"} className="btn btn-primary lp-btn-lg" data-cursor="snap">
+                  {cta.label}
                 </Link>
                 <Link href="/pricing" className="btn btn-secondary lp-btn-lg" data-cursor="snap">
                   Compare plans

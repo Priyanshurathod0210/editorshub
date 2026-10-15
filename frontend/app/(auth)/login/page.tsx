@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ActionForm, Submit } from "@/components/action-form";
 import { Field } from "@/components/ui";
+import { env } from "@backend/config/env";
 import { sendLoginCode, signIn } from "../actions";
 
 export const metadata = { title: "Sign in" };
@@ -13,9 +14,15 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <h1 className="au-title">Sign in</h1>
       <p className="au-sub">
         New here?{" "}
-        <Link href="/signup" className="link">
-          Create your site
-        </Link>
+        {env.earlyAccess() ? (
+          <Link href="/#early-access" className="link">
+            Request early access
+          </Link>
+        ) : (
+          <Link href="/signup" className="link">
+            Create your site
+          </Link>
+        )}
       </p>
       <ActionForm action={signIn} className="au-fields">
         <input type="hidden" name="next" value={next} />

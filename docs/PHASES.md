@@ -391,3 +391,26 @@ starting with clients.
   check (right, wrong, missing, and an unset secret). The Modal app loads with all three functions.
   Render cost from timed runs of our own render code on a 60-second 1080p clip, clean and grainy.
   Not deployed to Modal from here (needs Priyanshu's account).
+
+## 2026-10-15 · Early access
+
+- **Built**:
+  - Migration 0009: `early_access_requests` (one row per email, status requested, approved or
+    declined, source) and `early_access_codes` (SHA-256 only, use limit, optional expiry), RLS with
+    `admin_read` only, service-role functions to record, redeem (atomic), review and approve, and a
+    `BEFORE INSERT` trigger on `auth.users` that refuses an unapproved email.
+  - The gate in sign-up, password sign-in and code sign-in (before any user is created or email
+    sent); existing accounts sign in as before. `EARLY_ACCESS` switch, on when unset.
+  - `/early-access`: the screen for an email without access (recorded automatically), with a
+    code field that sends the person on to sign-up with that email.
+  - Landing: an early access section laid out as a camera slate (email, optional name, what they
+    cut), honeypot, per-IP limit; "get started" buttons lead there while the gate is on.
+  - `/admin/early-access`: counts, requests with approve and decline, approve an email directly,
+    create codes (shown once), disable codes. Audited. Approving sends no email.
+- **Decided**: D-32.
+- **Bugs**: none found in existing flows. `npm run seed:demo` and `npm run e2e` now approve their
+  emails before creating users, or the new trigger would refuse them.
+- **Verified**: typecheck, lint, tests (8 new database tests, 5 unit tests). The flows were
+  clicked through in headless Chromium against a stand-in Supabase API (code sign-in, password
+  sign-in and sign-up for an unknown email land on `/early-access`; a wrong code is refused; the
+  landing form shows its saved state). Not run against live Supabase: migration 0009 is not applied.
