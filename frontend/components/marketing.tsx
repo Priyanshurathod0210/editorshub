@@ -4,6 +4,7 @@ import { Glass } from "@/components/glass/glass";
 import { Icon } from "@/components/icons/icon";
 import { formatINR } from "@backend/domain/money";
 import { SHOP_ENABLED } from "@backend/config/features";
+import { CUSTOM_DOMAINS_OPEN } from "@backend/domain/custom-domain";
 import { LEGAL, LEGAL_PAGES } from "@/lib/legal";
 import { env } from "@backend/config/env";
 import { MarketingNavBar } from "@/components/marketing-nav";
@@ -79,7 +80,7 @@ export const PLANS = [
     name: "Studio",
     price: 29900,
     blurb: SHOP_ENABLED ? "Your own domain and a shop for your presets." : "Your own domain, more room, and the shop when it opens.",
-    features: ["Everything in Portfolio", "Custom domain", SHOP_ENABLED ? "Shop for LUTs, presets, templates" : "Shop for LUTs, presets, templates (coming soon)", "25 GB storage"],
+    features: ["Everything in Portfolio", CUSTOM_DOMAINS_OPEN ? "Custom domain" : "Custom domain (coming soon)", SHOP_ENABLED ? "Shop for LUTs, presets, templates" : "Shop for LUTs, presets, templates (coming soon)", "25 GB storage"],
   },
   {
     key: "pro",

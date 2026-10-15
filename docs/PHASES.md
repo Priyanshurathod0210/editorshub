@@ -414,3 +414,15 @@ starting with clients.
   clicked through in headless Chromium against a stand-in Supabase API (code sign-in, password
   sign-in and sign-up for an unknown email land on `/early-access`; a wrong code is refused; the
   landing form shows its saved state). Not run against live Supabase: migration 0009 is not applied.
+
+## 2026-10-15 · Beta round: direct payments, admin inbox, legal, templates
+
+Built:
+- Clients pay editors by UPI or bank transfer: editor's UPI ID, QR and bank details in Settings; the client invoice shows a prefilled UPI QR, copyable bank details and an "I've paid" form; the editor confirms with "Mark as paid" (D-33, migration 0007).
+- "Report a problem" in the dashboard and grouped error tracking (server, browser, worker), both shown in /admin (D-35, migration 0008).
+- Legal: Terms and Privacy rewritten (DPDP rights, Grievance Officer, processors), new Refunds and cancellation, Shipping and delivery, and Contact pages; draft banner removed.
+- Shop and custom domains shown as coming soon (D-34).
+- Templates: video player capped to the screen height and sized to the real video shape (fixes the oversized Timecode featured video); hero names fit on one line; length limits on every portfolio field (D-36).
+- Early access (D-32, migration 0009), see the entry above.
+
+Not verified here: anything needing the live database, storage or email (cloud threads can't reach Supabase). Migrations 0007, 0008 and 0009 must be run on Supabase.

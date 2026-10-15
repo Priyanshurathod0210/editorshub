@@ -19,6 +19,7 @@ beforeEach(async () => {
   A = await makeEditor(db, "asha");
   B = await makeEditor(db, "bilal");
   adminUid = randomUUID();
+  await db.query(`select approve_early_access_email('ops@test.dev', 'admin')`);
   await db.query(`insert into auth.users(id, email) values ($1, 'ops@test.dev')`, [adminUid]);
   await db.query(`update profiles set is_platform_admin = true where id = $1`, [adminUid]);
 });
