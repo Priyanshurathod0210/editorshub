@@ -40,6 +40,14 @@
 .dash-link:hover { color: var(--color-ink); background: rgb(255 255 255 / 0.035); }
 .dash-link.is-on { color: var(--color-ink); background: transparent; }
 .dash-link-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* a place that isn't open yet: present, quiet, not a link */
+.dash-link.is-soon { cursor: default; color: var(--color-muted); }
+.dash-link.is-soon:hover { color: var(--color-muted); background: transparent; }
+.dash-soon {
+  margin-left: auto; padding: 0 7px; height: 18px; border-radius: 9px;
+  font: 500 10.5px/18px var(--font-sans); letter-spacing: 0.02em;
+  color: var(--color-muted); box-shadow: 0 0 0 1px var(--color-hairline-strong) inset;
+}
 .dash-count {
   margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; text-align: center;
   font: 600 11px/20px var(--font-sans); font-variant-numeric: tabular-nums;
@@ -87,6 +95,35 @@
   transition: color 200ms, background-color 200ms;
 }
 .dash-icon-btn:hover { color: var(--color-ink); background: rgb(255 255 255 / 0.06); }
+
+/* ---- report a problem (components/dash/report.tsx) ------------------------
+   A quiet line in the sidebar foot, and a small solid panel in a native
+   <dialog> (not glass: nothing moves behind it while you type). */
+.dash-report-open {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 9px;
+  font-size: 12.5px; color: var(--color-muted); justify-self: start; transition: color 200ms, background-color 200ms;
+}
+.dash-report-open:hover { color: var(--color-ink); background: rgb(255 255 255 / 0.05); }
+.dash-report-open:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 1px; }
+.dash-report {
+  width: min(480px, calc(100% - 32px)); max-width: none; margin: max(12vh, 56px) auto auto; padding: 0;
+  border: 0; border-radius: 20px; color: var(--color-ink); background: transparent; overflow: visible;
+}
+.dash-report::backdrop { background: rgb(0 0 0 / 0.55); }
+.dash-report[open] { animation: cmdk-in 280ms var(--ease-out-expo) backwards; }
+.dash-report[open]::backdrop { animation: cmdk-fade 180ms ease-out backwards; }
+.dash-report-panel {
+  padding: 18px 20px 20px; border-radius: 20px;
+  background: linear-gradient(180deg, #1c1c20, #131315);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08) inset, 0 1px 0 rgb(255 255 255 / 0.12) inset, 0 40px 80px -20px rgb(0 0 0 / 0.85);
+}
+.dash-report-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-right: -8px; }
+.dash-report-head h2 { font-family: var(--font-display); font-stretch: 125%; font-weight: 560; font-size: 18px; letter-spacing: -0.02em; }
+.dash-report-b { margin-top: 6px; font-size: 13.5px; line-height: 1.5; color: var(--color-body); }
+.dash-report-form { display: grid; gap: 12px; margin-top: 14px; }
+.dash-report-form textarea.input { min-height: 120px; resize: vertical; font-size: 14px; }
+.dash-report-acts { display: flex; justify-content: flex-end; gap: 8px; }
+.dash-report-form .action-note { margin-top: 0; }
 
 /* ---- main column and the floating top bar ------------------------------- */
 .dash-main { min-width: 0; padding: 8px 8px 0; }
@@ -189,11 +226,13 @@
 .cmdk-hint { font-size: 12px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 24ch; }
 .cmdk-enter { font-size: 13px; color: var(--color-muted); opacity: 0; }
 .cmdk-item[aria-selected="true"] .cmdk-enter { opacity: 1; }
+.cmdk-item.is-soon { cursor: default; color: var(--color-muted); }
+.cmdk-item.is-soon .cmdk-enter { visibility: hidden; }
 .cmdk-empty { padding: 40px 12px; text-align: center; font-size: 14px; color: var(--color-muted); }
 .cmdk-foot { display: flex; justify-content: flex-end; gap: 18px; padding: 10px 16px; border-top: 1px solid var(--color-hairline); font-size: 12px; color: var(--color-muted); }
 .cmdk-foot span { display: inline-flex; align-items: center; gap: 4px; }
 .cmdk-foot kbd { margin-left: 0; }
-@media (max-width: 560px) { .cmdk-foot { display: none; } .cmdk-hint { display: none; } }
+@media (max-width: 560px) { .cmdk-foot { display: none; } .cmdk-hint { display: none; } .cmdk-item.is-soon .cmdk-hint { display: block; } }
 @keyframes cmdk-fade { from { opacity: 0; } }
 @keyframes cmdk-fade-out { to { opacity: 0; } }
 @keyframes cmdk-in { from { opacity: 0; transform: translateY(-10px) scale(0.97); } }

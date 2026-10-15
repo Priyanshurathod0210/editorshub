@@ -11,6 +11,7 @@ import { DepthIcon } from "@/components/icons/depth-icon";
 import type { GlyphName } from "@/components/icons/glyphs";
 import { useScene, useReducedMotion } from "@/components/motion/hooks";
 import { range } from "@/lib/motion/math";
+import { SHOP_ENABLED } from "@backend/config/features";
 
 const ROWS: { icon: GlyphName; title: string; body: string; tag?: string }[] = [
   { icon: "watermark", title: "Burned-in watermarks", body: "Previews are re-rendered with the client's name drifting across the frame and a burned-in timecode." },
@@ -20,7 +21,7 @@ const ROWS: { icon: GlyphName; title: string; body: string; tag?: string }[] = [
   { icon: "rupee", title: "Paid to you", body: "Clients pay into your own Razorpay account. We never hold your money and take no cut." },
   { icon: "retainer", title: "Retainers", body: "Monthly autopay, with your own rules for extra videos and unused ones." },
   { icon: "site", title: "Portfolio site", body: "Three templates with real motion, your palette and type, at your own address.", tag: "All plans" },
-  { icon: "shop", title: "Shop", body: "Sell LUTs, presets and project files with instant, signed downloads.", tag: "Studio" },
+  { icon: "shop", title: "Shop", body: "Sell LUTs, presets and project files with instant, signed downloads.", tag: SHOP_ENABLED ? "Studio" : "Coming soon" },
 ];
 
 export function FeatureIndex() {

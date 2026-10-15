@@ -45,6 +45,14 @@ export function TimelineHero({ labels, accent, fg, muted, line, bg }: { labels: 
     }
 
     let w = 0, h = 0, dpr = 1;
+    // The name, headline and meta sit at the bottom of the hero. The timeline
+    // keeps clear of them: it rises, then its tracks slim down, so a long
+    // name or headline never lands on the moving clips.
+    const type = c.closest(".tc-hero")?.querySelector<HTMLElement>(".tc-hero-type") ?? null;
+    let floor = Infinity;
+    const measure = () => {
+      floor = type ? type.getBoundingClientRect().top - c.getBoundingClientRect().top - 28 : Infinity;
+    };
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = c.clientWidth;
@@ -52,9 +60,13 @@ export function TimelineHero({ labels, accent, fg, muted, line, bg }: { labels: 
       c.width = w * dpr;
       c.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      measure();
     };
     resize();
     window.addEventListener("resize", resize);
+    const ro = type ? new ResizeObserver(measure) : null;
+    if (type) ro!.observe(type);
+    let nowTop = -1;
 
     const scrub = follower(0, 60);
     const nudge = follower(0, 40);
@@ -74,9 +86,16 @@ export function TimelineHero({ labels, accent, fg, muted, line, bg }: { labels: 
 
       const pxPerSec = Math.max(38, w / 26);
       const playX = Math.round(w * 0.38);
-      const top = h * 0.3;
-      const trackH = Math.max(34, h * 0.075);
       const gap = 6;
+      // Ideal layout, then fit it above the type: move up (not past the HUD), then slim the tracks.
+      let trackH = Math.max(34, h * 0.075);
+      const minTop = 132;
+      const top = Math.max(minTop, Math.min(h * 0.3, floor - 4 * (trackH + gap)));
+      if (top + 4 * (trackH + gap) > floor) trackH = Math.max(18, (floor - top) / 4 - gap);
+      if (top !== nowTop && now.current?.parentElement) {
+        nowTop = top;
+        now.current.parentElement.style.top = `${Math.round(top - 44)}px`;
+      }
 
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
@@ -138,7 +157,7 @@ export function TimelineHero({ labels, accent, fg, muted, line, bg }: { labels: 
           ctx.beginPath();
           ctx.rect(x + 6, y, cw - 12, trackH);
           ctx.clip();
-          ctx.fillText(cl.label.toUpperCase(), x + 8, y + 18);
+          ctx.fillText(cl.label.toUpperCase(), x + 8, y + Math.min(18, trackH / 2 + 4));
           ctx.restore();
           ctx.globalAlpha = 1;
         }
@@ -163,6 +182,7 @@ export function TimelineHero({ labels, accent, fg, muted, line, bg }: { labels: 
     const stopLoop = visibleLoop(c, (t) => { if (t - last > 1000) last = t; draw(t); });
     return () => {
       stopLoop();
+      ro?.disconnect();
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onMove);
     };

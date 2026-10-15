@@ -4,6 +4,7 @@ import { RecordWordmark, SundownMark } from "@/components/wordmark";
 import { Icon } from "@/components/icons/icon";
 import { SideGlass, TopBar, LitSurfaces } from "@/components/dash/chrome";
 import { CommandPalette } from "@/components/dash/command";
+import { ReportButton, ReportDialog } from "@/components/dash/report";
 import { siteUrl } from "@backend/domain/tenant";
 import { daysUntil } from "@/lib/time";
 import { signOut } from "@/app/(auth)/actions";
@@ -37,6 +38,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
         </div>
         <NavLinks counts={counts} />
         <div className="dash-foot">
+          <ReportButton />
           <Link href="/dashboard/settings#plan" className="dash-plan">
             <span className="dash-plan-row">
               <span className="dash-plan-name">{plan.plan.name}</span>
@@ -77,6 +79,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
       </div>
       <TabBar counts={counts} />
       <CommandPalette clients={clients.data ?? []} site={url} />
+      <ReportDialog />
       <LitSurfaces root=".dash-page" selector=".card" />
     </div>
   );

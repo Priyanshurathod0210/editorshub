@@ -81,6 +81,21 @@ through this product, so every item here has a test or a code pointer.
 - Payment simulator only when `NODE_ENV !== "production"` **and** `PAYMENTS_SIMULATOR=1`.
 - Auth: Supabase Auth (password + magic link). `next` redirects are restricted to same-site paths.
 
+### Early access (migration 0009)
+- New accounts need an approved email or a redeemed code. Checked in the server actions before
+  Supabase creates a user or sends an email, and again by a `BEFORE INSERT` trigger on
+  `auth.users`, so calling Supabase Auth with the public anon key can't skip it. Existing
+  accounts (platform admins included) are never affected. Code sign-in never creates users.
+- Both tables: RLS on, `admin_read` only, no API writes; the functions are service_role only.
+  Codes are stored as the SHA-256 of the canonical code (10 characters, about 50 bits), and the
+  hash column isn't readable through the API, not even by admins. Redemption locks the code row
+  and counts uses atomically; one answer covers unknown, disabled, expired and used-up codes.
+- Abuse: the landing form has a honeypot and a per-IP limit; blocked sign-ins are recorded at
+  most 10 per IP per 10 minutes; code tries are limited per IP and per email.
+- Trade-off: the early access screen tells someone that an address has no account (the owner
+  asked for this screen). Sign-in for existing accounts answers exactly as before.
+- Tested: `tests/db/early-access.test.ts`, `tests/unit/early-access.test.ts`.
+
 ## Known gaps / to do before launch
 
 - Rate limiter is in-memory: use Redis/Upstash when running more than one instance.
@@ -88,4 +103,4 @@ through this product, so every item here has a test or a code pointer.
 - Custom domains now require a DNS TXT proof (_dailie.<domain> = dailie-verify=<token>; the pre-rename _dailies record is still accepted) before they attach (backend/src/domain/custom-domain.ts).
 - Masters and shop files upload with resumable TUS (6 MB chunks, retry, resume). The Supabase project's global file-size limit (50 MB on the free plan) must be raised in the dashboard for real masters.
 - Malware scanning of shop files is not implemented.
-- Legal pages are drafts.
+- Legal pages (terms, privacy, refunds and cancellation, shipping and delivery, contact) are written for launch under Priyanshu as an individual operator; update them when Dailie becomes a registered company.

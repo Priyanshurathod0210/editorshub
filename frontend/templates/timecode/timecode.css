@@ -18,12 +18,13 @@
 /* ---- top bar ---------------------------------------------------------- */
 .tc-bar {
   position: fixed; inset: 0 0 auto 0; z-index: 30;
-  display: flex; justify-content: space-between; align-items: center;
+  display: flex; justify-content: space-between; align-items: center; gap: 20px;
   padding: 18px var(--pad);
   font: 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
   mix-blend-mode: difference; color: #fff;
 }
-.tc-mark { display: inline-flex; align-items: center; gap: 10px; }
+.tc-mark { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.tc-mark-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(42vw, 32ch); }
 .tc-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: tc-blink 1.6s steps(2, end) infinite; }
 .tc-bar nav { display: flex; gap: clamp(14px, 2.4vw, 32px); align-items: center; }
 .tc-bar nav a { opacity: .75; transition: opacity .2s; }
@@ -49,19 +50,27 @@
 .tc-now-k { color: var(--muted); }
 .tc-hero-type {
   position: absolute; left: var(--pad); right: var(--pad); bottom: clamp(24px, 5vh, 56px);
-  display: grid; grid-template-columns: 1fr; gap: 18px; pointer-events: none;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; pointer-events: none;
 }
+/* The name is sized to the width it has (templates/fit-text.tsx): the CSS
+   size below is the largest it may be, and the script brings it down until
+   the name sits on one line, breaking between words only for a long name.
+   Before the script runs, --chars gives a close estimate so nothing jumps. */
 .tc-name {
+  --tc-name-max: clamp(64px, 14.5vw, 260px);
   font-family: var(--display); font-weight: 400;
-  font-size: clamp(64px, 14.5vw, 260px); line-height: .84; letter-spacing: -.035em;
+  font-size: max(40px, min(var(--tc-name-max), calc((100vw - 2 * var(--pad)) / (var(--chars, 12) * .46))));
+  line-height: .84; letter-spacing: -.035em; padding-bottom: .1em;
   display: flex; flex-wrap: wrap; column-gap: .22em;
 }
-.tc-condensed .tc-name { text-transform: uppercase; letter-spacing: -.01em; line-height: .86; font-size: clamp(72px, 16vw, 300px); }
+.tc-name[data-fit] { font-size: var(--tc-name-max); }
+.tc-name[data-fit="one"] { flex-wrap: nowrap; white-space: nowrap; }
+.tc-condensed .tc-name { --tc-name-max: clamp(72px, 16vw, 300px); text-transform: uppercase; letter-spacing: -.01em; line-height: .86; }
 .tc-name span { display: inline-block; animation: tc-in 1.1s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i) * 120ms + 250ms); }
 .tc-name span:nth-child(2n) { font-style: italic; color: var(--accent); }
 .tc-condensed .tc-name span:nth-child(2n) { font-style: normal; -webkit-text-stroke: 1.5px var(--accent); color: transparent; }
 .tc-hero-meta { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
-.tc-headline { font-size: clamp(18px, 2vw, 26px); max-width: 32ch; line-height: 1.25; }
+.tc-headline { font-size: clamp(18px, 2vw, 26px); max-width: 32ch; line-height: 1.25; overflow-wrap: anywhere; }
 .tc-sub { display: flex; gap: 18px; font: 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .tc-avail { color: var(--accent); }
 
@@ -78,14 +87,27 @@
 .tc-feature, .tc-work, .tc-about, .tc-services, .tc-process, .tc-subs, .tc-contact { padding: clamp(80px, 12vw, 180px) var(--pad) 0; }
 
 /* ---- featured: letterbox that opens with scroll ----------------------- */
+/* The film is framed whole on screen: its height is capped (--pp-max-h, see
+   ProjectPlayer) and the block is only as wide as the film, so a 16:9 cut
+   sits at the editorial offset and a vertical one gets a side caption. */
+.tc-feature { --pp-max-h: min(78svh, 820px); --pp-align: 0; }
+.tc-feature-body { margin-left: clamp(0px, 8vw, 140px); max-width: calc(var(--pp-max-h) * var(--pp-r, 1.7778)); }
 .tc-feature-frame {
   --open: calc(min(1, var(--p) * 2.2));
   clip-path: inset(calc((1 - var(--open)) * 22%) 0 calc((1 - var(--open)) * 22%) 0);
-  margin-left: clamp(0px, 8vw, 140px);
 }
-.tc-feature-media { display: block; width: 100%; background: #000; }
-.tc-feature-cap { display: flex; justify-content: space-between; gap: 20px; margin: 18px 0 0 clamp(0px, 8vw, 140px); font: 12px/1.4 var(--mono); letter-spacing: .06em; color: var(--muted); text-transform: uppercase; flex-wrap: wrap; }
-.tpl-tc .tc-feature-title { font-family: var(--display); font-size: clamp(28px, 3.4vw, 48px); color: var(--fg); text-transform: none; letter-spacing: -.01em; }
+.tc-feature-media { display: block; }
+.tc-feature-cap { display: flex; justify-content: space-between; gap: 8px 20px; margin: 18px 0 0; font: 12px/1.4 var(--mono); letter-spacing: .06em; color: var(--muted); text-transform: uppercase; flex-wrap: wrap; }
+.tpl-tc .tc-feature-title { font-family: var(--display); font-size: clamp(28px, 3.4vw, 48px); line-height: 1.05; color: var(--fg); text-transform: none; letter-spacing: -.01em; overflow-wrap: anywhere; }
+@media (min-width: 860px) {
+  /* portrait: the clip stands at the offset, its caption reads beside it */
+  .tc-feature[data-pp-shape="tall"] .tc-feature-body {
+    max-width: none; display: grid; align-items: end; gap: clamp(28px, 5vw, 96px);
+    grid-template-columns: min(calc(var(--pp-max-h) * var(--pp-r)), 52%) minmax(0, 560px);
+  }
+  .tc-feature[data-pp-shape="tall"] .tc-feature-cap { flex-direction: column; margin: 0; padding: 18px 0 6px; border-top: 1px solid var(--line); }
+  .tpl-tc .tc-feature[data-pp-shape="tall"] .tc-feature-title { font-size: clamp(40px, 4.6vw, 80px); line-height: .95; }
+}
 
 /* ---- work reel -------------------------------------------------------- */
 .tc-reel { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
@@ -98,7 +120,7 @@
 .tc-reel-tc { font: 12px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; transition: color .3s; }
 .tc-reel li.is-on .tc-reel-tc { color: var(--accent); }
 .tc-reel-title {
-  font-family: var(--display); font-size: clamp(34px, 6.2vw, 104px); line-height: .95; letter-spacing: -.025em;
+  font-family: var(--display); font-size: clamp(34px, 6.2vw, 104px); line-height: .95; letter-spacing: -.025em; min-width: 0; overflow-wrap: anywhere;
   transition: letter-spacing .6s cubic-bezier(.16, 1, .3, 1), transform .6s cubic-bezier(.16, 1, .3, 1);
 }
 .tc-condensed .tc-reel-title { text-transform: uppercase; letter-spacing: 0; }
@@ -209,13 +231,13 @@
 /* ---- project page ----------------------------------------------------- */
 .tc-project, .tc-page { padding: 120px var(--pad) 120px; max-width: 1400px; margin: 0 auto; }
 .tc-back { font: 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.tc-project-title { font-family: var(--display); font-weight: 400; font-size: clamp(48px, 8vw, 140px); line-height: .92; letter-spacing: -.03em; margin: 28px 0 18px; }
+.tc-project-title { font-family: var(--display); font-weight: 400; font-size: clamp(48px, 8vw, 140px); line-height: .92; letter-spacing: -.03em; margin: 28px 0 18px; overflow-wrap: anywhere; }
 .tc-project-meta { font: 12px/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.tc-project-media { margin: 48px 0; background: #000; }
+.tc-project-media { margin: 48px 0; }
 .tc-project-body { font-size: clamp(19px, 1.8vw, 24px); line-height: 1.5; max-width: 60ch; }
 .tc-next { display: grid; gap: 10px; margin-top: 110px; padding-top: 30px; border-top: 1px solid var(--line); }
 .tc-next span { font: 11px/1 var(--mono); letter-spacing: .14em; color: var(--accent); }
-.tc-next strong { font-family: var(--display); font-weight: 400; font-size: clamp(40px, 6vw, 96px); line-height: 1; }
+.tc-next strong { font-family: var(--display); font-weight: 400; font-size: clamp(40px, 6vw, 96px); line-height: 1; overflow-wrap: anywhere; }
 
 /* ---- shop within the template ---------------------------------------- */
 .tpl-tc .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 40px; margin-top: 48px; }

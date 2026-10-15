@@ -9,6 +9,8 @@ import { encryptSecret } from "@backend/security/crypto";
 import { platformGateway, razorpay } from "@backend/payments/razorpay";
 import { env } from "@backend/config/env";
 import { deleteEditorAccount } from "@backend/account/account";
+import { isPayoutQrPath, parsePayout } from "@backend/domain/payout";
+import { storage } from "@backend/storage";
 import type { ActionResult } from "@/components/action-form";
 import type { Plan } from "@backend/db/types";
 
@@ -38,6 +40,47 @@ export async function savePaymentKeys(_: ActionResult, fd: FormData): Promise<Ac
     check(error);
     revalidatePath("/dashboard/settings");
     return keyId.startsWith("rzp_live_") ? "Connected in LIVE mode. Real money from now on." : "Connected in test mode.";
+  });
+}
+
+/**
+ * "Getting paid": the editor's UPI ID, their own QR image and bank account,
+ * shown to clients on open invoices. Saved through the RLS client; the QR
+ * path is re-checked here and by the table's check constraint.
+ */
+export async function savePayout(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const { supabase, editor } = await requireEditor();
+    const values = parsePayout({
+      upiId: str(fd, "upi_id", 100),
+      payeeName: str(fd, "upi_payee_name", 100),
+      bankAccountName: str(fd, "bank_account_name", 100),
+      bankAccountNumber: str(fd, "bank_account_number", 40),
+      bankAccountNumberAgain: str(fd, "bank_account_number_again", 40),
+      bankIfsc: str(fd, "bank_ifsc", 20),
+      bankName: str(fd, "bank_name", 100),
+    });
+    const qr = optStr(fd, "upi_qr_path", 300);
+    if (qr) {
+      if (!isPayoutQrPath(editor.id, qr)) throw new Error("That QR image didn't upload properly. Remove it and choose it again.");
+      if (!(await storage().head("masters", qr))) throw new Error("The QR image hasn't finished uploading. Wait a moment and save again.");
+      if (!values.upi_id) throw new Error("Add your UPI ID too, so clients can check where the QR pays.");
+    }
+
+    const { data: before } = await supabase.from("editor_payout_details").select("upi_qr_path").eq("editor_id", editor.id).maybeSingle<{ upi_qr_path: string | null }>();
+    const empty = !values.upi_id && !values.bank_account_number && !qr;
+    if (empty) {
+      if (before) check((await supabase.from("editor_payout_details").delete().eq("editor_id", editor.id)).error);
+    } else if (before) {
+      check((await supabase.from("editor_payout_details").update({ ...values, upi_qr_path: qr }).eq("editor_id", editor.id)).error);
+    } else {
+      check((await supabase.from("editor_payout_details").insert({ editor_id: editor.id, ...values, upi_qr_path: qr })).error);
+    }
+    // The replaced QR image is no longer shown anywhere.
+    if (before?.upi_qr_path && before.upi_qr_path !== qr) await storage().remove("masters", [before.upi_qr_path]).catch(() => {});
+    revalidatePath("/dashboard/settings");
+    if (empty) return "Cleared. Clients will be asked to check with you how to pay.";
+    return "Saved. Clients see these details on every unpaid invoice.";
   });
 }
 

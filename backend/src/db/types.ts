@@ -180,7 +180,23 @@ export type Invoice = {
   paid_via: string | null;
   razorpay_order_id: string | null;
   razorpay_payment_id: string | null;
+  /** The client's "I've paid" note (0007). Only a note: status still changes via mark_invoice_paid. */
+  client_reported_paid_at: string | null;
+  client_payment_ref: string | null;
   created_at: string;
+};
+
+/** How clients pay an editor directly (0007). */
+export type PayoutDetails = {
+  editor_id: string;
+  upi_id: string | null;
+  upi_payee_name: string | null;
+  upi_qr_path: string | null;
+  bank_account_name: string | null;
+  bank_account_number: string | null;
+  bank_ifsc: string | null;
+  bank_name: string | null;
+  updated_at: string;
 };
 
 export type InvoiceItem = { id: string; invoice_id: string; deliverable_id: string | null; description: string; amount_paise: number };

@@ -4,8 +4,9 @@ import { z } from "zod";
 import { planFor } from "@/server/auth";
 import { uploadingEditor } from "@/server/upload-auth";
 import { assertWithinQuota } from "@backend/billing/storage-quota";
-import { portfolioSourcePrefix, storage, type Bucket } from "@backend/storage";
+import { payoutQrPrefix, portfolioSourcePrefix, storage, type Bucket } from "@backend/storage";
 import { beginUpload } from "@backend/storage/uploads";
+import { SHOP_ENABLED, SHOP_SOON_MESSAGE } from "@backend/config/features";
 
 /**
  * Hands the browser a target for one upload. The browser then sends the file
@@ -22,6 +23,9 @@ const PURPOSES = {
   // a web copy that the site plays (see backend/worker).
   "work-video": { bucket: "masters", types: /^video\/(mp4|quicktime|webm|x-matroska|x-m4v)$/, max: 10 * GB },
   "shop-file": { bucket: "shop-files", types: /.*/, max: 2 * GB },
+  // The editor's own UPI QR. Private: only clients with a live portal link
+  // see it, through a short signed link (see backend/src/domain/payout.ts).
+  "payout-qr": { bucket: "masters", types: /^image\/(png|jpe?g|webp)$/, max: 4 << 20 },
   master: { bucket: "masters", types: /^video\/|^application\/octet-stream$/, max: 50 * GB },
 } as const satisfies Record<string, { bucket: Bucket; types: RegExp; max: number }>;
 
@@ -51,6 +55,7 @@ export async function POST(req: NextRequest) {
   }
   if (size > rule.max) return NextResponse.json({ error: `That file is too large. The limit here is ${sizeLabel(rule.max)}.` }, { status: 400 });
 
+  if (purpose === "shop-file" && !SHOP_ENABLED) return NextResponse.json({ error: SHOP_SOON_MESSAGE }, { status: 403 });
   const plan = await planFor(editorId);
   if (purpose === "master") {
     if (!plan.active || !plan.features.client_delivery) {
@@ -78,7 +83,9 @@ export async function POST(req: NextRequest) {
       ? `${editorId}/${deliverableId}/${randomUUID()}.${ext}`
       : purpose === "work-video"
         ? `${portfolioSourcePrefix(editorId)}${randomUUID()}.${ext}`
-        : `${editorId}/${purpose}/${randomUUID()}.${ext}`;
+        : purpose === "payout-qr"
+          ? `${payoutQrPrefix(editorId)}${randomUUID()}.${contentType.endsWith("png") ? "png" : contentType.endsWith("webp") ? "webp" : "jpg"}`
+          : `${editorId}/${purpose}/${randomUUID()}.${ext}`;
 
   try {
     const target = await beginUpload({ bucket: rule.bucket, path, contentType, size, editorId });

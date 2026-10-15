@@ -9,6 +9,7 @@ import type { ActionResult } from "@/components/action-form";
 import type { PortfolioProject } from "@backend/db/types";
 import { deleteProjectFiles, discardProjectVideo, isOwnWebCopy, queueProjectVideo } from "@backend/portfolio/video";
 import { kickWorker } from "@backend/delivery/worker-kick";
+import { LIMITS, within } from "@backend/portfolio/limits";
 
 const ASPECTS = ["16:9", "9:16", "1:1", "4:5", "2.39:1"];
 
@@ -17,13 +18,19 @@ function fields(fd: FormData) {
   if (url && !/^https?:\/\//.test(url)) throw new Error("Video link must start with http(s)://");
   const year = Number(str(fd, "year", 4));
   const aspect = str(fd, "aspect");
+  // Read past the limits so an over-long value is reported, never silently cut.
+  const L = LIMITS.project;
+  const opt = (key: keyof typeof L, label: string) => {
+    const v = optStr(fd, key, L[key] * 10);
+    return v === null ? null : within(v, L[key], label);
+  };
   return {
-    title: str(fd, "title", 120) || "Untitled",
-    client_name: optStr(fd, "client_name", 120),
-    category: optStr(fd, "category", 60),
-    role: optStr(fd, "role", 80),
+    title: opt("title", "The title") || "Untitled",
+    client_name: opt("client_name", "Client"),
+    category: opt("category", "Category"),
+    role: opt("role", "Your role"),
     year: year >= 1950 && year <= 2100 ? year : null,
-    description: optStr(fd, "description", 2000),
+    description: opt("description", "The description"),
     video_url: url,
     thumbnail_url: optStr(fd, "thumbnail_url", 500),
     aspect: ASPECTS.includes(aspect) ? aspect : "16:9",
@@ -116,11 +123,14 @@ export async function moveProject(id: string, dir: -1 | 1) {
 export async function addTestimonial(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return attempt(async () => {
     const { supabase, editor } = await requireEditor();
-    const quote = str(fd, "quote", 600);
-    const author = str(fd, "author", 100);
+    const L = LIMITS.testimonial;
+    const quote = within(str(fd, "quote", L.quote * 10), L.quote, "The quote");
+    const author = within(str(fd, "author", L.author * 10), L.author, "Who said it");
+    const role = optStr(fd, "role", L.role * 10);
+    if (role) within(role, L.role, "Role or company");
     if (!quote || !author) throw new Error("Add the quote and who said it.");
     const { count } = await supabase.from("testimonials").select("id", { count: "exact", head: true });
-    const { error } = await supabase.from("testimonials").insert({ editor_id: editor.id, quote, author, role: optStr(fd, "role", 100), sort_order: count ?? 0 });
+    const { error } = await supabase.from("testimonials").insert({ editor_id: editor.id, quote, author, role, sort_order: count ?? 0 });
     check(error);
     revalidatePath("/dashboard/work");
     revalidatePath("/", "layout");

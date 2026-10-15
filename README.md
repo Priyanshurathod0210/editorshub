@@ -46,6 +46,7 @@ cp .env.example .env.local      # then fill it in (see below)
 | `NEXT_PUBLIC_ROOT_DOMAIN` | Editor sites live at `<slug>.<this>`. Dev: `localhost:3000`. |
 | `APP_ENCRYPTION_KEY` | 32 random bytes, base64. Encrypts editors' Razorpay secrets and stored link tokens. `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
 | `PAYMENTS_SIMULATOR` | `1` enables the dev-only "Simulate payment" button. Ignored in production. |
+| `EARLY_ACCESS` | Early access gate for new accounts (migration 0009). On when unset; `off` opens sign-up. Requests and codes are managed at `/admin/early-access`. |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | File storage on Backblaze B2. Without them, files stay on Supabase Storage. Setup: `docs/STORAGE.md`. |
 
 ### Database

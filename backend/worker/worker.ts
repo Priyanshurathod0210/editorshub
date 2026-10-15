@@ -32,6 +32,7 @@ import { renderPoster, renderPreview } from "../src/delivery/watermark";
 import { renderWebCopy, renderWebPoster } from "../src/delivery/web-video";
 import { portfolioVideoPrefix, storage } from "../src/storage";
 import { abortStaleUploads } from "../src/storage/uploads";
+import { describe, recordErrorWith } from "../src/observability/errors";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -41,6 +42,12 @@ const db = createClient(url, key, { auth: { persistSession: false } });
 const POLL_MS = Number(process.env.WORKER_POLL_MS ?? 3000);
 const MODE = process.argv.includes("--once") ? "once" : process.argv.includes("--check") ? "check" : "loop";
 let stopping = false;
+
+/** A failure shows up in the platform admin's Errors list (never throws). */
+function recordFailure(kind: string, e: unknown, editorId: string | null) {
+  const { message, stack } = describe(e);
+  return recordErrorWith(db, { source: "worker", message: `[${kind}] ${message}`, stack, editorId });
+}
 
 /**
  * Keeps a claimed job's lock fresh while it renders, so a long render isn't
@@ -76,10 +83,12 @@ async function processOne(): Promise<boolean> {
   const work = mkdtempSync(join(tmpdir(), "dailie-"));
   const t0 = Date.now();
   const stopBeat = heartbeat("processing_jobs", job.id);
+  let editorId: string | null = null;
   try {
     const { data: v } = await db.from("deliverable_versions").select("*").eq("id", job.version_id).single();
     const { data: d } = await db.from("deliverables").select("id,title,client_id,editor_id").eq("id", v.deliverable_id).single();
     if (!d) throw new Error("deliverable missing");
+    editorId = d.editor_id;
     const [{ data: client }, { data: editor }] = await Promise.all([
       db.from("clients").select("name,company,email").eq("id", d.client_id).single(),
       db.from("editors").select("display_name").eq("id", d.editor_id).single(),
@@ -117,6 +126,7 @@ async function processOne(): Promise<boolean> {
     const msg = e instanceof Error ? e.message : String(e);
     console.error(`[job ${job.id}] failed: ${msg.slice(0, 500)}`);
     await db.rpc("fail_processing_job", { p_job: job.id, p_error: msg });
+    await recordFailure("watermark", e, editorId);
   } finally {
     stopBeat();
     rmSync(work, { recursive: true, force: true });
@@ -188,6 +198,7 @@ async function processMediaOne(): Promise<boolean> {
     console.error(`[media ${job.id}] failed: ${msg.slice(0, 500)}`);
     if (uploaded) await storage().remove("public-assets", [videoPath, posterPath]).catch(() => undefined);
     await db.rpc("fail_media_job", { p_job: job.id, p_source: job.source_path, p_error: friendlyMediaError(msg) });
+    await recordFailure("portfolio video", e, job.editor_id ?? null);
   } finally {
     stopBeat();
     rmSync(work, { recursive: true, force: true });
@@ -312,6 +323,7 @@ async function main() {
     } catch (e) {
       busy = false;
       console.error("[loop]", e instanceof Error ? e.message : e);
+      await recordFailure("loop", e, null);
       await new Promise((r) => setTimeout(r, POLL_MS * 3));
     }
   }

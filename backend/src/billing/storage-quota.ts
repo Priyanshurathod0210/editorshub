@@ -1,10 +1,11 @@
 import "server-only";
 import { createAdminClient } from "../db/admin";
-import { portfolioSourcePrefix, storage } from "../storage";
+import { payoutQrPrefix, portfolioSourcePrefix, storage } from "../storage";
 
 /**
  * Storage used by an editor, counted from what they upload: master versions
- * (the bulk), portfolio video originals waiting to be converted, shop files
+ * (the bulk), portfolio video originals waiting to be converted, the UPI QR
+ * image, shop files
  * and public assets (including portfolio video web copies) read from the
  * store's own listing. Watermarked previews are ours to regenerate, so they
  * don't count against the plan.
@@ -23,6 +24,7 @@ export async function storageUsedBytes(editorId: string): Promise<number> {
     store.prefixBytes("shop-files", editorId),
     store.prefixBytes("public-assets", editorId),
     store.prefixBytes("masters", portfolioSourcePrefix(editorId)),
+    store.prefixBytes("masters", payoutQrPrefix(editorId)),
   ]);
   return total + sizes.reduce((a, b) => a + b, 0);
 }

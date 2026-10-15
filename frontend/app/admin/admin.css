@@ -12,6 +12,13 @@
 .ad-role svg { color: var(--color-success); }
 .ad-out { font-size: 13px; color: var(--color-body); transition: color 200ms; }
 .ad-out:hover { color: var(--color-ink); }
+.ad-nav { display: flex; align-items: center; gap: 4px; }
+.ad-nav > a:not(.ad-out) { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: var(--color-body); transition: color 200ms, background-color 200ms; }
+.ad-nav > a:not(.ad-out):hover, .ad-nav > a[aria-current="page"] { color: var(--color-ink); background: rgb(255 255 255 / 0.06); }
+.ad-nav > a[aria-current="page"] { box-shadow: 0 0 0 1px var(--color-hairline-strong) inset; }
+.ad-nav .ad-out { margin-left: 10px; }
+.ad-nav-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; display: inline-grid; place-items: center; font: 600 11px/1 var(--font-mono); color: #fff; background: var(--color-rec); }
+@media (max-width: 720px) { .ad-role, .ad-nav .ad-out { display: none; } .ad-top { height: 64px; } }
 .ad-main { width: min(100% - 32px, 1240px); margin: 0 auto; padding: clamp(20px, 3vw, 36px) 0 80px; }
 
 .ad-figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 24px; padding: 18px 0; }
@@ -62,6 +69,57 @@
 .ad-ev-t.is-bad { color: var(--color-error-ink); }
 .ad-ev-v { text-align: right; font-family: var(--font-mono); font-size: 12.5px; }
 .ad-ev-s { grid-column: 1 / -1; font-size: 12px; color: var(--color-muted); }
+
+/* ---- problems (feedback_reports) and errors (error_events) ---------------- */
+.ad-cols-gap { margin-bottom: 24px; }
+.ad-mono { font: 12px/1.4 var(--font-mono); color: var(--color-muted); overflow-wrap: anywhere; }
+.ad-reports, .ad-errs { max-height: 640px; overflow-y: auto; overscroll-behavior: contain; margin: -4px -6px; padding: 4px 6px; }
+.ad-reports > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: start; padding: 14px 0; border-top: 1px solid var(--color-hairline-soft); }
+.ad-reports > li:first-child, .ad-errs > li:first-child { border-top: 0; padding-top: 0; }
+.ad-rep-m { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: var(--color-body); }
+.ad-rep-who { font-weight: 560; color: var(--color-ink); }
+.ad-rep-act { justify-self: end; }
+.ad-rep-msg { grid-column: 1 / -1; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ad-rep-s { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--color-muted); }
+:is(.ad-reports, .ad-errs) > li.is-done { opacity: 0.62; }
+
+.ad-errs > li { display: grid; gap: 8px; padding: 14px 0; border-top: 1px solid var(--color-hairline-soft); }
+.ad-err-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: baseline; }
+.ad-src { font: 500 10.5px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 6px; border-radius: 6px; color: var(--color-body); box-shadow: 0 0 0 1px var(--color-hairline-strong) inset; }
+.ad-src.is-server { color: var(--color-error-ink); }
+.ad-src.is-worker { color: var(--color-warning); }
+.ad-src.is-client { color: var(--color-preview); }
+.ad-err-msg { font: 12.5px/1.5 var(--font-mono); color: var(--color-ink); overflow-wrap: anywhere; }
+.ad-err-n { font: 600 13px/1 var(--font-mono); color: var(--color-ink); }
+.ad-err-foot { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 12px; }
+.ad-stack { flex: 1 1 260px; min-width: 0; }
+.ad-stack summary { display: inline-flex; align-items: center; height: 28px; font-size: 12.5px; color: var(--color-body); cursor: pointer; list-style: none; }
+.ad-stack summary::-webkit-details-marker { display: none; }
+.ad-stack summary::before { content: "+"; display: inline-grid; place-items: center; width: 18px; margin-right: 4px; font-family: var(--font-mono); color: var(--color-muted); }
+.ad-stack[open] summary::before { content: "−"; }
+.ad-stack summary:hover { color: var(--color-ink); }
+.ad-stack pre { margin-top: 6px; max-height: 320px; overflow: auto; padding: 10px 12px; border-radius: 8px; font: 11.5px/1.55 var(--font-mono); color: var(--color-body); background: rgb(0 0 0 / 0.35); white-space: pre; }
+
+/* ---- early access (admin/early-access) ------------------------------------ */
+.ad-ea-warn { margin-bottom: 20px; }
+.ad-ea-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 16px; }
+.ad-ea-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ad-ea-add .input { width: min(280px, 70vw); height: 34px; font-size: 13px; }
+.ad-ea-add .action-note { margin-top: 4px; }
+.ad-ea-table { min-width: 900px; }
+.ad-ea-email { font-weight: 560; overflow-wrap: anywhere; }
+.ad-ea-cuts { max-width: 220px; color: var(--color-body); }
+.ad-ea-acts { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
+.ad-ea-hint { font-size: 12px; color: var(--color-success); white-space: nowrap; }
+.ad-ea-off td { color: var(--color-muted); }
+.ad-ea-gap { margin-top: 22px; }
+.ad-ea-codeform { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 0.8fr) auto; gap: 12px; align-items: end; }
+.ad-ea-codeform .btn { height: 42px; }
+@media (max-width: 760px) { .ad-ea-codeform { grid-template-columns: 1fr 1fr; } .ad-ea-codeform label:first-child, .ad-ea-codeform .btn { grid-column: 1 / -1; } }
+.ad-ea-once { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin-top: 16px; padding: 16px 18px; border-radius: 12px; background: color-mix(in oklab, var(--color-success) 7%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-success) 26%, transparent) inset; }
+.ad-ea-once-k { font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-body); }
+.ad-ea-once-v { margin-top: 6px; font: 600 clamp(22px, 2.4vw, 30px)/1 var(--font-mono); letter-spacing: 0.08em; color: var(--color-ink); }
+.ad-ea-once-s { margin-top: 8px; font-size: 12.5px; color: var(--color-body); }
 
 /* ---- the bar over sample and preview sites ---------------------------------
    It floats over templates that may be light or dark, so it is a small dark

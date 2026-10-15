@@ -74,6 +74,25 @@ export default async function InvoicePage({ params }: PageProps<"/dashboard/invo
                   </span>
                 </p>
               )}
+              {inv.client_reported_paid_at && (
+                <div className="iv-claimed" role="status">
+                  <p className="iv-claimed-h">
+                    <i aria-hidden="true" /> Client says they paid
+                  </p>
+                  <p className="iv-claimed-b">
+                    {client?.name ?? "Your client"} reported a payment on {fmtDate(inv.client_reported_paid_at, true)}
+                    {inv.client_payment_ref ? (
+                      <>
+                        , ref <span className="iv-claimed-ref">{inv.client_payment_ref}</span>
+                      </>
+                    ) : (
+                      ", without a reference"
+                    )}
+                    .
+                  </p>
+                  <p className="iv-claimed-s">Check it reached your UPI or bank account, then mark it paid below. That unlocks their files.</p>
+                </div>
+              )}
               <div className="iv-acts">
                 <ActionForm action={resendInvoice.bind(null, inv.id)}>
                   <Submit variant="secondary" className="w-full">
@@ -84,9 +103,9 @@ export default async function InvoicePage({ params }: PageProps<"/dashboard/invo
                   <label className="sr-only" htmlFor="iv-ref">
                     Payment reference
                   </label>
-                  <input id="iv-ref" name="note" placeholder="Reference (UPI ref, cheque no.)" className="input h-10 text-[13px]" />
-                  <Submit variant="secondary" className="w-full">
-                    Mark paid offline
+                  <input id="iv-ref" name="note" defaultValue={inv.client_payment_ref ?? ""} placeholder="Reference (UPI ref, cheque no.)" className="input h-10 text-[13px]" />
+                  <Submit variant={inv.client_reported_paid_at ? "primary" : "secondary"} className="w-full">
+                    Mark as paid
                   </Submit>
                 </ActionForm>
                 <ActionForm action={voidInvoice.bind(null, inv.id)} confirm="Void this invoice? The client can no longer pay it." className="iv-void">

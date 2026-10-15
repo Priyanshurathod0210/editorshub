@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/wordmark";
+import { LEGAL_PAGES } from "@/lib/legal";
 import { Aperture } from "./aperture";
 import "./auth.css";
 
@@ -17,8 +18,11 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           <div className="au-form">{children}</div>
         </main>
         <footer className="au-foot">
-          <Link href="/legal/terms">Terms</Link>
-          <Link href="/legal/privacy">Privacy</Link>
+          {LEGAL_PAGES.map((p) => (
+            <Link key={p.href} href={p.href}>
+              {p.short}
+            </Link>
+          ))}
           <Link href="/pricing">Pricing</Link>
           <span>Made for video editors</span>
         </footer>

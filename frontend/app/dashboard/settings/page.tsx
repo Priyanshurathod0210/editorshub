@@ -7,8 +7,11 @@ import { Icon } from "@/components/icons/icon";
 import { daysUntil } from "@/lib/time";
 import { formatINR } from "@backend/domain/money";
 import { env } from "@backend/config/env";
+import { SHOP_ENABLED } from "@backend/config/features";
 import type { Plan } from "@backend/db/types";
 import { GB, formatBytes, storageUsedBytes } from "@backend/billing/storage-quota";
+import { payoutDetails, payoutQrUrl } from "@backend/billing/payout-details";
+import { PayoutSection } from "./payout-section";
 import { cancelPlan, deleteAccount, disconnectPayments, saveBusiness, savePaymentKeys, subscribePlan } from "./actions";
 import "../site/site.css";
 
@@ -19,7 +22,7 @@ const TRIAL_DAYS = 14;
 const FEATURES: [keyof Plan["features"], string][] = [
   ["portfolio", "Portfolio site with all templates"],
   ["custom_domain", "Custom domain"],
-  ["shop", "Shop for LUTs, presets and templates"],
+  ["shop", SHOP_ENABLED ? "Shop for LUTs, presets and templates" : "Shop for LUTs, presets and templates (coming soon)"],
   ["client_delivery", "Client review, invoices and paid unlocks"],
 ];
 
@@ -28,12 +31,14 @@ const EVENTS = ["payment.captured", "order.paid", "subscription.charged", "subsc
 export default async function SettingsPage() {
   const { editor } = await requireEditor();
   const admin = createAdminClient();
-  const [{ data: acct }, { data: plans }, state, used] = await Promise.all([
+  const [{ data: acct }, { data: plans }, state, used, payout] = await Promise.all([
     admin.from("editor_payment_accounts").select("razorpay_key_id, mode, razorpay_webhook_secret_enc, updated_at").eq("editor_id", editor.id).maybeSingle(),
     admin.from("plans").select("*").eq("active", true).order("sort_order"),
     planFor(editor.id),
     storageUsedBytes(editor.id),
+    payoutDetails(editor.id),
   ]);
+  const qrUrl = await payoutQrUrl(payout);
   const limit = state.plan.storage_gb * GB;
   const pct = Math.min(100, (used / limit) * 100);
   const webhookUrl = `${env.appUrl()}/api/webhooks/razorpay/${editor.id}`;
@@ -143,11 +148,13 @@ export default async function SettingsPage() {
         )}
       </Section>
 
+      <PayoutSection payout={payout} qrUrl={qrUrl} displayName={editor.display_name} />
+
       <Section
         id="payments"
-        title="Get paid: Razorpay"
-        icon="rupee"
-        description="Client payments go straight to your own Razorpay account. The platform never holds your money."
+        title="Online checkout: Razorpay"
+        icon="card"
+        description="Optional. Lets clients pay by card or netbanking inside the invoice, straight into your own Razorpay account. The platform never holds your money."
         actions={acct ? <StatusBadge status={acct.mode === "live" ? "active" : "trialing"} label={acct.mode === "live" ? "Live" : "Test mode"} /> : undefined}
       >
         {acct ? (
@@ -159,7 +166,7 @@ export default async function SettingsPage() {
             <span className="text-muted">· updated {fmtDate(acct.updated_at)}</span>
           </div>
         ) : (
-          <p className="note note-info mb-5">Not connected yet. Until you add your keys, clients can&apos;t pay invoices online and videos only unlock when you mark invoices paid.</p>
+          <p className="note note-info mb-5">Not connected, and you don&apos;t need it. Clients pay you with the UPI or bank details above, and videos unlock when you mark the invoice paid.</p>
         )}
         {acct && !acct.razorpay_webhook_secret_enc && <p className="note note-warn mb-5">Add a webhook secret so retainers and missed payments sync automatically.</p>}
         <ActionForm action={savePaymentKeys} className="grid grid-cols-1 gap-5 md:grid-cols-3">

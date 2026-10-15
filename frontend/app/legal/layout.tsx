@@ -1,13 +1,27 @@
 import { MarketingFooter, MarketingNav } from "@/components/marketing";
+import { LEGAL } from "@/lib/legal";
+import { LegalNav } from "./legal-nav";
+import "./legal.css";
 
+/** Every policy: the index of policies beside a readable column, and who runs Dailie under it. */
 export default function LegalLayout({ children }: LayoutProps<"/legal">) {
   return (
     <div className="bg-canvas">
       <MarketingNav />
-      <main className="mx-auto max-w-[720px] px-4 pb-24 pt-32 text-[16px] leading-relaxed text-body [&_h1]:font-display [&_h1]:text-[36px] [&_h1]:font-semibold [&_h1]:leading-[1.1] [&_h1]:tracking-[-0.03em] [&_h1]:[font-stretch:125%] [&_h1]:text-ink [&_h2]:mt-10 [&_h2]:text-[20px] [&_h2]:font-semibold [&_h2]:text-ink [&_li]:mt-2 [&_p]:mt-4 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-5">
-        <p className="!mt-0 mb-6 rounded-[12px] bg-warning/10 px-4 py-3 text-[14px] text-warning ring-1 ring-inset ring-warning/25">Draft for launch. Have a lawyer review this before taking real customers.</p>
-        {children}
-      </main>
+      <div className="lg">
+        <aside className="lg-side">
+          <LegalNav />
+        </aside>
+        <main className="lg-doc" id="main">
+          {children}
+          <footer className="lg-sign">
+            <p>
+              Dailie (<a href={LEGAL.site}>dailie.si</a>) is operated by {LEGAL.operator}, an individual based in India. Questions about any of these policies:{" "}
+              <a href={`mailto:${LEGAL.support}`}>{LEGAL.support}</a>.
+            </p>
+          </footer>
+        </main>
+      </div>
       <MarketingFooter />
     </div>
   );

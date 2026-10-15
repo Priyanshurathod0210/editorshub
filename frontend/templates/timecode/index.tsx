@@ -4,7 +4,8 @@ import { Character, characterCss } from "@/components/characters";
 import type { SiteData } from "../types";
 import { DISPLAY_VAR } from "../fonts";
 import { ContactForm } from "../site-forms";
-import { ProjectPlayer, meta } from "../shared";
+import { ProjectPlayer, isTall, meta, ratioOf } from "../shared";
+import { FitText } from "../fit-text";
 import { Scrub } from "../motion";
 import { TimelineHero } from "./timeline-hero";
 import { CursorReel } from "./cursor-reel";
@@ -42,7 +43,7 @@ function Shell({ site, children }: { site: SiteData; children: ReactNode }) {
       <header className="tc-bar">
         <Link href={site.base || "/"} className="tc-mark">
           <span className="tc-dot" />
-          {e.display_name}
+          <span className="tc-mark-name">{e.display_name}</span>
         </Link>
         <nav>
           <Link href={`${site.base}/#work`}>Work</Link>
@@ -95,13 +96,13 @@ export function Home({ site }: { site: SiteData }) {
       <section className="tc-hero">
         <TimelineHero labels={projects.map((p) => p.title)} accent={site.palette.accent} fg={site.palette.fg} muted={site.palette.muted} line={site.palette.line} bg={site.palette.bg} />
         <div className="tc-hero-type">
-          <h1 className="tc-name">
+          <FitText className="tc-name" min={40} style={{ ["--chars" as string]: e.display_name.length }}>
             {words.map((w, i) => (
               <span key={i} style={{ ["--i" as string]: i }}>
                 {w}
               </span>
             ))}
-          </h1>
+          </FitText>
           <div className="tc-hero-meta">
             <p className="tc-headline">{e.headline ?? "Film and video editor"}</p>
             <p className="tc-sub">
@@ -113,16 +114,18 @@ export function Home({ site }: { site: SiteData }) {
       </section>
 
       {featured && (
-        <section className="tc-feature">
+        <section className="tc-feature" data-pp-shape={isTall(ratioOf(featured)) ? "tall" : "wide"} style={{ ["--pp-r" as string]: ratioOf(featured) }}>
           <Marker n={1} label="FEATURED" />
-          <Scrub className="tc-feature-frame">
-            <ProjectPlayer project={featured} className="tc-feature-media" />
-          </Scrub>
-          <div className="tc-feature-cap">
-            <Link href={`${site.base}/work/${featured.id}`} className="tc-feature-title">
-              {featured.title}
-            </Link>
-            <span>{meta(featured)}</span>
+          <div className="tc-feature-body">
+            <Scrub className="tc-feature-frame">
+              <ProjectPlayer project={featured} className="tc-feature-media" />
+            </Scrub>
+            <div className="tc-feature-cap">
+              <Link href={`${site.base}/work/${featured.id}`} className="tc-feature-title">
+                {featured.title}
+              </Link>
+              <span>{meta(featured)}</span>
+            </div>
           </div>
         </section>
       )}

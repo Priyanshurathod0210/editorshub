@@ -123,3 +123,19 @@
 .au-ob-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 .au-ob-go p { font-size: 13px; color: var(--color-body); }
 
+
+/* early access: the screen for an email without access (early-access/page.tsx) */
+.au-ea-k { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px; font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-body); }
+.au-ea-k i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-rec); box-shadow: 0 0 10px color-mix(in oklab, var(--color-rec) 70%, transparent); }
+.au-ea-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 26px; }
+.au-ea-steps li { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--color-hairline-strong); font-size: 12.5px; color: var(--color-muted); }
+.au-ea-steps span { font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.au-ea-steps li.is-done { color: var(--color-ink); border-top-color: var(--color-rec); }
+.au-ea-steps li.is-done span { color: var(--color-rec); }
+.au-ea-code { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--color-hairline); }
+.au-ea-code h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.au-ea-code > p { margin-top: 4px; font-size: 13.5px; color: var(--color-body); }
+.au-ea-code .au-fields { margin-top: 18px; }
+.au-ea-input { font-family: var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; }
+.au-ea-input::placeholder { letter-spacing: 0.14em; }
+.au-note { margin-top: 18px; }

@@ -3,16 +3,36 @@ import { RecordWordmark, SundownMark } from "@/components/wordmark";
 import { Glass } from "@/components/glass/glass";
 import { Icon } from "@/components/icons/icon";
 import { formatINR } from "@backend/domain/money";
+import { SHOP_ENABLED } from "@backend/config/features";
+import { CUSTOM_DOMAINS_OPEN } from "@backend/domain/custom-domain";
+import { LEGAL, LEGAL_PAGES } from "@/lib/legal";
+import { env } from "@backend/config/env";
+import { MarketingNavBar } from "@/components/marketing-nav";
 import "./marketing.css";
 
-export { MarketingNav } from "@/components/marketing-nav";
+/**
+ * Where "get started" buttons go. While early access is on (EARLY_ACCESS,
+ * migration 0009) they lead to the request form on the landing page instead
+ * of sign-up. Server components only: the flag is a server variable.
+ */
+export function startCta() {
+  return env.earlyAccess()
+    ? { on: true, href: "/#early-access", label: "Request early access", short: "Get early access" }
+    : { on: false, href: "/signup", label: "Create your site", short: "Get started" };
+}
+
+export function MarketingNav() {
+  const cta = startCta();
+  return <MarketingNavBar cta={{ href: cta.href, label: cta.short }} />;
+}
 
 export function MarketingFooter() {
+  const cta = startCta();
   const cols = [
     { h: "Product", l: [["Client delivery", "/#delivery"], ["Templates", "/#templates"], ["Pricing", "/pricing"]] },
     { h: "Templates", l: [["Timecode", "/demo/timecode"], ["Contact Sheet", "/demo/contact-sheet"], ["Broadcast", "/demo/broadcast"]] },
-    { h: "Account", l: [["Sign in", "/login"], ["Create your site", "/signup"]] },
-    { h: "Legal", l: [["Terms", "/legal/terms"], ["Privacy", "/legal/privacy"]] },
+    { h: "Account", l: [["Sign in", "/login"], cta.on ? ["Early access", cta.href] : ["Create your site", "/signup"]] },
+    { h: "Legal", l: LEGAL_PAGES.map((p) => [p.short, p.href]) },
   ];
   return (
     <footer className="mk-foot">
@@ -38,7 +58,9 @@ export function MarketingFooter() {
         <RecordWordmark />
       </div>
       <div className="mk-foot-legal">
-        <span>© {new Date().getFullYear()} Dailie. Made in India.</span>
+        <span>
+          © {new Date().getFullYear()} Dailie, operated by {LEGAL.operator}. Made in India.
+        </span>
         <span>Cut. Review. Paid. Unlocked.</span>
       </div>
     </footer>
@@ -57,8 +79,8 @@ export const PLANS = [
     key: "studio",
     name: "Studio",
     price: 29900,
-    blurb: "Your own domain and a shop for your presets.",
-    features: ["Everything in Portfolio", "Custom domain", "Shop for LUTs, presets, templates", "25 GB storage"],
+    blurb: SHOP_ENABLED ? "Your own domain and a shop for your presets." : "Your own domain, more room, and the shop when it opens.",
+    features: ["Everything in Portfolio", CUSTOM_DOMAINS_OPEN ? "Custom domain" : "Custom domain (coming soon)", SHOP_ENABLED ? "Shop for LUTs, presets, templates" : "Shop for LUTs, presets, templates (coming soon)", "25 GB storage"],
   },
   {
     key: "pro",
@@ -72,6 +94,7 @@ export const PLANS = [
 
 /** The rate card: three glass panels; Pro carries the record light. */
 export function PricingCards() {
+  const cta = startCta();
   return (
     <div className="mk-rates">
       {PLANS.map((p, i) => (
@@ -94,8 +117,8 @@ export function PricingCards() {
               </li>
             ))}
           </ul>
-          <Link href="/signup" className={`btn ${p.featured ? "btn-primary" : "btn-secondary"} mk-rate-btn`} data-cursor="snap">
-            Start 14-day trial
+          <Link href={cta.href} className={`btn ${p.featured ? "btn-primary" : "btn-secondary"} mk-rate-btn`} data-cursor="snap">
+            {cta.on ? cta.label : "Start 14-day trial"}
           </Link>
         </Glass>
       ))}

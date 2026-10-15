@@ -16,6 +16,12 @@
 .st-host.is-live i { background: var(--color-success); box-shadow: 0 0 10px color-mix(in oklab, var(--color-success) 60%, transparent); }
 .st-host span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.st-soon-note {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; min-height: 42px; padding: 11px 14px; border-radius: 10px;
+  font-size: 12.5px; line-height: 1.5; color: var(--color-body); background: rgb(255 255 255 / 0.02); box-shadow: 0 0 0 1px var(--color-hairline) inset;
+}
+.st-soon-k { flex: none; font: 500 10.5px/1.6 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-muted); }
+.st-soon-note .font-mono { overflow-wrap: anywhere; }
 .st-domain-state { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--color-body); }
 .st-dns { margin-top: 14px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--color-hairline) inset; }
 .st-dns-h { padding: 10px 14px; font-size: 12.5px; color: var(--color-body); border-bottom: 1px solid var(--color-hairline); }
@@ -179,3 +185,12 @@
 .st-delete { display: grid; gap: 14px; }
 .st-delete form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .st-delete .input { width: min(100%, 260px); }
+
+/* ---- settings: getting paid ------------------------------------------------- */
+.st-payout { display: grid; gap: 28px; }
+.st-payout-g { display: grid; gap: 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.st-payout-g + .st-payout-g { padding-top: 26px; border-top: 1px solid var(--color-hairline); }
+.st-payout-g legend { float: left; width: 100%; padding: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink); }
+.st-payout-s { clear: both; max-width: 68ch; font-size: 13.5px; line-height: 1.55; color: var(--color-body); }
+.st-payout-qr { display: flex; align-items: center; gap: 14px; }
+.st-payout-qr-now { flex: none; width: 76px; height: 76px; object-fit: contain; border-radius: 10px; background: var(--color-ink); box-shadow: 0 0 0 1px var(--color-hairline-strong); }

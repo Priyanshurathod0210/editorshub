@@ -7,6 +7,7 @@ import { Wordmark } from "@/components/wordmark";
 import { TemplateSketch } from "@/components/template-sketch";
 import { TEMPLATES } from "@/templates/registry";
 import { CHARACTERS, Character, characterCss } from "@/components/characters";
+import { LIMITS } from "@backend/portfolio/limits";
 import { createEditor } from "./actions";
 import { SlugField } from "./slug-field";
 import "../(auth)/auth.css";
@@ -19,7 +20,7 @@ export default async function Onboarding() {
   const { data: existing } = await supabase.from("editors").select("id").eq("owner_id", user.id).maybeSingle();
   if (existing) redirect("/dashboard");
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000";
-  const name = (user.user_metadata?.full_name as string | undefined) ?? "";
+  const name = ((user.user_metadata?.full_name as string | undefined) ?? "").slice(0, LIMITS.profile.display_name);
 
   return (
     <div className="au-ob">
@@ -40,11 +41,11 @@ export default async function Onboarding() {
             <p>The name and address clients will see.</p>
             <div className="au-ob-fields mt-5">
               <Field label="Name on your site" name="display_name">
-                <input id="display_name" name="display_name" defaultValue={name} required maxLength={60} className="input" />
+                <input id="display_name" name="display_name" defaultValue={name} required maxLength={LIMITS.profile.display_name} className="input" />
               </Field>
               <SlugField root={root} />
               <Field label="One line about your work" name="headline">
-                <input id="headline" name="headline" maxLength={120} className="input" placeholder="Documentary and commercial editor in Mumbai" />
+                <input id="headline" name="headline" maxLength={LIMITS.profile.headline} className="input" placeholder="Documentary and commercial editor in Mumbai" />
               </Field>
             </div>
           </section>

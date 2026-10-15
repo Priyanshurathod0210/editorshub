@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { follower, reducedMotion, visibleLoop } from "../motion-utils";
 
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#&*+";
@@ -21,12 +21,23 @@ export function SplitFlap({ text, className }: { text: string; className?: strin
     }, 45);
     return () => clearInterval(id);
   }, [text]);
+  // Cells are grouped by word so a long name breaks between words, never inside one.
+  const cells = shown.split("");
+  const words: { start: number; len: number }[] = [];
+  text.split(" ").reduce((at, w) => (words.push({ start: at, len: w.length }), at + w.length + 1), 0);
   return (
     <span className={className} aria-label={text}>
-      {shown.split("").map((ch, i) => (
-        <span key={i} className={ch === " " ? "bc-sp" : "bc-flap"} aria-hidden="true">
-          {ch === " " ? " " : ch}
-        </span>
+      {words.map((w, wi) => (
+        <Fragment key={wi}>
+          {wi > 0 && <span className="bc-sp" aria-hidden="true" />}
+          <span className="bc-word" aria-hidden="true">
+            {cells.slice(w.start, w.start + w.len).map((ch, i) => (
+              <span key={i} className="bc-flap">
+                {ch}
+              </span>
+            ))}
+          </span>
+        </Fragment>
       ))}
     </span>
   );

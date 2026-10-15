@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { attempt, str } from "@/server/actions";
 import { createAdminClient, rpc } from "@backend/db/admin";
-import { portalDeliverable, requirePortal } from "@backend/delivery/portal";
+import { portalDeliverable, portalInvoice, requirePortal } from "@backend/delivery/portal";
+import { formatINR } from "@backend/domain/money";
 import { notifyEditor } from "@backend/notifications/notify";
 import { sendInvoiceEmail } from "@backend/billing/billing";
 import type { ActionResult } from "@/components/action-form";
@@ -109,5 +110,50 @@ export async function acceptConsent(token: string, engagementId: string, _: Acti
     await admin.from("audit_log").insert({ editor_id: s.editor.id, actor: `client:${s.client.id}`, action: "open_tab.consent", target: engagementId, meta: { version: CONSENT_VERSION } });
     revalidatePath(`/c/${token}`, "layout");
     return "Thanks. You're all set.";
+  });
+}
+
+/**
+ * The client says they've paid an invoice directly (UPI or bank transfer),
+ * optionally with the UPI reference or UTR. Only a note for the editor: the
+ * invoice stays open until the editor marks it paid, which is what unlocks.
+ */
+export async function reportPayment(token: string, invoiceId: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const s = await requirePortal(token);
+    const inv = await portalInvoice(s, invoiceId);
+    if (!inv) throw new Error("Not found.");
+    if (inv.status === "paid") return "This invoice is already marked paid. Your files are ready.";
+    if (inv.status !== "issued") throw new Error("This invoice can't be paid any more. Check with your editor.");
+    if (!rateLimit(`report-paid:${inv.id}`, 5, 60 * 60_000)) throw new Error("You've already told your editor. They'll confirm soon.");
+    // Keep references readable: letters, digits and a few separators.
+    const ref = str(fd, "ref", 100).replace(/[^\w\- /.#]/g, "").trim() || null;
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from("invoices")
+      .update({ client_reported_paid_at: new Date().toISOString(), client_payment_ref: ref })
+      .eq("id", inv.id)
+      .eq("client_id", s.client.id)
+      .eq("editor_id", s.editor.id)
+      .eq("status", "issued")
+      .select("id, number")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error("This invoice changed while you were here. Reload the page.");
+    await admin.from("audit_log").insert({ editor_id: s.editor.id, actor: `client:${s.client.id}`, action: "invoice.client_reported_paid", target: inv.id, meta: { ref } });
+    // One email per invoice per 10 minutes, so a corrected reference doesn't spam.
+    if (rateLimit(`report-paid-mail:${inv.id}`, 1, 10 * 60_000)) {
+      await notifyEditor(
+        s.editor.id,
+        `${s.client.name} says they paid ${data.number}`,
+        [
+          `${s.client.name} says they've paid invoice ${data.number} (${formatINR(inv.total_paise)}) directly.${ref ? ` Reference: ${ref}.` : ""}`,
+          "Check that the money has reached your UPI or bank account, then open the invoice and press Mark as paid. Their files unlock as soon as you do.",
+        ],
+        `/dashboard/invoices/${inv.id}`,
+      ).catch(() => {});
+    }
+    revalidatePath(`/c/${token}/invoices/${inv.id}`);
+    return `Thanks. ${s.editor.display_name} has been told and will unlock your files once the payment shows up.`;
   });
 }

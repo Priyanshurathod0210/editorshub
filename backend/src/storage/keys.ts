@@ -49,6 +49,14 @@ export function portfolioSourcePrefix(editorId: string) {
   return `${editorId}/portfolio/`;
 }
 
+/**
+ * Where an editor's own UPI QR image lives (masters/, so private). The client
+ * portal signs a short link to it after resolving the client's token.
+ */
+export function payoutQrPrefix(editorId: string) {
+  return `${editorId}/payout/`;
+}
+
 /** Where the converted web copy and poster of one project's video live (public). */
 export function portfolioVideoPrefix(editorId: string, projectId: string) {
   return `${editorId}/work-video/${projectId}/`;
