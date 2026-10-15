@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons/icon";
 import { FileUpload } from "@/components/file-upload";
 import { formatINR } from "@backend/domain/money";
 import type { Order, Product } from "@backend/db/types";
+import { SHOP_ENABLED } from "@backend/config/features";
 import { createProduct, toggleShop, updateProduct } from "./actions";
 import "../invoices/invoices.css";
 
@@ -42,7 +43,27 @@ function ProductFields({ p }: { p?: Product }) {
   );
 }
 
+/** While the shop is switched off: what it will be, and nothing to click. */
+function ComingSoon() {
+  return (
+    <>
+      <PageHeader title="Shop" description="Sell LUTs, presets, templates or sound packs from your site." slate={["Coming soon"]} />
+      <section className="card" aria-label="Shop">
+        <EmptyState
+          icon="shop"
+          title="The shop is coming soon"
+          body="Soon you'll be able to list digital products on your site, take payment into your own Razorpay account and send buyers a signed download link by email. Nothing to set up yet: we'll let you know when it opens."
+        />
+      </section>
+    </>
+  );
+}
+
 export default async function ShopPage() {
+  if (!SHOP_ENABLED) {
+    await requireEditor();
+    return <ComingSoon />;
+  }
   const { supabase, editor } = await requireEditor();
   const [{ data: products }, { data: orders }] = await Promise.all([
     supabase.from("products").select("*").order("sort_order").order("created_at"),

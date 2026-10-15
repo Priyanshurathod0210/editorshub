@@ -40,6 +40,14 @@
 .dash-link:hover { color: var(--color-ink); background: rgb(255 255 255 / 0.035); }
 .dash-link.is-on { color: var(--color-ink); background: transparent; }
 .dash-link-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* a place that isn't open yet: present, quiet, not a link */
+.dash-link.is-soon { cursor: default; color: var(--color-muted); }
+.dash-link.is-soon:hover { color: var(--color-muted); background: transparent; }
+.dash-soon {
+  margin-left: auto; padding: 0 7px; height: 18px; border-radius: 9px;
+  font: 500 10.5px/18px var(--font-sans); letter-spacing: 0.02em;
+  color: var(--color-muted); box-shadow: 0 0 0 1px var(--color-hairline-strong) inset;
+}
 .dash-count {
   margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; text-align: center;
   font: 600 11px/20px var(--font-sans); font-variant-numeric: tabular-nums;
@@ -189,11 +197,13 @@
 .cmdk-hint { font-size: 12px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 24ch; }
 .cmdk-enter { font-size: 13px; color: var(--color-muted); opacity: 0; }
 .cmdk-item[aria-selected="true"] .cmdk-enter { opacity: 1; }
+.cmdk-item.is-soon { cursor: default; color: var(--color-muted); }
+.cmdk-item.is-soon .cmdk-enter { visibility: hidden; }
 .cmdk-empty { padding: 40px 12px; text-align: center; font-size: 14px; color: var(--color-muted); }
 .cmdk-foot { display: flex; justify-content: flex-end; gap: 18px; padding: 10px 16px; border-top: 1px solid var(--color-hairline); font-size: 12px; color: var(--color-muted); }
 .cmdk-foot span { display: inline-flex; align-items: center; gap: 4px; }
 .cmdk-foot kbd { margin-left: 0; }
-@media (max-width: 560px) { .cmdk-foot { display: none; } .cmdk-hint { display: none; } }
+@media (max-width: 560px) { .cmdk-foot { display: none; } .cmdk-hint { display: none; } .cmdk-item.is-soon .cmdk-hint { display: block; } }
 @keyframes cmdk-fade { from { opacity: 0; } }
 @keyframes cmdk-fade-out { to { opacity: 0; } }
 @keyframes cmdk-in { from { opacity: 0; transform: translateY(-10px) scale(0.97); } }

@@ -5,6 +5,12 @@ import { requireEditor, requireFeature } from "@/server/auth";
 import { attempt, check, optStr, str } from "@/server/actions";
 import { rupeesToPaise } from "@backend/domain/money";
 import type { ActionResult } from "@/components/action-form";
+import { SHOP_ENABLED, SHOP_SOON_MESSAGE } from "@backend/config/features";
+
+/** Every shop action refuses while the shop is switched off (backend/src/config/features.ts). */
+function requireShopOpen() {
+  if (!SHOP_ENABLED) throw new Error(SHOP_SOON_MESSAGE);
+}
 
 function fields(fd: FormData, editorId: string) {
   const price = rupeesToPaise(fd.get("price"));
@@ -23,6 +29,7 @@ function fields(fd: FormData, editorId: string) {
 
 export async function createProduct(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return attempt(async () => {
+    requireShopOpen();
     const { supabase, editor } = await requireEditor();
     await requireFeature(editor.id, "shop");
     const f = fields(fd, editor.id);
@@ -37,6 +44,7 @@ export async function createProduct(_: ActionResult, fd: FormData): Promise<Acti
 
 export async function updateProduct(id: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
   return attempt(async () => {
+    requireShopOpen();
     const { supabase, editor } = await requireEditor();
     const f = fields(fd, editor.id);
     if (f.published && !f.file_path) throw new Error("Upload the file before publishing.");
@@ -48,6 +56,7 @@ export async function updateProduct(id: string, _: ActionResult, fd: FormData): 
 
 export async function toggleShop(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return attempt(async () => {
+    requireShopOpen();
     const { supabase, editor } = await requireEditor();
     const on = fd.get("shop_enabled") === "on";
     if (on) await requireFeature(editor.id, "shop");

@@ -3,6 +3,8 @@ import { RecordWordmark, SundownMark } from "@/components/wordmark";
 import { Glass } from "@/components/glass/glass";
 import { Icon } from "@/components/icons/icon";
 import { formatINR } from "@backend/domain/money";
+import { SHOP_ENABLED } from "@backend/config/features";
+import { LEGAL, LEGAL_PAGES } from "@/lib/legal";
 import "./marketing.css";
 
 export { MarketingNav } from "@/components/marketing-nav";
@@ -12,7 +14,7 @@ export function MarketingFooter() {
     { h: "Product", l: [["Client delivery", "/#delivery"], ["Templates", "/#templates"], ["Pricing", "/pricing"]] },
     { h: "Templates", l: [["Timecode", "/demo/timecode"], ["Contact Sheet", "/demo/contact-sheet"], ["Broadcast", "/demo/broadcast"]] },
     { h: "Account", l: [["Sign in", "/login"], ["Create your site", "/signup"]] },
-    { h: "Legal", l: [["Terms", "/legal/terms"], ["Privacy", "/legal/privacy"]] },
+    { h: "Legal", l: LEGAL_PAGES.map((p) => [p.short, p.href]) },
   ];
   return (
     <footer className="mk-foot">
@@ -38,7 +40,9 @@ export function MarketingFooter() {
         <RecordWordmark />
       </div>
       <div className="mk-foot-legal">
-        <span>© {new Date().getFullYear()} Dailie. Made in India.</span>
+        <span>
+          © {new Date().getFullYear()} Dailie, operated by {LEGAL.operator}. Made in India.
+        </span>
         <span>Cut. Review. Paid. Unlocked.</span>
       </div>
     </footer>
@@ -57,8 +61,8 @@ export const PLANS = [
     key: "studio",
     name: "Studio",
     price: 29900,
-    blurb: "Your own domain and a shop for your presets.",
-    features: ["Everything in Portfolio", "Custom domain", "Shop for LUTs, presets, templates", "25 GB storage"],
+    blurb: SHOP_ENABLED ? "Your own domain and a shop for your presets." : "Your own domain, more room, and the shop when it opens.",
+    features: ["Everything in Portfolio", "Custom domain", SHOP_ENABLED ? "Shop for LUTs, presets, templates" : "Shop for LUTs, presets, templates (coming soon)", "25 GB storage"],
   },
   {
     key: "pro",

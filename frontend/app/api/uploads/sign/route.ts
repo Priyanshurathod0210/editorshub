@@ -6,6 +6,7 @@ import { uploadingEditor } from "@/server/upload-auth";
 import { assertWithinQuota } from "@backend/billing/storage-quota";
 import { portfolioSourcePrefix, storage, type Bucket } from "@backend/storage";
 import { beginUpload } from "@backend/storage/uploads";
+import { SHOP_ENABLED, SHOP_SOON_MESSAGE } from "@backend/config/features";
 
 /**
  * Hands the browser a target for one upload. The browser then sends the file
@@ -51,6 +52,7 @@ export async function POST(req: NextRequest) {
   }
   if (size > rule.max) return NextResponse.json({ error: `That file is too large. The limit here is ${sizeLabel(rule.max)}.` }, { status: 400 });
 
+  if (purpose === "shop-file" && !SHOP_ENABLED) return NextResponse.json({ error: SHOP_SOON_MESSAGE }, { status: 403 });
   const plan = await planFor(editorId);
   if (purpose === "master") {
     if (!plan.active || !plan.features.client_delivery) {

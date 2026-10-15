@@ -7,6 +7,7 @@ import { planFor } from "@/server/auth";
 import { resolveTheme } from "@/templates/registry";
 import type { SiteData } from "@/templates/types";
 import type { Editor, PortfolioProject, Product, Testimonial } from "@backend/db/types";
+import { SHOP_ENABLED } from "@backend/config/features";
 
 /** Resolve an editor site by slug or custom domain and load its public content. */
 export const loadSite = cache(async (siteParam: string, opts: { preview?: boolean; templateOverride?: string } = {}): Promise<SiteData | { paused: true; name: string } | null> => {
@@ -24,7 +25,9 @@ export const loadSite = cache(async (siteParam: string, opts: { preview?: boolea
   const [{ data: projects }, { data: testimonials }, { data: products }] = await Promise.all([
     admin.from("portfolio_projects").select("*").eq("editor_id", editor.id).eq("published", true).order("sort_order").order("created_at"),
     admin.from("testimonials").select("*").eq("editor_id", editor.id).eq("published", true).order("sort_order"),
-    editor.shop_enabled
+    // No products while the shop is switched off: templates then hide the
+    // shop link and /shop is a 404, whatever the editor's own toggle says.
+    SHOP_ENABLED && editor.shop_enabled
       ? admin.from("products").select("*").eq("editor_id", editor.id).eq("published", true).not("file_path", "is", null).order("sort_order")
       : Promise.resolve({ data: [] as Product[] }),
   ]);

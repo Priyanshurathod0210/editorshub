@@ -5,11 +5,14 @@ import { editorGateway, razorpay } from "@backend/payments/razorpay";
 import { clientIp, rateLimit } from "@backend/security/rate-limit";
 import { planFor } from "@/server/auth";
 import { env } from "@backend/config/env";
+import { SHOP_ENABLED, SHOP_SOON_MESSAGE } from "@backend/config/features";
 
 const body = z.object({ productId: z.string().uuid(), email: z.string().trim().email().max(200), name: z.string().trim().max(100).optional() });
 
 /** Buyer starts checkout for a shop product. Price comes from the DB, never the browser. */
 export async function POST(req: NextRequest) {
+  // Switched off: no new orders. Orders already paid still verify and download.
+  if (!SHOP_ENABLED) return NextResponse.json({ error: SHOP_SOON_MESSAGE }, { status: 503 });
   if (!rateLimit(`shop:${clientIp(req.headers)}`, 20, 10 * 60_000)) return NextResponse.json({ error: "Slow down a little." }, { status: 429 });
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Enter a valid email." }, { status: 400 });

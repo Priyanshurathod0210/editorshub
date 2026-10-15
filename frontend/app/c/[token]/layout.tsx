@@ -6,6 +6,7 @@ import { Character, characterCss } from "@/components/characters";
 import { Glass } from "@/components/glass/glass";
 import { Icon } from "@/components/icons/icon";
 import { SetSun } from "@/components/error-panel";
+import { LEGAL_PAGES } from "@/lib/legal";
 import "./portal.css";
 
 export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -64,6 +65,13 @@ export default async function PortalLayout({ children, params }: LayoutProps<"/c
       </main>
       <footer className="pt-foot">
         <span>Private to you. Please don&apos;t share this link.</span>
+        <nav className="pt-legal" aria-label="Policies">
+          {LEGAL_PAGES.map((p) => (
+            <a key={p.href} href={p.href} target="_blank" rel="noreferrer">
+              {p.short}
+            </a>
+          ))}
+        </nav>
         <a href="/" className="pt-credit" target="_blank" rel="noreferrer">
           Delivered with <SundownMark size={14} /> <RecordWordmark />
         </a>
