@@ -6,6 +6,7 @@ import { DISPLAY_VAR } from "../fonts";
 import { ContactForm } from "../site-forms";
 import { ProjectPlayer, meta, seeded } from "../shared";
 import { Scrub } from "../motion";
+import { FitText } from "../fit-text";
 import { FilmStrip } from "./film-strip";
 import { SheetGrid } from "./sheet-grid";
 import "./contact-sheet.css";
@@ -79,10 +80,10 @@ export function Home({ site }: { site: SiteData }) {
           <p className="cs-kicker">
             Proof sheet no. {String(site.projects.length || 1).padStart(2, "0")} · {e.location ?? "Studio"}
           </p>
-          <h1 className="cs-name">
+          <FitText className="cs-name" min={40} style={{ ["--chars" as string]: Math.max(first.length, rest.join(" ").length + 4) }}>
             <span>{first}</span>
             {rest.length > 0 && <em>{rest.join(" ")}</em>}
-          </h1>
+          </FitText>
         </div>
         <FilmStrip frames={site.projects.map((p) => ({ thumb: p.thumbnail_url, label: p.title }))} />
         <div className="cs-hero-foot">

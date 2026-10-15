@@ -6,6 +6,8 @@ import { Icon } from "@/components/icons/icon";
 import type { PortfolioProject, Testimonial } from "@backend/db/types";
 import { addTestimonial, createProject, deleteTestimonial, moveProject, toggleTestimonial } from "./actions";
 import { ProjectFields } from "./project-fields";
+import { LIMITS } from "@backend/portfolio/limits";
+import { LimitedInput, LimitedText } from "@/components/limited-field";
 import "../site/site.css";
 
 export const metadata = { title: "Work" };
@@ -120,14 +122,14 @@ export default async function WorkPage() {
           <ActionForm action={addTestimonial} resetOnSuccess className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="md:col-span-2">
               <Field label="Quote" name="quote">
-                <textarea id="quote" name="quote" rows={2} maxLength={600} required className="input" />
+                <LimitedText name="quote" rows={2} max={LIMITS.testimonial.quote} required />
               </Field>
             </div>
             <Field label="Who said it" name="author">
-              <input id="author" name="author" required className="input" />
+              <LimitedInput name="author" max={LIMITS.testimonial.author} required />
             </Field>
             <Field label="Role or company" name="role">
-              <input id="role" name="role" className="input" />
+              <LimitedInput name="role" max={LIMITS.testimonial.role} />
             </Field>
             <div>
               <Submit variant="secondary">Add quote</Submit>
