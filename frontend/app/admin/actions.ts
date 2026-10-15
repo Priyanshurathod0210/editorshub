@@ -45,3 +45,30 @@ export async function retryJob(jobId: string) {
   after(kickWorker);
   revalidatePath("/admin");
 }
+
+/** Problems (feedback_reports): mark resolved, or reopen. */
+export async function setReportResolved(reportId: string, resolved: boolean) {
+  const { user } = await requirePlatformAdmin();
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("feedback_reports")
+    .update({ status: resolved ? "resolved" : "open", resolved_at: resolved ? new Date().toISOString() : null })
+    .eq("id", reportId)
+    .select("editor_id")
+    .maybeSingle();
+  if (data) {
+    await admin.from("audit_log").insert({ editor_id: data.editor_id, actor: `admin:${user.id}`, action: resolved ? "admin.problem_resolve" : "admin.problem_reopen", target: reportId, meta: {} });
+  }
+  revalidatePath("/admin");
+}
+
+/** Errors (error_events): mark a group resolved, or reopen it. A resolved group reopens by itself when it happens again. */
+export async function setErrorResolved(errorId: string, resolved: boolean) {
+  const { user } = await requirePlatformAdmin();
+  const admin = createAdminClient();
+  const { data } = await admin.from("error_events").update({ resolved }).eq("id", errorId).select("editor_id").maybeSingle();
+  if (data) {
+    await admin.from("audit_log").insert({ editor_id: data.editor_id, actor: `admin:${user.id}`, action: resolved ? "admin.error_resolve" : "admin.error_reopen", target: errorId, meta: {} });
+  }
+  revalidatePath("/admin");
+}

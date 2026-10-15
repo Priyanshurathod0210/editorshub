@@ -63,6 +63,36 @@
 .ad-ev-v { text-align: right; font-family: var(--font-mono); font-size: 12.5px; }
 .ad-ev-s { grid-column: 1 / -1; font-size: 12px; color: var(--color-muted); }
 
+/* ---- problems (feedback_reports) and errors (error_events) ---------------- */
+.ad-cols-gap { margin-bottom: 24px; }
+.ad-mono { font: 12px/1.4 var(--font-mono); color: var(--color-muted); overflow-wrap: anywhere; }
+.ad-reports, .ad-errs { max-height: 640px; overflow-y: auto; overscroll-behavior: contain; margin: -4px -6px; padding: 4px 6px; }
+.ad-reports > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: start; padding: 14px 0; border-top: 1px solid var(--color-hairline-soft); }
+.ad-reports > li:first-child, .ad-errs > li:first-child { border-top: 0; padding-top: 0; }
+.ad-rep-m { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: var(--color-body); }
+.ad-rep-who { font-weight: 560; color: var(--color-ink); }
+.ad-rep-act { justify-self: end; }
+.ad-rep-msg { grid-column: 1 / -1; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ad-rep-s { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--color-muted); }
+:is(.ad-reports, .ad-errs) > li.is-done { opacity: 0.62; }
+
+.ad-errs > li { display: grid; gap: 8px; padding: 14px 0; border-top: 1px solid var(--color-hairline-soft); }
+.ad-err-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: baseline; }
+.ad-src { font: 500 10.5px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 6px; border-radius: 6px; color: var(--color-body); box-shadow: 0 0 0 1px var(--color-hairline-strong) inset; }
+.ad-src.is-server { color: var(--color-error-ink); }
+.ad-src.is-worker { color: var(--color-warning); }
+.ad-src.is-client { color: var(--color-preview); }
+.ad-err-msg { font: 12.5px/1.5 var(--font-mono); color: var(--color-ink); overflow-wrap: anywhere; }
+.ad-err-n { font: 600 13px/1 var(--font-mono); color: var(--color-ink); }
+.ad-err-foot { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 12px; }
+.ad-stack { flex: 1 1 260px; min-width: 0; }
+.ad-stack summary { display: inline-flex; align-items: center; height: 28px; font-size: 12.5px; color: var(--color-body); cursor: pointer; list-style: none; }
+.ad-stack summary::-webkit-details-marker { display: none; }
+.ad-stack summary::before { content: "+"; display: inline-grid; place-items: center; width: 18px; margin-right: 4px; font-family: var(--font-mono); color: var(--color-muted); }
+.ad-stack[open] summary::before { content: "−"; }
+.ad-stack summary:hover { color: var(--color-ink); }
+.ad-stack pre { margin-top: 6px; max-height: 320px; overflow: auto; padding: 10px 12px; border-radius: 8px; font: 11.5px/1.55 var(--font-mono); color: var(--color-body); background: rgb(0 0 0 / 0.35); white-space: pre; }
+
 /* ---- the bar over sample and preview sites ---------------------------------
    It floats over templates that may be light or dark, so it is a small dark
    glass capsule; its shadow comes from a sibling (refracting glass paints
