@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { reportClientError, type Boundary } from "@/lib/report-error";
 
 /** The Sundown mark after sunset: the horizon strokes, and only a sliver of sun left above them. */
 export function SetSun() {
@@ -27,11 +28,12 @@ export function SetSun() {
   );
 }
 
-/** Shared body for error boundaries on platform surfaces. */
-export function ErrorPanel({ error, retry, home = "/" }: { error: Error & { digest?: string }; retry: () => void; home?: string }) {
+/** Shared body for error boundaries on platform surfaces. Reports the error to the platform admin. */
+export function ErrorPanel({ error, retry, home = "/", boundary = "root" }: { error: Error & { digest?: string }; retry: () => void; home?: string; boundary?: Boundary }) {
   useEffect(() => {
     console.error(error);
-  }, [error]);
+    reportClientError(error, boundary);
+  }, [error, boundary]);
   return (
     <div className="au-calm" role="alert">
       <SetSun />

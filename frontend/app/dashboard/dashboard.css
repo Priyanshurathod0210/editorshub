@@ -88,6 +88,35 @@
 }
 .dash-icon-btn:hover { color: var(--color-ink); background: rgb(255 255 255 / 0.06); }
 
+/* ---- report a problem (components/dash/report.tsx) ------------------------
+   A quiet line in the sidebar foot, and a small solid panel in a native
+   <dialog> (not glass: nothing moves behind it while you type). */
+.dash-report-open {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 9px;
+  font-size: 12.5px; color: var(--color-muted); justify-self: start; transition: color 200ms, background-color 200ms;
+}
+.dash-report-open:hover { color: var(--color-ink); background: rgb(255 255 255 / 0.05); }
+.dash-report-open:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 1px; }
+.dash-report {
+  width: min(480px, calc(100% - 32px)); max-width: none; margin: max(12vh, 56px) auto auto; padding: 0;
+  border: 0; border-radius: 20px; color: var(--color-ink); background: transparent; overflow: visible;
+}
+.dash-report::backdrop { background: rgb(0 0 0 / 0.55); }
+.dash-report[open] { animation: cmdk-in 280ms var(--ease-out-expo) backwards; }
+.dash-report[open]::backdrop { animation: cmdk-fade 180ms ease-out backwards; }
+.dash-report-panel {
+  padding: 18px 20px 20px; border-radius: 20px;
+  background: linear-gradient(180deg, #1c1c20, #131315);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08) inset, 0 1px 0 rgb(255 255 255 / 0.12) inset, 0 40px 80px -20px rgb(0 0 0 / 0.85);
+}
+.dash-report-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-right: -8px; }
+.dash-report-head h2 { font-family: var(--font-display); font-stretch: 125%; font-weight: 560; font-size: 18px; letter-spacing: -0.02em; }
+.dash-report-b { margin-top: 6px; font-size: 13.5px; line-height: 1.5; color: var(--color-body); }
+.dash-report-form { display: grid; gap: 12px; margin-top: 14px; }
+.dash-report-form textarea.input { min-height: 120px; resize: vertical; font-size: 14px; }
+.dash-report-acts { display: flex; justify-content: flex-end; gap: 8px; }
+.dash-report-form .action-note { margin-top: 0; }
+
 /* ---- main column and the floating top bar ------------------------------- */
 .dash-main { min-width: 0; padding: 8px 8px 0; }
 @media (min-width: 960px) { .dash-main { padding: 10px 10px 0; } }

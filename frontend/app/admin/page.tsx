@@ -8,6 +8,7 @@ import { PageHeader, Section, StatusBadge, fmtDate } from "@/components/ui";
 import { formatINR } from "@backend/domain/money";
 import { siteUrl } from "@backend/domain/tenant";
 import { overridePlan, retryJob, setSuspended } from "./actions";
+import { ErrorsSection, ProblemsSection, type ErrorRow, type ProblemRow } from "./reports";
 import "./admin.css";
 
 export const metadata = { title: "Platform admin" };
@@ -22,7 +23,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const admin = createAdminClient();
-  const [{ data: editors }, { data: subs }, { data: plans }, { data: jobs }, { data: events }, { count: clientCount }, { data: paid }] = await Promise.all([
+  const [{ data: editors }, { data: subs }, { data: plans }, { data: jobs }, { data: events }, { count: clientCount }, { data: paid }, { data: problems }, { data: errors }] = await Promise.all([
     admin.from("editors").select("id,slug,display_name,published,suspended,created_at,owner_id").order("created_at", { ascending: false }).limit(500),
     admin.from("editor_subscriptions").select("*"),
     admin.from("plans").select("*"),
@@ -30,7 +31,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     admin.from("payment_events").select("*").order("created_at", { ascending: false }).limit(25),
     admin.from("clients").select("id", { count: "exact", head: true }),
     admin.from("invoices").select("total_paise").eq("status", "paid"),
+    admin.from("feedback_reports").select("id,editor_id,path,message,user_agent,status,created_at,resolved_at").order("created_at", { ascending: false }).limit(100),
+    admin.from("error_events").select("*").order("resolved").order("last_seen", { ascending: false }).limit(100),
   ]);
+  const editorBy = new Map((editors ?? []).map((e) => [e.id as string, { slug: e.slug as string, display_name: e.display_name as string }]));
   const subBy = new Map((subs ?? []).map((s) => [s.editor_id, s]));
   const price = new Map((plans ?? []).map((p) => [p.key, p.price_paise as number]));
   const active = (subs ?? []).filter((s) => s.status === "active");
@@ -80,6 +84,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             <p className="ad-fig-v tabular">{formatINR(gmv)}</p>
             <p className="ad-fig-s">{clientCount ?? 0} clients, paid to editors</p>
           </div>
+        </div>
+
+        <div className="ad-cols ad-cols-gap">
+          <ProblemsSection rows={(problems ?? []) as ProblemRow[]} editors={editorBy} />
+          <ErrorsSection rows={(errors ?? []) as ErrorRow[]} editors={editorBy} />
         </div>
 
         <Section

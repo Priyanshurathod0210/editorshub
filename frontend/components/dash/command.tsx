@@ -17,6 +17,7 @@ import { useGlass } from "@/components/glass/glass";
 import { NAV_ITEMS } from "./nav-data";
 import { fuzzy } from "@/lib/fuzzy";
 import { signOut } from "@/app/(auth)/actions";
+import { openReport } from "./report";
 
 const OPEN = "dailie:palette";
 const STATE = "dailie:palette-state";
@@ -97,6 +98,7 @@ export function CommandPalette({ clients, site }: { clients: { id: string; name:
             .catch(() => setToast("Couldn't copy the link")),
       },
       { id: "acct:payments", group: "Account", label: "Razorpay and payouts", icon: "card", keywords: "payments keys connect", run: go("/dashboard/settings#payments") },
+      { id: "help:report", group: "Account", label: "Report a problem", icon: "note", keywords: "bug feedback help broken issue support", run: openReport },
       { id: "acct:signout", group: "Account", label: "Sign out", icon: "signout", keywords: "log out", run: () => signOutForm.current?.requestSubmit() },
     ];
   }, [clients, site, router]);
