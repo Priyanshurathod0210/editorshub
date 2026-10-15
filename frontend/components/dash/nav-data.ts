@@ -1,7 +1,9 @@
 import type { GlyphName } from "@/components/icons/glyphs";
+import { SHOP_ENABLED } from "@backend/config/features";
 
 /** The dashboard's places, shared by the sidebar, the phone tab bar and the command palette. */
-export type NavItem = { href: string; label: string; icon: GlyphName; badge?: "needs" | "unread"; keywords?: string };
+/** `soon`: shown with a quiet "Soon" label and not as a link (a place that isn't open yet). */
+export type NavItem = { href: string; label: string; icon: GlyphName; badge?: "needs" | "unread"; keywords?: string; soon?: boolean };
 
 export const NAV: { group: string; items: NavItem[] }[] = [
   {
@@ -18,7 +20,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/dashboard/site", label: "Site", icon: "site", keywords: "portfolio template palette publish domain" },
       { href: "/dashboard/work", label: "Work", icon: "work", keywords: "projects portfolio reel" },
-      { href: "/dashboard/shop", label: "Shop", icon: "shop", keywords: "products luts presets" },
+      { href: "/dashboard/shop", label: "Shop", icon: "shop", keywords: "products luts presets", soon: !SHOP_ENABLED },
     ],
   },
   { group: "Account", items: [{ href: "/dashboard/settings", label: "Settings", icon: "settings", keywords: "profile razorpay payments plan billing" }] },

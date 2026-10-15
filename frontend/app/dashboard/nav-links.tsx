@@ -45,6 +45,14 @@ export function NavLinks({ counts }: { counts: Counts }) {
           {g.items.map((l) => {
             const on = l.href === active;
             const n = l.badge ? counts[l.badge] : 0;
+            if (l.soon)
+              return (
+                <span key={l.href} data-lens={l.href} aria-disabled="true" className={`dash-link is-soon ${on ? "is-on" : ""}`}>
+                  <DepthIcon name={l.icon} size={18} />
+                  <span className="dash-link-t">{l.label}</span>
+                  <span className="dash-soon">Soon</span>
+                </span>
+              );
             return (
               <Link key={l.href} href={l.href} data-lens={l.href} aria-current={on ? "page" : undefined} className={`dash-link ${on ? "is-on" : ""}`} onClick={() => go(l.href)}>
                 <DepthIcon name={l.icon} size={18} />

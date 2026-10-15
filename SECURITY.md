@@ -88,4 +88,4 @@ through this product, so every item here has a test or a code pointer.
 - Custom domains now require a DNS TXT proof (_dailie.<domain> = dailie-verify=<token>; the pre-rename _dailies record is still accepted) before they attach (backend/src/domain/custom-domain.ts).
 - Masters and shop files upload with resumable TUS (6 MB chunks, retry, resume). The Supabase project's global file-size limit (50 MB on the free plan) must be raised in the dashboard for real masters.
 - Malware scanning of shop files is not implemented.
-- Legal pages are drafts.
+- Legal pages (terms, privacy, refunds and cancellation, shipping and delivery, contact) are written for launch under Priyanshu as an individual operator; update them when Dailie becomes a registered company.

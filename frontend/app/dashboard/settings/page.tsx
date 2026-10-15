@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons/icon";
 import { daysUntil } from "@/lib/time";
 import { formatINR } from "@backend/domain/money";
 import { env } from "@backend/config/env";
+import { SHOP_ENABLED } from "@backend/config/features";
 import type { Plan } from "@backend/db/types";
 import { GB, formatBytes, storageUsedBytes } from "@backend/billing/storage-quota";
 import { payoutDetails, payoutQrUrl } from "@backend/billing/payout-details";
@@ -21,7 +22,7 @@ const TRIAL_DAYS = 14;
 const FEATURES: [keyof Plan["features"], string][] = [
   ["portfolio", "Portfolio site with all templates"],
   ["custom_domain", "Custom domain"],
-  ["shop", "Shop for LUTs, presets and templates"],
+  ["shop", SHOP_ENABLED ? "Shop for LUTs, presets and templates" : "Shop for LUTs, presets and templates (coming soon)"],
   ["client_delivery", "Client review, invoices and paid unlocks"],
 ];
 

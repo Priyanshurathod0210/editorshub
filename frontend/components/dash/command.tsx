@@ -15,6 +15,7 @@ import { Icon } from "@/components/icons/icon";
 import type { GlyphName } from "@/components/icons/glyphs";
 import { useGlass } from "@/components/glass/glass";
 import { NAV_ITEMS } from "./nav-data";
+import { SHOP_ENABLED } from "@backend/config/features";
 import { fuzzy } from "@/lib/fuzzy";
 import { signOut } from "@/app/(auth)/actions";
 import { openReport } from "./report";
@@ -26,7 +27,8 @@ export function openPalette() {
   window.dispatchEvent(new CustomEvent(OPEN, { detail: true }));
 }
 
-type Cmd = { id: string; group: string; label: string; icon: GlyphName; keywords?: string; hint?: string; run: () => void };
+/** `soon`: listed so it can be found, labelled "Soon", and does nothing when chosen. */
+type Cmd = { id: string; group: string; label: string; icon: GlyphName; keywords?: string; hint?: string; soon?: boolean; run: () => void };
 
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const noop = () => () => {};
@@ -79,10 +81,14 @@ export function CommandPalette({ clients, site }: { clients: { id: string; name:
   const commands = useMemo<Cmd[]>(() => {
     const go = (href: string) => () => router.push(href);
     return [
-      ...NAV_ITEMS.map((n) => ({ id: `go:${n.href}`, group: "Go to", label: n.label, icon: n.icon, keywords: n.keywords, run: go(n.href) })),
+      ...NAV_ITEMS.map((n): Cmd =>
+        n.soon
+          ? { id: `go:${n.href}`, group: "Go to", label: n.label, icon: n.icon, keywords: n.keywords, hint: "Soon", soon: true, run: () => {} }
+          : { id: `go:${n.href}`, group: "Go to", label: n.label, icon: n.icon, keywords: n.keywords, run: go(n.href) },
+      ),
       { id: "new:client", group: "Create", label: "New client", icon: "plus", keywords: "add delivery engagement", run: go("/dashboard/clients/new") },
       { id: "new:project", group: "Create", label: "Add a portfolio project", icon: "work", keywords: "new work reel", run: go("/dashboard/work") },
-      { id: "new:product", group: "Create", label: "Add a shop product", icon: "shop", keywords: "new lut preset sell", run: go("/dashboard/shop") },
+      ...(SHOP_ENABLED ? [{ id: "new:product", group: "Create", label: "Add a shop product", icon: "shop", keywords: "new lut preset sell", run: go("/dashboard/shop") } satisfies Cmd] : []),
       ...clients.map((c) => ({ id: `client:${c.id}`, group: "Clients", label: c.name, icon: "clients" as const, hint: "Client", run: go(`/dashboard/clients/${c.id}`) })),
       { id: "site:open", group: "Your site", label: "Open your site", icon: "external", hint: site.replace(/^https?:\/\//, ""), keywords: "view live portfolio", run: () => window.open(site, "_blank", "noopener,noreferrer") },
       {
@@ -193,7 +199,7 @@ function Dialog({ commands, onClose }: { commands: Cmd[]; onClose: () => void })
 
   const run = (i: number) => {
     const r = results[i];
-    if (!r) return;
+    if (!r || r.c.soon) return;
     onClose();
     r.c.run();
   };
@@ -275,7 +281,8 @@ function Dialog({ commands, onClose }: { commands: Cmd[]; onClose: () => void })
                   data-i={i}
                   role="option"
                   aria-selected={i === active}
-                  className="cmdk-item"
+                  aria-disabled={r.c.soon || undefined}
+                  className={`cmdk-item ${r.c.soon ? "is-soon" : ""}`}
                   onPointerMove={() => i !== active && setActive(i)}
                   onClick={() => run(i)}
                 >
