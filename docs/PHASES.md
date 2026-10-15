@@ -426,3 +426,29 @@ Built:
 - Early access (D-32, migration 0009), see the entry above.
 
 Not verified here: anything needing the live database, storage or email (cloud threads can't reach Supabase). Migrations 0007, 0008 and 0009 must be run on Supabase.
+
+## 2026-10-15 · Admin console: authenticator app and team
+
+- **Built**:
+  - Migration 0010: `platform_team` (owner or admin, AES-GCM encrypted TOTP secret, recovery code
+    hashes, last code step used, wrong-code count and lock, `sessions_after`, last unlock), RLS with
+    `admin_read` on the safe columns only, no API writes, service-role functions for enrolment,
+    counted attempts, unlock, recovery codes, Lock, add, remove and reset. A trigger keeps
+    `profiles.is_platform_admin` equal to membership.
+  - TOTP (RFC 6238) and recovery codes in `backend/src/security/totp.ts`, the signed unlock cookie
+    in `backend/src/security/admin-unlock.ts`, renewed by `proxy.ts` while the console is in use.
+  - `requireAdmin()` (`frontend/server/admin.ts`) replaces `requirePlatformAdmin()` on every admin
+    page and action, including early access.
+  - `/admin/enroll` (QR code from our own encoder, the key as text, confirm with a code, recovery
+    codes shown once), `/admin/unlock` (one numeric field, autocomplete one-time-code, recovery code
+    option), Lock and Team in the top bar, `/admin/team` (owner adds, removes, resets; admins view).
+  - `ADMIN_OWNER_EMAIL` in `.env.example` and the README.
+- **Decided**: D-37.
+- **Bugs**: the black `/admin` page was ad blockers hiding `ad-` classes (fixed on main by the
+  `pa-` rename); this branch is rebased on that commit and its new classes use `pa-` too.
+- **Verified**: typecheck, lint, tests (16 new database tests, 10 unit tests including the RFC 6238
+  and RFC 4226 vectors). Clicked through in headless Chromium against a stand-in Supabase API:
+  owner set-up with a wrong then right code, recovery codes, the console, adding an unknown and a
+  real account, Lock, a wrong code, unlock with the next code, a replayed code refused, a recovery
+  code, a member's own set-up and their read-only team page. Not run against live Supabase:
+  migration 0010 is not applied.

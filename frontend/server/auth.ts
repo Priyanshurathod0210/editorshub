@@ -18,13 +18,8 @@ export async function requireEditor() {
   return { supabase, user, editor };
 }
 
-export async function requirePlatformAdmin() {
-  const { supabase, user } = await getUser();
-  if (!user) redirect("/login");
-  const { data } = await supabase.from("profiles").select("is_platform_admin").eq("id", user.id).single();
-  if (!data?.is_platform_admin) redirect("/dashboard");
-  return { supabase, user };
-}
+// The admin console's gate (team membership + authenticator code) is
+// requireAdmin() in server/admin.ts.
 
 // Plan logic lives in the backend; re-exported for the app.
 export { planFor, requireFeature, type PlanState } from "@backend/billing/plans";

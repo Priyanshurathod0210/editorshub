@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePlatformAdmin } from "@/server/auth";
+import { requireAdmin } from "@/server/admin";
 import { attempt, str } from "@/server/actions";
 import { createAdminClient, rpc } from "@backend/db/admin";
 import { codeHint, hashEarlyAccessCode, newEarlyAccessCode } from "@backend/domain/early-access";
@@ -10,7 +10,7 @@ import type { ActionResult } from "@/components/action-form";
 
 /**
  * Early access admin (migration 0009). Every action re-checks the platform
- * admin (requirePlatformAdmin redirects anyone else) and writes audit_log.
+ * admin (requireAdmin redirects anyone else) and writes audit_log.
  * Approving sends no email: emailing people other than the owner needs his
  * go-ahead, so approved emails simply can sign up from then on.
  */
@@ -23,7 +23,7 @@ const uuid = z.string().uuid();
 const review = z.enum(["approved", "declined", "requested"]);
 
 export async function reviewRequest(id: string, status: string) {
-  const { user } = await requirePlatformAdmin();
+  const { user } = await requireAdmin();
   const p = z.object({ id: uuid, status: review }).safeParse({ id, status });
   if (!p.success) return;
   const r = await rpc<{ email: string }>("review_early_access", { p_id: p.data.id, p_status: p.data.status, p_admin: user.id });
@@ -36,7 +36,7 @@ export async function reviewRequest(id: string, status: string) {
 /** Let someone in directly, by email. */
 export async function approveEmail(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return attempt(async () => {
-    const { user } = await requirePlatformAdmin();
+    const { user } = await requireAdmin();
     const email = z.string().trim().toLowerCase().email().max(254).safeParse(fd.get("email"));
     if (!email.success) throw new Error("Enter a valid email.");
     await rpc("approve_early_access_email", { p_email: email.data, p_source: "admin", p_admin: user.id });
@@ -50,7 +50,7 @@ export type CodeResult = { error?: string; code?: string; label?: string } | nul
 
 /** Create a code. The plain code is returned once and never stored. */
 export async function createCode(_: CodeResult, fd: FormData): Promise<CodeResult> {
-  const { user } = await requirePlatformAdmin();
+  const { user } = await requireAdmin();
   const p = z
     .object({
       label: z.string().max(80, "Keep the label under 80 characters."),
@@ -73,7 +73,7 @@ export async function createCode(_: CodeResult, fd: FormData): Promise<CodeResul
 }
 
 export async function disableCode(id: string) {
-  const { user } = await requirePlatformAdmin();
+  const { user } = await requireAdmin();
   if (!uuid.safeParse(id).success) return;
   await createAdminClient().from("early_access_codes").update({ disabled_at: new Date().toISOString() }).eq("id", id).is("disabled_at", null);
   await audit(`admin:${user.id}`, "admin.early_access.code_disable", id);

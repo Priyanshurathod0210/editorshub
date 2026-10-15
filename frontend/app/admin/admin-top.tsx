@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { RecordWordmark, SundownMark } from "@/components/wordmark";
 import { Icon } from "@/components/icons/icon";
+import { lockConsole } from "./unlock/actions";
 
-/** The console's top bar: brand, the two admin views, and the way back to the editor's own dashboard. */
-export function AdminTop({ active, waiting }: { active: "platform" | "early-access"; waiting?: number }) {
+/** The console's top bar: brand, the admin views, Lock, and the way back to the editor's own dashboard. */
+export function AdminTop({ active, waiting }: { active: "platform" | "early-access" | "team"; waiting?: number }) {
   return (
     <header className="pa-top">
       <span className="flex items-center gap-4">
@@ -23,6 +24,14 @@ export function AdminTop({ active, waiting }: { active: "platform" | "early-acce
           Early access
           {!!waiting && <span className="pa-nav-n tabular">{waiting}</span>}
         </Link>
+        <Link href="/admin/team" aria-current={active === "team" ? "page" : undefined}>
+          Team
+        </Link>
+        <form action={lockConsole} className="pa-lock">
+          <button type="submit" title="Lock the console. The next opening asks for a code.">
+            <Icon name="lock" size={13} weight={2} /> Lock
+          </button>
+        </form>
         <Link href="/dashboard" className="pa-out">
           My dashboard
         </Link>
