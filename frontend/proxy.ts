@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { classifyHost } from "@backend/domain/tenant";
+import { ADMIN_RENEW_MS, ADMIN_UNLOCK_COOKIE, adminUnlockCookieOptions, adminUnlockKey, readAdminUnlock, signAdminUnlock } from "@backend/security/admin-unlock";
 
 /**
  * 1. Editor sites: <slug>.<root> and custom domains are rewritten to /s/<site>/…
@@ -54,7 +55,30 @@ export async function proxy(request: NextRequest) {
     login.search = `?next=${encodeURIComponent(url.pathname + url.search)}`;
     return NextResponse.redirect(login);
   }
+  if (url.pathname.startsWith("/admin") && data.user) renewAdminUnlock(request, response, data.user.id);
   return response;
+}
+
+/**
+ * The admin console locks after 15 idle minutes (D-37). While someone uses
+ * it, push "last used" forward on the unlock cookie. Only a cookie that is
+ * still valid for this user is renewed; the server checks it again, with
+ * team membership and Lock, on every admin page and action (server/admin.ts).
+ */
+function renewAdminUnlock(request: NextRequest, response: NextResponse, uid: string) {
+  const raw = request.cookies.get(ADMIN_UNLOCK_COOKIE)?.value;
+  const secret = process.env.APP_ENCRYPTION_KEY;
+  if (!raw || !secret) return;
+  try {
+    const key = adminUnlockKey(secret);
+    const now = Date.now();
+    const u = readAdminUnlock(key, raw, uid, now);
+    if (u && now - u.seen >= ADMIN_RENEW_MS) {
+      response.cookies.set(ADMIN_UNLOCK_COOKIE, signAdminUnlock(key, { ...u, seen: now }), adminUnlockCookieOptions);
+    }
+  } catch {
+    // A bad key is reported by the server's own check; never block the request here.
+  }
 }
 
 export const config = {
