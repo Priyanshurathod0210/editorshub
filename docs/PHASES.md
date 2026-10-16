@@ -452,3 +452,29 @@ Not verified here: anything needing the live database, storage or email (cloud t
   real account, Lock, a wrong code, unlock with the next code, a replayed code refused, a recovery
   code, a member's own set-up and their read-only team page. Not run against live Supabase:
   migration 0010 is not applied.
+
+## 2026-10-16 · Bugs round 1: feedback, reviews, video invoices, staying signed in
+
+- **Built**:
+  - Client feedback: "Request changes" on the portal now has its own note box and refuses an empty
+    request; the text is saved as a note on the version under review before the status changes.
+    Client notes only land on the version currently open for review. The editor's video page
+    counts open client notes per version tab, points at notes on another version, and offers
+    "Show" when new feedback arrives (polls every 20 s while visible, never reloads the player).
+  - `/dashboard/reviews` (Reviews in the sidebar and phone bar): cuts that need the editor
+    (changes asked or open client notes), then cuts still with clients. Rows, the Overview panel
+    and the notification emails open the exact version (`?v=`). Queue logic in
+    `frontend/lib/review-queue.ts`. The sidebar count moved from Overview to Reviews.
+  - "Invoice & payment" on every video page: its invoices through `invoice_items` (same rows as
+    the Invoices screen), status, payment source (Razorpay, recorded by you, client says paid,
+    checkout started), Mark as paid, Email, Open invoice, and Create invoice for approved
+    one-time or open-tab videos without an open invoice (same `create_invoice` SQL, which refuses
+    duplicates). Invoice status changes revalidate the whole dashboard.
+  - Signed-in visitors of `/`, `/login` and `/signup` are redirected to the dashboard (or a
+    same-site `?next=`) in `proxy.ts`. Sessions were already persistent Supabase cookies.
+- **Bugs**: the likely cause of "feedback not showing" was the portal's separate Request changes
+  button, which sent the status only, so changes typed in the note box without "Add note" were
+  lost; and notes sat on the previous version once a new one was uploaded. No database change.
+- **Verified**: typecheck, lint, tests (new unit tests for the review queue and the signed-in
+  redirect). Reviews and the invoice panel screenshotted with sample data at 1440 and 390 px.
+  Not run against live Supabase.

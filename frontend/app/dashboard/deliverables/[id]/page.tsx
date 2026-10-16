@@ -13,6 +13,7 @@ import type { Comment, Deliverable, DeliverableVersion, Engagement } from "@back
 import { addEditorComment, deleteDeliverable, registerVersion, resolveComment, reviewStamp, updateDeliverable } from "../actions";
 import { NewNotesWatcher } from "@/components/dash/new-notes";
 import { VersionUpload } from "./version-upload";
+import { InvoicePanel, type VideoInvoice } from "./invoice-panel";
 import { AutoRefresh } from "@/components/auto-refresh";
 import "../../clients/clients.css";
 
@@ -22,11 +23,12 @@ export default async function DeliverablePage({ params, searchParams }: PageProp
   const { supabase } = await requireEditor();
   const { data: d } = await supabase.from("deliverables").select("*").eq("id", id).maybeSingle<Deliverable>();
   if (!d) notFound();
-  const [{ data: g }, { data: versions }, { data: comments }, { data: client }] = await Promise.all([
+  const [{ data: g }, { data: versions }, { data: comments }, { data: client }, { data: billed }] = await Promise.all([
     supabase.from("engagements").select("*").eq("id", d.engagement_id).single<Engagement>(),
     supabase.from("deliverable_versions").select("*").eq("deliverable_id", id).order("version_number", { ascending: false }),
     supabase.from("comments").select("*").eq("deliverable_id", id).order("created_at"),
     supabase.from("clients").select("name").eq("id", d.client_id).single(),
+    supabase.from("invoice_items").select("amount_paise, invoices(*)").eq("deliverable_id", id),
   ]);
   const vs = (versions ?? []) as DeliverableVersion[];
   const selected = vs.find((v) => v.id === sp.v) ?? vs[0];
@@ -144,6 +146,8 @@ export default async function DeliverablePage({ params, searchParams }: PageProp
           <EmptyState icon="versions" title="No versions yet" body="Upload your first cut below. Your client sees a watermarked preview and can start leaving notes on the frame." />
         </div>
       )}
+
+      <InvoicePanel d={d} g={g ?? null} links={(billed ?? []) as unknown as VideoInvoice[]} />
 
       <div className="cl-work">
         {d.status !== "approved" ? (

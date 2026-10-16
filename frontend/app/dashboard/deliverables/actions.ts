@@ -15,6 +15,7 @@ import { currentPortalUrl } from "@backend/delivery/portal";
 import { sendMail } from "@backend/notifications/email";
 import { storage } from "@backend/storage";
 import { kickWorker } from "@backend/delivery/worker-kick";
+import { sendInvoiceEmail } from "@backend/billing/billing";
 
 async function owned(id: string) {
   const ctx = await requireEditor();
@@ -108,4 +109,36 @@ export async function reviewStamp(deliverableId: string): Promise<string> {
   const { data } = await supabase.from("comments").select("id,resolved").eq("deliverable_id", d.id);
   const rows = (data ?? []) as { id: string; resolved: boolean }[];
   return `${d.status}:${rows.length}:${rows.filter((r) => r.resolved).length}`;
+}
+
+/**
+ * "Create invoice" on an approved video's page, for when it has none open:
+ * an open-tab video billed on its own, or a one-time video whose invoice was
+ * voided. Goes through the same create_invoice SQL as every other invoice,
+ * which refuses a video that is already unlocked or on an open invoice, so a
+ * double click can't bill twice. Never runs on page load.
+ */
+export async function invoiceDeliverable(deliverableId: string, _: ActionResult): Promise<ActionResult> {
+  return attempt(async () => {
+    const { supabase, editor, d } = await owned(deliverableId);
+    if (d.status !== "approved") throw new Error("Invoices open once your client approves a cut.");
+    if (d.unlocked_at) throw new Error("This video is already unlocked.");
+    if (d.price_paise <= 0) throw new Error("Set a price for this video first.");
+    const { data: g } = await supabase.from("engagements").select("id,client_id,billing_type").eq("id", d.engagement_id).single();
+    if (!g) throw new Error("Project not found.");
+    if (g.billing_type === "retainer") throw new Error("Retainer videos are paid through the monthly retainer.");
+    const id = await rpc<string>("create_invoice", {
+      p_editor: editor.id,
+      p_client: g.client_id,
+      p_engagement: g.id,
+      p_kind: g.billing_type === "one_time" ? "one_time" : "batch",
+      p_items: [{ deliverable_id: d.id, description: d.title, amount_paise: d.price_paise }],
+      p_notes: null,
+      p_due_days: 7,
+      p_tax_paise: 0,
+    });
+    await sendInvoiceEmail(id).catch(() => {});
+    revalidatePath("/dashboard", "layout");
+    return "Invoice created and sent to your client.";
+  });
 }

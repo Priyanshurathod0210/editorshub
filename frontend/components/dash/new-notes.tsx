@@ -12,17 +12,18 @@ import { Icon } from "@/components/icons/icon";
  */
 export function NewNotesWatcher({ stamp, check, seconds = 20 }: { stamp: string; check: () => Promise<string>; seconds?: number }) {
   const router = useRouter();
-  const [fresh, setFresh] = useState(false);
+  // The stamp the page was rendered with when newer feedback was seen; a
+  // re-render with a new stamp clears it without an effect.
+  const [staleAt, setStaleAt] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   useEffect(() => {
-    setFresh(false);
     let stop = false;
     const tick = async () => {
       if (document.visibilityState !== "visible") return;
       try {
         const now = await check();
-        if (!stop && now !== stamp) setFresh(true);
+        if (!stop && now !== stamp) setStaleAt(stamp);
       } catch {
         // Offline or signed out: the next tick tries again; the page itself re-checks auth.
       }
@@ -36,7 +37,7 @@ export function NewNotesWatcher({ stamp, check, seconds = 20 }: { stamp: string;
     };
   }, [stamp, check, seconds]);
 
-  if (!fresh) return null;
+  if (staleAt !== stamp) return null;
   return (
     <p role="status" className="note note-info cl-fresh">
       <span>Your client has new feedback on this video.</span>
