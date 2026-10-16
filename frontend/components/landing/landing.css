@@ -398,7 +398,11 @@
   content: ""; position: absolute; inset: 0; pointer-events: none; background: #000; opacity: calc((1 - var(--focus, 1)) * 0.6);
 }
 .tc-screen { position: absolute; inset: 0; overflow: hidden; }
-.tc-screen iframe { width: 1440px; height: 900px; border: 0; transform: scale(var(--k, 0.5)); transform-origin: 0 0; pointer-events: none; }
+.tc-screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; pointer-events: none; }
+.tc-screen iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; border: 0; transform: scale(var(--k, 0.5)); transform-origin: 0 0; pointer-events: none; opacity: 0; transition: opacity 400ms ease; }
+.tc-screen iframe[data-ready] { opacity: 1; }
+/* only the centred sample renders; the rest show their still (see template-carousel.tsx) */
+.tc-card:not([data-center]) .tc-screen iframe, .tc-ring[data-moving] .tc-screen iframe { display: none; }
 .tc-hit { position: absolute; inset: 0; z-index: 2; }
 .tc-card:not([data-center]) .tc-hit { pointer-events: none; }
 .tc-caps { position: absolute; left: 50%; bottom: 14px; width: var(--cw); transform: translateX(-50%); height: 32px; }
@@ -411,7 +415,7 @@
 .tc-progress { position: absolute; left: 50%; bottom: 0; width: var(--cw); transform: translateX(-50%); height: 2px; border-radius: 2px; background: var(--color-hairline-strong); overflow: hidden; }
 .tc-progress i { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(calc(0.08 + var(--f, 0) * 0.92)); }
 @media (max-width: 860px) {
-  .tc { height: 260svh; }
+  .tc { height: 210svh; } /* phones: less pinned scrolling before the page moves on */
   .tc-head { grid-template-columns: 1fr; }
   .tc-head .lp-lede { display: none; }
   .tc-ring { --cw: min(84vw, calc((100cqh - var(--band)) * 1.6)); }
