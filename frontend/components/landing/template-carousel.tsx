@@ -9,8 +9,16 @@
  * to the nearest template). Each card's transform is a pure function of its
  * distance from f, so scroll and drag compose without fighting.
  *
- * Every card is the real sample site running live in a scaled iframe, loaded
- * only when the section gets near the viewport.
+ * Each card shows a still of its sample site (public/templates/<key>.webp,
+ * regenerate with scripts/template-posters.mjs when a template's hero
+ * changes). On a laptop the card in the centre also runs the real sample
+ * live in a scaled iframe. Live samples are expensive: same-origin, so they
+ * share this page's main thread, and a 1440 by 900 page re-rendered under a
+ * moving 3D transform on every scroll frame. So only the centred card is
+ * live (loaded the first time it is centred, hidden and paused with
+ * PAUSE_ATTR when it isn't), it shows its still while the cards are moving
+ * and comes alive once they settle, and phones get the stills only. Three
+ * live iframes moving with the scroll made this section stutter.
  */
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -19,18 +27,45 @@ import { Spring, clamp, ease, range } from "@/lib/motion/math";
 import { addScene } from "@/lib/motion/scenes";
 import { ticker } from "@/lib/motion/ticker";
 import { useReducedMotion } from "@/components/motion/hooks";
+import { PAUSE_ATTR } from "@/templates/motion-utils";
+
+const FREEZE_CSS = `html[${PAUSE_ATTR}] *, html[${PAUSE_ATTR}] *::before, html[${PAUSE_ATTR}] *::after { animation-play-state: paused !important; }`;
+
+/** Pause or run a same-origin sample; a no-op until its document exists. */
+function setLive(frame: HTMLIFrameElement | null | undefined, live: boolean) {
+  const doc = frame?.contentDocument;
+  if (!frame || !doc?.documentElement || frame.dataset.live === String(live)) return;
+  if (!doc.getElementById("dailie-freeze")) {
+    const st = doc.createElement("style");
+    st.id = "dailie-freeze";
+    st.textContent = FREEZE_CSS;
+    doc.head?.appendChild(st);
+  }
+  doc.documentElement.toggleAttribute(PAUSE_ATTR, !live);
+  frame.dataset.live = String(live);
+}
 
 export function TemplateCarousel({ templates }: { templates: TemplateMeta[] }) {
   const track = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const [near, setNear] = useState(false);
+  // Cards whose live sample has been loaded (laptops only).
+  const [live, setLiveCards] = useState<ReadonlySet<number>>(() => new Set());
   const reduced = useReducedMotion();
   const n = templates.length;
 
   useEffect(() => {
     const T = track.current!, St = stage.current!;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "120% 0px" });
-    io.observe(T);
+    const canRun = !reduced && window.matchMedia("(pointer: fine) and (min-width: 861px)").matches;
+    let centre = -1;
+    let onScreen = false;
+    // While the cards move, the centred card shows its still; the live sample
+    // returns once they've been at rest for a moment.
+    let moving = false, settle = 0, lastF = 0;
+    const seen = new IntersectionObserver(([e]) => {
+      onScreen = e.isIntersecting;
+      paint();
+    });
+    seen.observe(St);
     const cards = [...St.querySelectorAll<HTMLElement>("[data-card]")];
     const caps = [...St.querySelectorAll<HTMLElement>("[data-caption]")];
 
@@ -52,6 +87,19 @@ export function TemplateCarousel({ templates }: { templates: TemplateMeta[] }) {
 
     const paint = () => {
       const f = clamp(scrollF + offset.value, -0.35, n - 1 + 0.35);
+      if (Math.abs(f - lastF) > 0.0005) {
+        lastF = f;
+        if (!moving) {
+          moving = true;
+          St.dataset.moving = "";
+        }
+        window.clearTimeout(settle);
+        settle = window.setTimeout(() => {
+          moving = false;
+          delete St.dataset.moving;
+          paint();
+        }, 260);
+      }
       const gap = cardW * 0.64;
       cards.forEach((c, i) => {
         const d = i - f;
@@ -64,6 +112,11 @@ export function TemplateCarousel({ templates }: { templates: TemplateMeta[] }) {
         c.style.setProperty("--focus", clamp(1 - a).toFixed(3));
         c.toggleAttribute("data-center", a < 0.5);
         c.setAttribute("aria-hidden", a < 0.5 ? "false" : "true");
+        setLive(c.querySelector("iframe"), onScreen && !moving && a < 0.5);
+        if (a < 0.5 && onScreen && canRun && centre !== i) {
+          centre = i;
+          setLiveCards((s) => (s.has(i) ? s : new Set(s).add(i)));
+        }
         const cap = caps[i];
         const v = clamp(1 - a * 1.8);
         cap.style.opacity = v.toFixed(3);
@@ -179,7 +232,8 @@ export function TemplateCarousel({ templates }: { templates: TemplateMeta[] }) {
     return () => {
       stop?.();
       unScene();
-      io.disconnect();
+      seen.disconnect();
+      window.clearTimeout(settle);
       ro.disconnect();
       St.removeEventListener("pointerdown", down);
       St.removeEventListener("pointermove", move);
@@ -200,9 +254,26 @@ export function TemplateCarousel({ templates }: { templates: TemplateMeta[] }) {
           <p className="lp-lede">Each one is its own design system with hand-built motion. Pick a palette and a typeface from a curated set, so your site always looks considered.</p>
         </div>
         <div ref={stage} className="tc-ring" data-cursor-label="Drag">
-          {templates.map((t) => (
+          {templates.map((t, i) => (
             <article key={t.key} className="tc-card" data-card style={{ background: t.palettes[0].bg }}>
-              <div className="tc-screen">{near ? <iframe src={`/demo/${t.key}?embed=1`} title={`${t.name} sample site`} loading="lazy" tabIndex={-1} /> : null}</div>
+              <div className="tc-screen">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a fixed-size still, no optimisation needed */}
+                <img src={`/templates/${t.key}.webp`} alt="" width={1440} height={900} loading="lazy" decoding="async" draggable={false} />
+                {live.has(i) ? (
+                  <iframe
+                    src={`/demo/${t.key}?embed=1`}
+                    title={`${t.name} sample site`}
+                    tabIndex={-1}
+                    onLoad={(e) => {
+                      // Start paused unless it's the centred card; the next paint decides.
+                      const f = e.currentTarget;
+                      delete f.dataset.live;
+                      setLive(f, f.closest("[data-center]") !== null);
+                      f.dataset.ready = "";
+                    }}
+                  />
+                ) : null}
+              </div>
               <Link href={`/demo/${t.key}`} className="tc-hit" aria-label={`Open the ${t.name} sample site`} data-cursor-label="Open" draggable={false} />
             </article>
           ))}

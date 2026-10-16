@@ -42,8 +42,17 @@ export function seeded(s: string) {
 }
 
 /**
- * requestAnimationFrame loop that only runs while `el` is on screen and the
- * tab is visible. Returns a stop function.
+ * The landing page shows each sample site live in an iframe and pauses the
+ * ones you aren't looking at by setting `data-paused` on the sample's <html>
+ * (same origin). A paused page runs no loops.
+ */
+export const PAUSE_ATTR = "data-paused";
+const paused = () => document.documentElement.hasAttribute(PAUSE_ATTR);
+
+/**
+ * requestAnimationFrame loop that only runs while `el` is on screen, the
+ * tab is visible and the page isn't paused (see PAUSE_ATTR). Returns a stop
+ * function.
  */
 export function visibleLoop(el: Element, frame: (t: number) => void) {
   let raf = 0, on = false;
@@ -52,7 +61,7 @@ export function visibleLoop(el: Element, frame: (t: number) => void) {
     raf = on ? requestAnimationFrame(tick) : 0;
   };
   const start = () => {
-    if (on || document.hidden) return;
+    if (on || document.hidden || paused()) return;
     on = true;
     raf = requestAnimationFrame(tick);
   };
@@ -68,11 +77,14 @@ export function visibleLoop(el: Element, frame: (t: number) => void) {
     else stop();
   });
   io.observe(el);
-  const vis = () => (document.hidden ? stop() : inView && start());
+  const vis = () => (document.hidden || paused() ? stop() : inView && start());
   document.addEventListener("visibilitychange", vis);
+  const mo = new MutationObserver(vis);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: [PAUSE_ATTR] });
   return () => {
     stop();
     io.disconnect();
+    mo.disconnect();
     document.removeEventListener("visibilitychange", vis);
   };
 }

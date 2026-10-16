@@ -478,3 +478,20 @@ Not verified here: anything needing the live database, storage or email (cloud t
 - **Verified**: typecheck, lint, tests (new unit tests for the review queue and the signed-in
   redirect). Reviews and the invoice panel screenshotted with sample data at 1440 and 390 px.
   Not run against live Supabase.
+
+## 2026-10-16 · Landing page: template carousel clicks and scroll
+
+- **Bugs**: clicking a template card never opened its sample site (laptop and phone): the
+  carousel captured the pointer on press, which retargeted the click to the stage. Scrolling
+  through the section stuttered, worst on phones: three same-origin sample sites ran live in
+  1440 by 900 iframes under moving 3D transforms, on the page's own main thread.
+- **Built**: a press becomes a drag only after 8px of mostly sideways movement (capture starts
+  then), so taps open the sample and vertical swipes scroll the page. Each card now shows a
+  still (`frontend/public/templates/<key>.webp`, made by `scripts/template-posters.mjs`); on
+  laptops only the centred card loads its live sample, which shows while the cards are at rest
+  and is hidden and paused (`PAUSE_ATTR` in `templates/motion-utils.ts`) while they move or
+  when it isn't centred. Phones get the stills only. The pinned section is shorter on phones.
+- **Verified**: production build in headless Chromium at 4x CPU throttle while scrolling the
+  section: phone frames 56 ms to 18 ms on average with no long tasks, laptop 72 ms to 29 ms.
+  Clicks open `/demo/<key>` on both; drags and horizontal swipes still move the cards.
+  Re-run the poster script after changing a template's hero.
