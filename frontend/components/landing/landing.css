@@ -411,7 +411,7 @@
 .tc-progress { position: absolute; left: 50%; bottom: 0; width: var(--cw); transform: translateX(-50%); height: 2px; border-radius: 2px; background: var(--color-hairline-strong); overflow: hidden; }
 .tc-progress i { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(calc(0.08 + var(--f, 0) * 0.92)); }
 @media (max-width: 860px) {
-  .tc { height: 260svh; }
+  .tc { height: 210svh; } /* phones: less pinned scrolling before the page moves on */
   .tc-head { grid-template-columns: 1fr; }
   .tc-head .lp-lede { display: none; }
   .tc-ring { --cw: min(84vw, calc((100cqh - var(--band)) * 1.6)); }

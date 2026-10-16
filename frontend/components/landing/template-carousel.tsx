@@ -95,25 +95,48 @@ export function TemplateCarousel({ templates }: { templates: TemplateMeta[] }) {
       },
     });
 
-    // Drag with momentum.
-    let x0 = 0, o0 = 0, lastX = 0, lastT = 0, vel = 0, moved = 0;
+    // Drag with momentum. A press only becomes a drag once it has moved
+    // sideways more than it has moved up or down: a tap stays a click on the
+    // card's link, and a vertical swipe on a phone stays a page scroll.
+    // Pointer capture waits for the drag too; capturing on press retargeted
+    // the click to the stage, so the sample sites never opened.
+    const SLOP = 8;
+    let x0 = 0, y0 = 0, o0 = 0, lastX = 0, lastT = 0, vel = 0, moved = 0;
+    let pending = false;
     const down = (e: PointerEvent) => {
       if (e.button !== 0) return;
-      dragging = true;
+      pending = true;
       moved = 0;
+      x0 = lastX = e.clientX;
+      y0 = e.clientY;
+      lastT = e.timeStamp;
+    };
+    const begin = (e: PointerEvent) => {
+      pending = false;
+      dragging = true;
+      // Start from where the finger is now, so the slop doesn't jump the cards.
       x0 = lastX = e.clientX;
       lastT = e.timeStamp;
       o0 = offset.value;
       vel = 0;
-      St.setPointerCapture(e.pointerId);
+      try {
+        St.setPointerCapture(e.pointerId);
+      } catch {}
       St.dataset.dragging = "";
       run();
     };
     const move = (e: PointerEvent) => {
+      if (pending) {
+        const dx = Math.abs(e.clientX - x0), dy = Math.abs(e.clientY - y0);
+        moved = Math.max(moved, dx);
+        if (dy > SLOP && dy >= dx) pending = false; // a scroll, not ours
+        else if (dx > SLOP && dx > dy) begin(e);
+        return;
+      }
       if (!dragging) return;
       const gap = cardW * 0.64 || 1;
       const dx = e.clientX - x0;
-      moved = Math.max(moved, Math.abs(dx));
+      moved = Math.max(moved, SLOP + Math.abs(dx));
       const dt = Math.max(1, e.timeStamp - lastT) / 1000;
       vel = vel * 0.6 + ((-(e.clientX - lastX) / gap) / dt) * 0.4;
       lastX = e.clientX;
@@ -126,20 +149,23 @@ export function TemplateCarousel({ templates }: { templates: TemplateMeta[] }) {
       offset.jump(o);
     };
     const up = (e: PointerEvent) => {
+      pending = false;
       if (!dragging) return;
       dragging = false;
       delete St.dataset.dragging;
       try {
         St.releasePointerCapture(e.pointerId);
       } catch {}
-      const target = clamp(Math.round(scrollF + offset.value + clamp(vel * 0.22, -1.2, 1.2)), 0, n - 1);
-      offset.impulse(vel * 0.6);
+      // A cancelled touch (the browser took the gesture) settles where it is.
+      const v = e.type === "pointercancel" ? 0 : vel;
+      const target = clamp(Math.round(scrollF + offset.value + clamp(v * 0.22, -1.2, 1.2)), 0, n - 1);
+      offset.impulse(v * 0.6);
       offset.set(target - scrollF);
       run();
     };
     // A drag that moved is not a click.
     const click = (e: MouseEvent) => {
-      if (moved > 6) {
+      if (moved > SLOP) {
         e.preventDefault();
         e.stopPropagation();
       }
