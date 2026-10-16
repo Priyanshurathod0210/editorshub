@@ -89,7 +89,11 @@ async function processOne(): Promise<boolean> {
     const { data: d } = await db.from("deliverables").select("id,title,client_id,editor_id").eq("id", v.deliverable_id).single();
     if (!d) throw new Error("deliverable missing");
     editorId = d.editor_id;
-    const { data: editor } = await db.from("editors").select("display_name,watermark_text").eq("id", d.editor_id).single();
+    // Falls back to the name alone while migration 0011 (watermark_text) isn't applied yet.
+    const withText = await db.from("editors").select("display_name,watermark_text").eq("id", d.editor_id).single();
+    const editor: { display_name?: string; watermark_text?: string | null } | null = withText.error
+      ? (await db.from("editors").select("display_name").eq("id", d.editor_id).single()).data
+      : withText.data;
     console.log(`[job ${job.id}] ${d.title} v${v.version_number} (attempt ${job.attempts})`);
 
     const input = join(work, "master");
