@@ -30,6 +30,18 @@ completely separate from editors' client money.
 
 `frontend/` = Next.js app (routes, UI kit, templates, thin server helpers). `backend/` = business logic (`backend/src/*`, imported as `@backend/...`), the worker and the SQL migrations. Backend never imports frontend. See ARCHITECTURE.md → Code map.
 
+## Finding code: use Graphify first
+
+This repo is indexed in Graphify (repository `Priyanshurathod0210/editorshub`),
+connected as the `Graphify` MCP connector. When it is available, ask the graph
+before grepping or opening many files: `graphify_find` for where a symbol is
+defined, `query_graph` or `graphify_rank_files` for "where is this handled",
+`graphify_callers` / `graphify_callees` and `graphify_impact` before changing a
+function, `graphify_tests_for` for the tests that cover it. Then open only the
+files it points to. The graph is a snapshot of `main`, so check the lines
+themselves before relying on them, and fall back to normal search when a
+result is empty or the connector is missing.
+
 ## Stack
 
 Next.js 16 (App Router; `proxy.ts` not middleware; async `params`/`cookies`) ·
