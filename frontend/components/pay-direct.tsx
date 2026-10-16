@@ -86,7 +86,7 @@ export function PayDirect(p: PayDirectProps) {
             <div className="pt-qr-frame">
               <UpiQr value={uri} label={`UPI QR code to pay ${amount} to ${upi.name}`} />
             </div>
-            <figcaption>Scan with any UPI app. The amount is already filled in.</figcaption>
+            <figcaption>Scan with any UPI app. The amount is already filled in. Your app shows the name the bank has for this UPI ID: check it&apos;s {upi.name} before you pay.</figcaption>
           </figure>
           <dl className="pt-copies">
             <CopyRow k="UPI ID" v={upi.id} copy={upi.id} mono />

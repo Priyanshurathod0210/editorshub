@@ -24,10 +24,10 @@ export function PayoutSection({ payout, qrUrl, displayName }: { payout: PayoutDe
         <legend>UPI</legend>
         <p className="st-payout-s">The quickest way. Every invoice gets a QR code with the exact amount filled in, and on phones a button that opens the client&apos;s UPI app.</p>
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <Field label="UPI ID" name="upi_id" hint="Find it in your UPI app (GPay, PhonePe, Paytm) under your profile. It looks like yourname@okicici.">
+          <Field label="UPI ID" name="upi_id" hint="Copy it from your UPI app (GPay, PhonePe, Paytm) under your profile, letter for letter. It looks like yourname@okicici. Before you share an invoice, scan your own QR: your UPI app should show your name. If it shows someone else's, this ID belongs to them, so fix it here.">
             <input id="upi_id" name="upi_id" defaultValue={payout?.upi_id ?? ""} placeholder="yourname@okicici" className="input font-mono text-[13px]" autoComplete="off" autoCapitalize="none" spellCheck={false} inputMode="email" />
           </Field>
-          <Field label="Name on your UPI account" name="upi_payee_name" hint="The name clients see when they pay. Use the one your UPI app shows.">
+          <Field label="Name on your UPI account" name="upi_payee_name" hint="Shown on your invoice page next to the QR, exactly as you type it. When a client scans, their UPI app shows the name your bank has for this UPI ID instead, so use the same name.">
             <input id="upi_payee_name" name="upi_payee_name" defaultValue={payout?.upi_payee_name ?? ""} placeholder={displayName} maxLength={60} className="input" />
           </Field>
           <div className="md:col-span-2">

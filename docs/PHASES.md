@@ -495,3 +495,25 @@ Not verified here: anything needing the live database, storage or email (cloud t
   section: phone frames 56 ms to 18 ms on average with no long tasks, laptop 72 ms to 29 ms.
   Clicks open `/demo/<key>` on both; drags and horizontal swipes still move the cards.
   Re-run the poster script after changing a template's hero.
+
+## 2026-10-16 · Bugs round 3: lighter 1080p watermark, watermark text, phone Sign in, UPI name
+
+Built:
+- Review previews keep two marks only: one line drifting across the lower part of the frame and
+  the timecode in the corner. The top line (client name · PREVIEW · NOT FOR DISTRIBUTION) and the
+  big centre PREVIEW are gone; Priyanshu said all of them together made cuts look cheap.
+- Previews are 1080 on the short side (4K or 2K landscape becomes 1920x1080, vertical becomes
+  1080x1920, smaller sources are never upscaled), lanczos scaling, CRF 20 capped at 8 Mbps, AAC
+  160k, so clients can judge grade and sharpness. Text sizes follow the short side.
+- Settings → Review watermark: the editor's own line (`editors.watermark_text`, migration 0011,
+  80 characters, no control characters). Empty means "<STUDIO NAME> · WATERMARKED REVIEW COPY".
+  Only previews made after saving use it. Shared rules in `backend/src/domain/watermark-text.ts`.
+- Phone landing header shows a compact "Sign in" next to "Get early access" (it was hidden
+  under 720px).
+
+Bugs:
+- UPI QR showed "PRIYANSHU SAXENA" although the payee name was "Priyanshu Rathore". Not our
+  encoding: the QR's `pn` is the name exactly as typed (now covered by a test). UPI apps show the
+  name the bank registered for the UPI ID in `pa`, so `priyanshu@slc` belongs to an account named
+  Priyanshu Saxena. The settings hints now say this and ask editors to scan their own QR before
+  sharing an invoice; the portal tells clients to check the name before paying.

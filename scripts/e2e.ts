@@ -172,7 +172,7 @@ async function main() {
     const buf = Buffer.from(await (await fetch(pv)).arrayBuffer());
     (await import("node:fs")).writeFileSync(pvFile, buf);
     const probe = await run(["-hide_banner", "-i", pvFile, "-f", "null", "-"]).catch((e) => String(e));
-    check("preview is a 720p re-render (not the master)", /1280x720/.test(probe) && buf.length !== masterBytes.length);
+    check("preview is a 1080p re-render (not the master)", /1920x1080/.test(probe) && buf.length !== masterBytes.length);
     const dstate = await must(admin.from("deliverables").select("status").eq("id", d1.id).single(), "d1");
     check("processed deliverable moved to in_review", dstate.status === "in_review");
 

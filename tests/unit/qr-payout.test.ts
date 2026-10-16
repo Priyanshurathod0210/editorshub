@@ -141,6 +141,14 @@ describe("UPI links", () => {
     expect(() => upiPayUri({ upiId: "bad id", payeeName: "A", amountPaise: 1, note: "" })).toThrow();
   });
 
+  it("puts the editor's name in pn exactly as typed, nothing added", () => {
+    for (const name of ["Priyanshu Rathore", "Priyanshu", "priyanshu r."]) {
+      const u = new URL(upiPayUri({ upiId: "priyanshu@slc", payeeName: name, amountPaise: 899900, note: "Invoice INV0005" }).replace("upi://", "https://x/"));
+      expect(u.searchParams.get("pn")).toBe(name);
+      expect(u.searchParams.get("pa")).toBe("priyanshu@slc");
+    }
+  });
+
   it("always fits one QR code, shortening the name first", () => {
     const u = upiPayUri({ upiId: "a".repeat(60) + "@okhdfcbank", payeeName: "ਨ".repeat(60), amountPaise: 9_999_999_99, note: "Invoice " + "Z".repeat(40) });
     expect(new TextEncoder().encode(u).length).toBeLessThanOrEqual(QR_MAX_BYTES);

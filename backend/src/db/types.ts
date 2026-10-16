@@ -43,6 +43,7 @@ export type Editor = {
   invoice_prefix: string;
   gstin: string | null;
   business_address: string | null;
+  watermark_text: string | null;
   created_at: string;
 };
 

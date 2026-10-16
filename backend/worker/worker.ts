@@ -28,7 +28,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createClient } from "@supabase/supabase-js";
-import { renderPoster, renderPreview } from "../src/delivery/watermark";
+import { renderPoster, renderPreview, watermarkLine } from "../src/delivery/watermark";
 import { renderWebCopy, renderWebPoster } from "../src/delivery/web-video";
 import { portfolioVideoPrefix, storage } from "../src/storage";
 import { abortStaleUploads } from "../src/storage/uploads";
@@ -89,10 +89,11 @@ async function processOne(): Promise<boolean> {
     const { data: d } = await db.from("deliverables").select("id,title,client_id,editor_id").eq("id", v.deliverable_id).single();
     if (!d) throw new Error("deliverable missing");
     editorId = d.editor_id;
-    const [{ data: client }, { data: editor }] = await Promise.all([
-      db.from("clients").select("name,company,email").eq("id", d.client_id).single(),
-      db.from("editors").select("display_name").eq("id", d.editor_id).single(),
-    ]);
+    // Falls back to the name alone while migration 0011 (watermark_text) isn't applied yet.
+    const withText = await db.from("editors").select("display_name,watermark_text").eq("id", d.editor_id).single();
+    const editor: { display_name?: string; watermark_text?: string | null } | null = withText.error
+      ? (await db.from("editors").select("display_name").eq("id", d.editor_id).single()).data
+      : withText.data;
     console.log(`[job ${job.id}] ${d.title} v${v.version_number} (attempt ${job.attempts})`);
 
     const input = join(work, "master");
@@ -104,8 +105,7 @@ async function processOne(): Promise<boolean> {
       input,
       output,
       workDir: work,
-      clientLabel: (client?.company || client?.name || "Client").toUpperCase(),
-      editorLabel: (editor?.display_name ?? "Editor").toUpperCase(),
+      text: watermarkLine(editor?.watermark_text, editor?.display_name ?? "Editor"),
     });
     await renderPoster(output, poster, Math.min(2, (duration ?? 0) / 3));
 

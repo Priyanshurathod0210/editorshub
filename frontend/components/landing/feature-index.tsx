@@ -14,7 +14,7 @@ import { range } from "@/lib/motion/math";
 import { SHOP_ENABLED } from "@backend/config/features";
 
 const ROWS: { icon: GlyphName; title: string; body: string; tag?: string }[] = [
-  { icon: "watermark", title: "Burned-in watermarks", body: "Previews are re-rendered with the client's name drifting across the frame and a burned-in timecode." },
+  { icon: "watermark", title: "Burned-in watermarks", body: "Previews are re-rendered at 1080p with your own watermark line drifting across the frame and a burned-in timecode." },
   { icon: "note", title: "Notes on the frame", body: "Clients click the exact moment. Every note carries its timecode and the version it was left on." },
   { icon: "versions", title: "Versions", body: "v1, v2, v3 on one review link. Resolve notes as you fix them." },
   { icon: "invoices", title: "Invoices", body: "Issued on approval for one-off jobs, or batched from an open tab whenever you like." },

@@ -12,7 +12,8 @@ import type { Plan } from "@backend/db/types";
 import { GB, formatBytes, storageUsedBytes } from "@backend/billing/storage-quota";
 import { payoutDetails, payoutQrUrl } from "@backend/billing/payout-details";
 import { PayoutSection } from "./payout-section";
-import { cancelPlan, deleteAccount, disconnectPayments, saveBusiness, savePaymentKeys, subscribePlan } from "./actions";
+import { cancelPlan, deleteAccount, disconnectPayments, saveBusiness, savePaymentKeys, saveWatermark, subscribePlan } from "./actions";
+import { WATERMARK_TEXT_MAX, defaultWatermarkLine } from "@backend/domain/watermark-text";
 import "../site/site.css";
 
 export const metadata = { title: "Settings" };
@@ -243,6 +244,27 @@ export default async function SettingsPage() {
               <option value="lock_immediately">Stop unlocking now</option>
             </select>
           </Field>
+          <div className="md:col-span-3">
+            <Submit>Save</Submit>
+          </div>
+        </ActionForm>
+      </Section>
+
+      <Section title="Review watermark" icon="watermark" description="Clients see one line drifting across the lower part of every preview, plus the timecode in the corner.">
+        <ActionForm action={saveWatermark} className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="md:col-span-2">
+            <Field label="Watermark text" name="watermark_text" hint={`Leave it empty to use “${defaultWatermarkLine(editor.display_name)}”. Applies to previews made from now on.`}>
+              <input
+                id="watermark_text"
+                name="watermark_text"
+                defaultValue={editor.watermark_text ?? ""}
+                maxLength={WATERMARK_TEXT_MAX}
+                placeholder={defaultWatermarkLine(editor.display_name)}
+                className="input"
+                autoComplete="off"
+              />
+            </Field>
+          </div>
           <div className="md:col-span-3">
             <Submit>Save</Submit>
           </div>
