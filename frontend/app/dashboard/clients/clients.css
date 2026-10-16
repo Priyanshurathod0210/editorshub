@@ -179,6 +179,8 @@ a.cl-lock:hover { text-decoration: underline; text-underline-offset: 3px; text-d
 .cl-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .cl-master { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: var(--color-body); transition: color 200ms, background-color 200ms; }
 .cl-master:hover { color: var(--color-ink); background: rgb(255 255 255 / 0.05); }
+.cl-vcount { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 5px; margin-left: 6px; border-radius: 999px; font: 600 10.5px/1 var(--font-mono); color: #fff; background: var(--color-rec); }
+.cl-elsewhere, .cl-fresh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 16px; }
 .cl-vnote { display: flex; gap: 12px; align-items: baseline; margin-top: 16px; padding: 12px 16px; border-radius: 12px; font-size: 13.5px; color: var(--color-body); background: rgb(255 255 255 / 0.02); box-shadow: 0 0 0 1px var(--color-hairline) inset; }
 .cl-vnote b { flex: none; font: 500 12px/1.6 var(--font-mono); color: var(--color-ink); }
 .cl-work { display: grid; gap: 24px; margin-top: 32px; align-items: start; }

@@ -10,7 +10,8 @@ import { ReviewPlayer } from "@/components/review-player";
 import { PREVIEW_TTL, signedUrl } from "@backend/delivery/storage";
 import { formatINR } from "@backend/domain/money";
 import type { Comment, Deliverable, DeliverableVersion, Engagement } from "@backend/db/types";
-import { addEditorComment, deleteDeliverable, registerVersion, resolveComment, updateDeliverable } from "../actions";
+import { addEditorComment, deleteDeliverable, registerVersion, resolveComment, reviewStamp, updateDeliverable } from "../actions";
+import { NewNotesWatcher } from "@/components/dash/new-notes";
 import { VersionUpload } from "./version-upload";
 import { AutoRefresh } from "@/components/auto-refresh";
 import "../../clients/clients.css";
@@ -34,18 +35,28 @@ export default async function DeliverablePage({ params, searchParams }: PageProp
     selected?.poster_path ? signedUrl("previews", selected.poster_path, PREVIEW_TTL) : null,
     selected ? signedUrl("masters", selected.master_path, 60 * 30) : null,
   ]);
-  const vComments = ((comments ?? []) as Comment[]).filter((c) => !selected || c.version_id === selected.id || c.version_id === null);
+  const all = (comments ?? []) as Comment[];
+  const vComments = all.filter((c) => !selected || c.version_id === selected.id || c.version_id === null);
+  // Open client notes per version: shown on the version tabs, and used to point
+  // at feedback that sits on another version than the one on screen.
+  const openByVersion = new Map<string, number>();
+  for (const c of all) if (c.author_type === "client" && !c.parent_id && !c.resolved && c.version_id) openByVersion.set(c.version_id, (openByVersion.get(c.version_id) ?? 0) + 1);
+  const elsewhere = selected ? vs.filter((v) => v.id !== selected.id && (openByVersion.get(v.id) ?? 0) > 0) : [];
+  const stamp = `${d.status}:${all.length}:${all.filter((c) => c.resolved).length}`;
   const busy = vs.some((v) => v.processing === "pending" || v.processing === "processing");
   const base = `/dashboard/deliverables/${d.id}`;
 
   return (
     <>
-      {busy && <AutoRefresh seconds={5} />}
+      {busy ? <AutoRefresh seconds={5} /> : <NewNotesWatcher stamp={stamp} check={reviewStamp.bind(null, d.id)} />}
       <PageHeader
         title={d.title}
         description={
           <>
-            {client?.name} ·{" "}
+            <Link href={`/dashboard/clients/${d.client_id}`} className="link">
+              {client?.name}
+            </Link>
+            {" · "}
             <Link href={`/dashboard/engagements/${d.engagement_id}`} className="link">
               {g?.title}
             </Link>
@@ -75,6 +86,11 @@ export default async function DeliverablePage({ params, searchParams }: PageProp
                   <>
                     <span className="font-mono">v{v.version_number}</span>
                     {v.id === d.approved_version_id && <Icon name="check" size={13} weight={2.6} className="text-success" />}
+                    {(openByVersion.get(v.id) ?? 0) > 0 && (
+                      <span className="cl-vcount tabular" aria-label={`${openByVersion.get(v.id)} open client notes`}>
+                        {openByVersion.get(v.id)}
+                      </span>
+                    )}
                     {v.processing !== "ready" && <span className="sr-only"> (processing)</span>}
                   </>
                 ),
@@ -86,6 +102,22 @@ export default async function DeliverablePage({ params, searchParams }: PageProp
               </a>
             )}
           </div>
+          {elsewhere.length > 0 && (
+            <p className="note note-info cl-elsewhere">
+              <span>
+                Open client notes on{" "}
+                {elsewhere.map((v, i) => (
+                  <span key={v.id}>
+                    {i > 0 && ", "}
+                    <Link href={`${base}?v=${v.id}`} className="link">
+                      v{v.version_number} ({openByVersion.get(v.id)})
+                    </Link>
+                  </span>
+                ))}
+                . Each version keeps its own notes.
+              </span>
+            </p>
+          )}
           <ReviewPlayer
             src={preview}
             poster={poster}

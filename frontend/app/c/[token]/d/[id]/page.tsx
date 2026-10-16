@@ -31,6 +31,7 @@ export default async function ReviewPage({ params }: PageProps<"/c/[token]/d/[id
   const openInv = ((items ?? []) as unknown as { invoices: Pick<Invoice, "id" | "number" | "status" | "total_paise"> }[]).map((x) => x.invoices).find((i) => i && i.status === "issued");
   const canAct = d.status === "in_review" && d.current_version_id === latest.id;
   const vComments = ((comments ?? []) as Comment[]).filter((c) => c.version_id === latest.id);
+  const openNotes = vComments.filter((c) => c.author_type === "client" && !c.parent_id && !c.resolved).length;
   const price = g.billing_type === "retainer" && !d.price_paise ? "Included in retainer" : formatINR(d.price_paise);
 
   return (
@@ -96,15 +97,37 @@ export default async function ReviewPage({ params }: PageProps<"/c/[token]/d/[id
             </p>
           </div>
           <div className="pt-decide-acts">
-            <ActionForm action={requestChanges.bind(null, token, d.id)}>
-              <Submit variant="secondary">Request changes</Submit>
-            </ActionForm>
             <ActionForm action={approveDeliverable.bind(null, token, d.id, latest.id)} confirm="Approve this version as final?">
               <Submit>
                 <Icon name="check" size={15} weight={2.4} /> Approve v{latest.version_number}
               </Submit>
             </ActionForm>
           </div>
+        </section>
+      )}
+      {canAct && (
+        <section className="card pt-decide pt-changes" aria-labelledby="pt-changes-h">
+          <ActionForm action={requestChanges.bind(null, token, d.id, latest.id)} className="pt-changes-f">
+            <div>
+              <h2 id="pt-changes-h" className="pt-decide-h">
+                Need changes?
+              </h2>
+              <p className="pt-decide-b">
+                {openNotes > 0
+                  ? `Your ${openNotes === 1 ? "note" : `${openNotes} notes`} on the frames above go to your editor with this. Add anything else here.`
+                  : "Write what should change, or pin notes on the frames above first. Your editor gets every note with this request."}
+              </p>
+            </div>
+            <label htmlFor="changes-body" className="sr-only">
+              What should change
+            </label>
+            <textarea id="changes-body" name="body" rows={3} maxLength={4000} required={openNotes === 0} placeholder="What should change overall?" className="input" />
+            <div className="pt-decide-acts">
+              <Submit variant="secondary" pendingLabel="Sending…">
+                Request changes
+              </Submit>
+            </div>
+          </ActionForm>
         </section>
       )}
       {d.status === "changes_requested" && <p className="note note-info pt-after">You asked for changes. You&apos;ll get an email when the next version is ready.</p>}

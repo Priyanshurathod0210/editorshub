@@ -97,3 +97,15 @@ export async function deleteDeliverable(deliverableId: string) {
   if (error) throw new Error(error.message);
   redirect(`/dashboard/engagements/${d.engagement_id}`);
 }
+
+/**
+ * A cheap fingerprint of a video's notes and status, polled by the review
+ * page so new client feedback shows up without a manual reload (and without
+ * re-rendering the player, which would restart playback).
+ */
+export async function reviewStamp(deliverableId: string): Promise<string> {
+  const { supabase, d } = await owned(deliverableId);
+  const { data } = await supabase.from("comments").select("id,resolved").eq("deliverable_id", d.id);
+  const rows = (data ?? []) as { id: string; resolved: boolean }[];
+  return `${d.status}:${rows.length}:${rows.filter((r) => r.resolved).length}`;
+}

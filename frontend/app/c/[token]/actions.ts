@@ -32,6 +32,9 @@ export async function addClientComment(token: string, deliverableId: string, ver
     const d = await portalDeliverable(s, deliverableId);
     if (!d) throw new Error("Not found.");
     await engagementOk(s.client.id, d.engagement_id);
+    // Notes only land on the version the client is reviewing right now, so a
+    // page left open on an older cut can't file feedback under the wrong version.
+    if (d.status !== "in_review" || d.current_version_id !== versionId) throw new Error("This version isn't open for notes any more. Reload the page.");
     const body = str(fd, "body", 4000);
     if (!body) throw new Error("Write a note first.");
     const raw = fd.get("timestamp_seconds");
@@ -51,21 +54,45 @@ export async function addClientComment(token: string, deliverableId: string, ver
     if (error) throw new Error(error.message);
     // One email per video per 15 minutes, so a client leaving ten notes sends one heads-up.
     if (rateLimit(`notes-mail:${d.id}`, 1, 15 * 60_000)) {
-      await notifyEditor(s.editor.id, `New notes on ${d.title}`, [`${s.client.name} is leaving notes: "${body.slice(0, 200)}"`], `/dashboard/deliverables/${d.id}`).catch(() => {});
+      await notifyEditor(s.editor.id, `New notes on ${d.title}`, [`${s.client.name} is leaving notes: "${body.slice(0, 200)}"`], `/dashboard/deliverables/${d.id}?v=${v.id}`).catch(() => {});
     }
     revalidatePath(`/c/${token}/d/${d.id}`);
     return "Note added.";
   });
 }
 
-export async function requestChanges(token: string, deliverableId: string, _: ActionResult): Promise<ActionResult> {
+/**
+ * "Request changes" carries its own note box: a client who writes their
+ * changes there (instead of "Add note" on the player) used to send only the
+ * status, and the words never reached the editor. The note is saved first,
+ * on the version being reviewed, and asking for changes with no note at all
+ * is refused, so the editor always has something to work from.
+ */
+export async function requestChanges(token: string, deliverableId: string, versionId: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
   return attempt(async () => {
     const s = await requirePortal(token);
     const d = await portalDeliverable(s, deliverableId);
     if (!d) throw new Error("Not found.");
     await engagementOk(s.client.id, d.engagement_id);
+    if (d.status !== "in_review" || d.current_version_id !== versionId) throw new Error("This version isn't open for review any more. Reload the page.");
+    const admin = createAdminClient();
+    const { data: v } = await admin.from("deliverable_versions").select("id").eq("id", versionId).eq("deliverable_id", d.id).maybeSingle();
+    if (!v) throw new Error("Version not found.");
+    const body = str(fd, "body", 4000);
+    const { count } = await admin.from("comments").select("id", { count: "exact", head: true }).eq("deliverable_id", d.id).eq("version_id", v.id).eq("author_type", "client").eq("resolved", false);
+    if (!body && !count) throw new Error("Tell your editor what to change: write it here, or add notes on the frames above.");
+    if (body) {
+      const { error } = await admin.from("comments").insert({ editor_id: s.editor.id, deliverable_id: d.id, version_id: v.id, author_type: "client", author_name: s.client.name, timestamp_seconds: null, body });
+      if (error) throw new Error(error.message);
+    }
     await rpc("request_changes", { p_deliverable: d.id, p_actor: `client:${s.client.id}` });
-    await notifyEditor(s.editor.id, `Changes requested: ${d.title}`, [`${s.client.name} left notes and asked for another version.`], `/dashboard/deliverables/${d.id}`).catch(() => {});
+    const notes = (count ?? 0) + (body ? 1 : 0);
+    await notifyEditor(
+      s.editor.id,
+      `Changes requested: ${d.title}`,
+      [`${s.client.name} asked for another version, with ${notes === 1 ? "1 note" : `${notes} notes`}.`, ...(body ? [`"${body.slice(0, 300)}"`] : [])],
+      `/dashboard/deliverables/${d.id}?v=${v.id}`,
+    ).catch(() => {});
     revalidatePath(`/c/${token}`, "layout");
     return "Sent. Your editor has been told.";
   });
