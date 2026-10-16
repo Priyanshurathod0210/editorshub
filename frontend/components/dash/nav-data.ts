@@ -9,7 +9,8 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "Desk",
     items: [
-      { href: "/dashboard", label: "Overview", icon: "overview", badge: "needs", keywords: "home desk today" },
+      { href: "/dashboard", label: "Overview", icon: "overview", keywords: "home desk today" },
+      { href: "/dashboard/reviews", label: "Reviews", icon: "note", badge: "needs", keywords: "feedback notes comments change requests cuts versions" },
       { href: "/dashboard/clients", label: "Clients", icon: "clients", keywords: "deliveries review links" },
       { href: "/dashboard/invoices", label: "Invoices", icon: "invoices", keywords: "billing money payments" },
       { href: "/dashboard/messages", label: "Messages", icon: "messages", badge: "unread", keywords: "inbox contact enquiries" },
@@ -29,7 +30,8 @@ export const NAV: { group: string; items: NavItem[] }[] = [
 export const NAV_ITEMS = NAV.flatMap((g) => g.items);
 
 /** The four places a phone keeps under the thumb; everything else is in the palette. */
-export const BAR_ITEMS = ["/dashboard", "/dashboard/clients", "/dashboard/invoices", "/dashboard/messages"];
+// Reviews took Messages' place (2026-10-16): client feedback is the daily work; enquiries are in More.
+export const BAR_ITEMS = ["/dashboard", "/dashboard/reviews", "/dashboard/clients", "/dashboard/invoices"];
 
 // Deeper screens that belong to a nav item without sharing its path prefix.
 const ALIASES: [string, string][] = [

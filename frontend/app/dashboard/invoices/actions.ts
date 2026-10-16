@@ -24,7 +24,8 @@ export async function markPaidOffline(id: string, _: ActionResult, fd: FormData)
     if (inv.status !== "issued") throw new Error("Only open invoices can be marked paid.");
     await recordPaymentEvent({ editorId: editor.id, source: "offline", eventType: "invoice.paid_offline", externalId: null, invoiceId: inv.id, amount: inv.total_paise, payload: { by: user.id, note: optStr(fd, "note", 300) } });
     await settleInvoice(inv.id, "offline", null, null);
-    revalidatePath(`/dashboard/invoices/${id}`);
+    // Every screen that shows this invoice (list, invoice, its videos) reads the same row.
+    revalidatePath("/dashboard", "layout");
     return "Marked paid. Linked videos are unlocked for your client.";
   });
 }
@@ -33,7 +34,7 @@ export async function voidInvoice(id: string, _: ActionResult): Promise<ActionRe
   return attempt(async () => {
     const { inv, user } = await owned(id);
     await rpc("void_invoice", { p_invoice: inv.id, p_actor: `editor:${user.id}` });
-    revalidatePath(`/dashboard/invoices/${id}`);
+    revalidatePath("/dashboard", "layout");
     return "Voided. Its videos can go on a new invoice.";
   });
 }

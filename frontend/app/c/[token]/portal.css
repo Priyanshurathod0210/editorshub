@@ -115,6 +115,9 @@
 .pt-decide-b { margin-top: 6px; max-width: 64ch; font-size: 14px; line-height: 1.55; color: var(--color-body); }
 .pt-decide-acts { display: flex; flex-wrap: wrap; gap: 10px; }
 .pt-decide-acts form { display: contents; }
+.pt-changes { margin-top: 12px; }
+.pt-changes-f { display: grid; gap: 14px; width: 100%; }
+.pt-changes-f .pt-decide-acts { justify-content: flex-end; }
 .pt-after { margin-top: 24px; }
 
 /* ---- the review player (components/review-player.tsx) ----------------------- */

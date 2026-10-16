@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { classifyHost } from "@backend/domain/tenant";
+import { SIGNED_IN_ENTRY, signedInDestination } from "@/lib/signed-in-redirect";
 import { ADMIN_RENEW_MS, ADMIN_UNLOCK_COOKIE, adminUnlockCookieOptions, adminUnlockKey, readAdminUnlock, signAdminUnlock } from "@backend/security/admin-unlock";
 
 /**
@@ -48,6 +49,16 @@ export async function proxy(request: NextRequest) {
   );
   const { data } = await supabase.auth.getUser();
 
+  // Signed-in people skip the landing page and the sign-in / sign-up forms.
+  // Supabase keeps the session in persistent cookies (refreshed just above),
+  // so this survives a browser restart until the session expires or they
+  // sign out (signOut clears the cookies). getUser() checks the token with
+  // Supabase, so an expired or revoked session lands here as signed out.
+  // The dashboard layout still authorises every request on its own.
+  if (data.user && SIGNED_IN_ENTRY.includes(url.pathname)) {
+    return withCookies(NextResponse.redirect(signedInDestination(url)), response);
+  }
+
   const isPrivate = ["/dashboard", "/admin", "/onboarding"].some((p) => url.pathname.startsWith(p));
   if (isPrivate && !data.user) {
     const login = url.clone();
@@ -57,6 +68,12 @@ export async function proxy(request: NextRequest) {
   }
   if (url.pathname.startsWith("/admin") && data.user) renewAdminUnlock(request, response, data.user.id);
   return response;
+}
+
+/** A redirect must carry any session cookies Supabase just refreshed. */
+function withCookies(redirect: NextResponse, from: NextResponse) {
+  for (const c of from.cookies.getAll()) redirect.cookies.set(c);
+  return redirect;
 }
 
 /**
