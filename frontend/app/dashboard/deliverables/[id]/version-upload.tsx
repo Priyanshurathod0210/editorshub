@@ -63,7 +63,7 @@ export function VersionUpload({ deliverableId, register, nextVersion }: { delive
       >
         <DepthIcon name="upload" size={22} plate />
         <span className="cl-drop-t">{file ? "Choose a different file" : "Drop your export here, or choose a file"}</span>
-        <span className="cl-drop-b">Full quality. Big files upload in chunks and resume if your connection drops. Your client only ever sees a watermarked 720p preview until it unlocks.</span>
+        <span className="cl-drop-b">Full quality. Big files upload in chunks and resume if your connection drops. Your client only ever sees a watermarked 1080p preview until it unlocks.</span>
         <input ref={input} type="file" accept="video/*,.mov,.mxf" className="sr-only" disabled={busy} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       </label>
       {file && (

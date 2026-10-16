@@ -11,6 +11,7 @@ import { env } from "@backend/config/env";
 import { deleteEditorAccount } from "@backend/account/account";
 import { isPayoutQrPath, parsePayout } from "@backend/domain/payout";
 import { storage } from "@backend/storage";
+import { WATERMARK_TEXT_MAX, cleanWatermarkText } from "@backend/domain/watermark-text";
 import type { ActionResult } from "@/components/action-form";
 import type { Plan } from "@backend/db/types";
 
@@ -112,6 +113,20 @@ export async function saveBusiness(_: ActionResult, fd: FormData): Promise<Actio
       .eq("id", editor.id);
     check(error);
     revalidatePath("/dashboard/settings");
+  });
+}
+
+/** The line burned into new review previews. Empty goes back to the default. */
+export async function saveWatermark(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const { supabase, editor } = await requireEditor();
+    const raw = fd.get("watermark_text");
+    const text = cleanWatermarkText(typeof raw === "string" ? raw : "");
+    if (text.length > WATERMARK_TEXT_MAX) throw new Error(`Keep it under ${WATERMARK_TEXT_MAX} characters.`);
+    const { error } = await supabase.from("editors").update({ watermark_text: text || null }).eq("id", editor.id);
+    check(error);
+    revalidatePath("/dashboard/settings");
+    return "Saved. New previews use it; ones already made keep their old line.";
   });
 }
 

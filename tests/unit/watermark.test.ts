@@ -2,30 +2,56 @@ import { describe, it, expect } from "vitest";
 import { mkdtempSync, statSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FFMPEG, run, renderPreview, renderPoster, parseDuration } from "@backend/delivery/watermark";
+import { FFMPEG, buildArgs, run, renderPreview, renderPoster, parseDuration, watermarkLine } from "@backend/delivery/watermark";
 
 describe("burned-in watermark render", () => {
-  it("renders a 720p watermarked preview and a poster from a 1080p source", async () => {
+  it("renders a 1080p watermarked preview: 4K comes down, vertical stays vertical, nothing is upscaled", async () => {
     const dir = mkdtempSync(join(tmpdir(), "wm-test-"));
     try {
-      const src = join(dir, "src.mp4");
-      // 4s 1080p test pattern with a tone, stands in for an editor's export.
-      await run(["-hide_banner", "-y", "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=24:duration=4", "-f", "lavfi", "-i", "sine=frequency=440:duration=4",
-        "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-shortest", src]);
-      const out = join(dir, "preview.mp4");
-      const { duration } = await renderPreview({ input: src, output: out, workDir: dir, clientLabel: "ACME: \"QUOTES\" & 100%", editorLabel: "O'NEIL EDITS" });
-      expect(duration).toBeCloseTo(4, 0);
-      expect(statSync(out).size).toBeGreaterThan(10_000);
-      const probe = await run(["-hide_banner", "-i", out, "-f", "null", "-"]).catch((e) => String(e));
-      expect(probe).toMatch(/1280x720/);
-      expect(parseDuration(probe)).toBeCloseTo(4, 0);
+      const cases: [string, RegExp][] = [
+        ["3840x2160", /1920x1080/],
+        ["2560x1440", /1920x1080/],
+        ["2160x3840", /1080x1920/],
+        ["1280x720", /1280x720/],
+      ];
+      for (const [size, expected] of cases) {
+        const src = join(dir, `src-${size}.mp4`);
+        // 2s test pattern with a tone, stands in for an editor's export.
+        await run(["-hide_banner", "-y", "-f", "lavfi", "-i", `testsrc2=size=${size}:rate=24:duration=2`, "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+          "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-shortest", src]);
+        const out = join(dir, `preview-${size}.mp4`);
+        const { duration } = await renderPreview({ input: src, output: out, workDir: dir, text: "O'NEIL EDITS: \"QUOTES\" & 100% · draft" });
+        expect(duration).toBeCloseTo(2, 0);
+        expect(statSync(out).size).toBeGreaterThan(10_000);
+        const probe = await run(["-hide_banner", "-i", out, "-f", "null", "-"]).catch((e) => String(e));
+        expect(probe).toMatch(expected);
+        expect(parseDuration(probe)).toBeCloseTo(2, 0);
+      }
       const poster = join(dir, "poster.jpg");
-      await renderPoster(out, poster, 1);
+      await renderPoster(join(dir, "preview-3840x2160.mp4"), poster, 1);
       expect(statSync(poster).size).toBeGreaterThan(2_000);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  }, 120_000);
+  }, 240_000);
+
+  it("draws only one moving line plus the timecode", () => {
+    const dir = mkdtempSync(join(tmpdir(), "wm-args-"));
+    try {
+      const vf = buildArgs({ input: "in", output: "out", workDir: dir, text: "x", font: "/f.ttf" })[5];
+      expect(vf.match(/drawtext=/g)).toHaveLength(2);
+      expect(vf).not.toMatch(/PREVIEW/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("uses the editor's own words exactly, or the default line", () => {
+    expect(watermarkLine("Priyanshu Rathore  · rough cut ", "Priyanshu")).toBe("Priyanshu Rathore · rough cut");
+    expect(watermarkLine("", "Asha Films")).toBe("ASHA FILMS · WATERMARKED REVIEW COPY");
+    expect(watermarkLine(null, "")).toBe("EDITOR · WATERMARKED REVIEW COPY");
+    expect(watermarkLine("x".repeat(200), "A")).toHaveLength(80);
+  });
 
   it("uses the bundled ffmpeg", () => {
     expect(FFMPEG).toBeTruthy();

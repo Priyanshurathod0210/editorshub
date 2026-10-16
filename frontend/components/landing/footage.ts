@@ -6,7 +6,7 @@
  * Uniforms are driven by the scroll story, not a clock:
  *   uPlay     0..1  playhead through the clip (the sun sets as it plays)
  *   uGrade    0..1  v1 → v2 colour grade (flat and cool → warm and contrasty)
- *   uQuality  0..1  watermarked 720p preview (blocky, banded) → full master
+ *   uQuality  0..1  watermarked 1080p preview (blocky, banded) → full master
  *   uTime     s     only for water shimmer and grain
  *
  * Plain WebGL 1, one full-screen triangle, no dependencies. The canvas is

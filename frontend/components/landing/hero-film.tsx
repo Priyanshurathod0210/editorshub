@@ -32,7 +32,7 @@ import { useIsoLayoutEffect, useReducedMotion } from "@/components/motion/hooks"
 const SCREENS = 6.4;
 
 const CHAPTERS = [
-  { key: "preview", n: "01", label: "Preview", a: 1.15, b: 2.15, title: "Every preview is burned in.", body: "Your client's name drifts across every frame, rendered into the pixels on our servers at 720p. There is no overlay to delete and no file to right-click." },
+  { key: "preview", n: "01", label: "Preview", a: 1.15, b: 2.15, title: "Every preview is burned in.", body: "Your watermark drifts across every frame, rendered into the pixels on our servers at 1080p. There is no overlay to delete and no file to right-click." },
   { key: "notes", n: "02", label: "Notes", a: 2.15, b: 3.1, title: "Notes land on the frame.", body: "Clients click the moment they mean. You get 00:00:14:08 and a sentence, instead of “the bit near the end” in a voice note." },
   { key: "versions", n: "03", label: "Versions", a: 3.1, b: 3.95, title: "v2 on the same link.", body: "Upload the next cut to the same review link. Every version is kept, and you resolve notes as you fix them." },
   { key: "approve", n: "04", label: "Approval", a: 3.95, b: 4.8, title: "Approval sends the invoice.", body: "The moment a one-time client approves, the invoice is issued. No awkward follow-up message, no spreadsheet." },
@@ -352,7 +352,7 @@ export function HeroFilm({ cta = { href: "/signup", label: "Start free for 14 da
               ))}
             </div>
             <span className="hf-burn" aria-hidden="true">
-              <span className="hf-burn-q">PREVIEW 720p</span> <span ref={tc}>00:00:01:16</span>
+              <span className="hf-burn-q">PREVIEW 1080p</span> <span ref={tc}>00:00:01:16</span>
             </span>
 
             <div className="hf-bar">

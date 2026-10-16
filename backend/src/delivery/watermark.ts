@@ -2,16 +2,18 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import ffmpegStatic from "ffmpeg-static";
+export { watermarkLine } from "../domain/watermark-text";
 
 /**
  * Burned-in watermark render (server-side ffmpeg). The marks live in the
  * pixels of the preview file itself, so there is nothing to delete in the
- * browser. Three layers make cropping and blurring impractical:
- *   1. a large, faint "PREVIEW" across the centre,
- *   2. two lines naming the client and editor that drift across the frame
- *      at different speeds and heights,
- *   3. a running timecode burn in the corner (every frame is identifiable).
- * The preview is also capped at 720p and a modest bitrate.
+ * browser. Two marks, kept light so the cut still looks good:
+ *   1. one line of text drifting across the lower part of the frame (the
+ *      editor's own words, or "<STUDIO> · WATERMARKED REVIEW COPY"),
+ *   2. a running timecode burn in the corner (every frame is identifiable).
+ * The preview keeps enough quality to judge grade and sharpness: the short
+ * side is capped at 1080 (a 4K landscape export becomes 1920x1080, a
+ * vertical one 1080x1920), never upscaled.
  */
 
 /**
@@ -57,36 +59,31 @@ export type WatermarkOpts = {
   input: string;
   output: string;
   workDir: string;
-  clientLabel: string;
-  editorLabel: string;
+  /** The moving line, exactly as it should read. See watermarkLine(). */
+  text: string;
   font?: string;
 };
 
 export function buildArgs(o: WatermarkOpts) {
   const font = esc(o.font ?? findFont());
-  // Text goes through files so no user-supplied string is ever parsed as filter syntax.
-  const t1 = join(o.workDir, "wm1.txt");
-  const t2 = join(o.workDir, "wm2.txt");
-  const t3 = join(o.workDir, "wm3.txt");
-  writeFileSync(t1, "PREVIEW");
-  writeFileSync(t2, `${o.clientLabel} · PREVIEW · NOT FOR DISTRIBUTION`.slice(0, 120));
-  writeFileSync(t3, `${o.editorLabel} · WATERMARKED REVIEW COPY`.slice(0, 120));
+  // Text goes through a file so no user-supplied string is ever parsed as filter syntax.
+  const line = join(o.workDir, "wm.txt");
+  writeFileSync(line, o.text);
 
+  // Sizes follow the short side so vertical and landscape cuts look alike.
   const vf = [
-    "scale=-2:'min(720,ih)'",
-    `drawtext=fontfile='${font}':textfile='${esc(t1)}':fontcolor=white@0.2:fontsize=h/4:x=(w-text_w)/2:y=(h-text_h)/2:borderw=2:bordercolor=black@0.10`,
-    `drawtext=fontfile='${font}':textfile='${esc(t2)}':fontcolor=white@0.42:fontsize=h/22:x=w-mod(t*55+w*0.65\\,w+text_w):y=h*0.22+h*0.05*sin(t/3):shadowcolor=black@0.35:shadowx=1:shadowy=1`,
-    `drawtext=fontfile='${font}':textfile='${esc(t3)}':fontcolor=white@0.42:fontsize=h/24:x=mod(t*38+w*0.55\\,w+text_w)-text_w:y=h*0.72+h*0.04*cos(t/4):shadowcolor=black@0.35:shadowx=1:shadowy=1`,
-    `drawtext=fontfile='${font}':text='%{pts\\:hms}':fontcolor=white@0.7:fontsize=h/30:x=w-text_w-16:y=h-text_h-16:box=1:boxcolor=black@0.35:boxborderw=6`,
+    "scale='if(gte(iw,ih),-2,min(1080,iw))':'if(gte(iw,ih),min(1080,ih),-2)':flags=lanczos",
+    `drawtext=fontfile='${font}':textfile='${esc(line)}':fontcolor=white@0.42:fontsize=min(w\\,h)/24:x=mod(t*38+w*0.55\\,w+text_w)-text_w:y=h*0.72+h*0.04*cos(t/4):shadowcolor=black@0.35:shadowx=1:shadowy=1`,
+    `drawtext=fontfile='${font}':text='%{pts\\:hms}':fontcolor=white@0.7:fontsize=min(w\\,h)/30:x=w-text_w-16:y=h-text_h-16:box=1:boxcolor=black@0.35:boxborderw=6`,
   ].join(",");
 
   return [
     "-hide_banner", "-y",
     "-i", o.input,
     "-vf", vf,
-    "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-maxrate", "2500k", "-bufsize", "5000k",
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-maxrate", "8000k", "-bufsize", "16000k",
     "-pix_fmt", "yuv420p",
-    "-c:a", "aac", "-b:a", "96k", "-ac", "2",
+    "-c:a", "aac", "-b:a", "160k", "-ac", "2",
     "-movflags", "+faststart",
     "-map_metadata", "-1",
     o.output,

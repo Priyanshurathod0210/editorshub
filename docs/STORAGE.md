@@ -15,7 +15,7 @@ files move between stores.
 | `masters/<editor>/<deliverable>/…` | Full-quality client deliveries | The client, after unlock, through a 60-second link from `/c/<token>/download/<id>` |
 | `masters/<editor>/portfolio/…` | Originals of uploaded portfolio videos, until the worker converts them (then deleted) | Nobody but the worker |
 | `masters/<editor>/payout/…` | The editor's own UPI QR image (optional) | The editor, and clients on an open invoice, through 1-hour links minted after the portal token resolves |
-| `previews/<editor>/<deliverable>/<version>/…` | Watermarked 720p previews and posters | The client and the editor, through 2-hour links |
+| `previews/<editor>/<deliverable>/<version>/…` | Watermarked 1080p previews and posters | The client and the editor, through 2-hour links |
 | `public-assets/<editor>/{avatar,thumbnail,cover}/…` | Images on editor sites and the shop | Anyone, through `/api/media/…` |
 | `public-assets/<editor>/work-video/<project>/…` | Web copies of uploaded portfolio videos, with their posters | Anyone, through `/api/media/…` |
 | `shop-files/<editor>/…` | Digital products | Buyers, through `/o/<token>` |

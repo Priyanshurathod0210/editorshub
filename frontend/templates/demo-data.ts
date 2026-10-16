@@ -96,6 +96,7 @@ export function demoSite(templateKey: string, palette?: string, display?: string
     invoice_prefix: "INV",
     gstin: null,
     business_address: null,
+    watermark_text: null,
     created_at: new Date().toISOString(),
   };
   const t = resolveTheme(templateKey, { palette, display });

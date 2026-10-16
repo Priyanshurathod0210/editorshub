@@ -54,8 +54,8 @@ through this product, so every item here has a test or a code pointer.
 - Portfolio video originals are queued only by `queue_media_job()` (service role), which
   re-checks that the path sits in the editor's own `portfolio/` folder; editors can read their
   `media_jobs` rows and write none.
-- Previews are watermarked in the pixels (ffmpeg), 720p, with the client's name and a
-  timecode burn. Screen recording can't be prevented by anyone; the watermark makes it useless.
+- Previews are watermarked in the pixels (ffmpeg), at most 1080 on the short side, with one
+  moving line (the editor's own text, or their studio name) and a timecode burn. Screen recording can't be prevented by anyone; the watermark makes it useless.
 - Masters are only ever served by `/c/<token>/download/<id>`, which re-checks the token, the
   client, and `deliverable_download_allowed()` (re-derived from paid invoices / cycles), then
   redirects to a 60-second signed URL. Every download is logged.

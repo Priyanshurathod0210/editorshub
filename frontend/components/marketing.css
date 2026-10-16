@@ -30,7 +30,11 @@
 .mk-nav-cta { display: flex; align-items: center; gap: 4px; flex: none; }
 .mk-nav-cta .btn { height: 40px; padding: 0 18px; }
 @media (max-width: 720px) {
-  .mk-nav-links, .mk-nav-signin { display: none; }
+  .mk-nav-links { display: none; }
+  /* Phones keep Sign in as plain text beside the button, tighter than on laptops. */
+  .mk-nav-signin { height: 34px; padding: 0 10px; font-size: 13px; }
+  .mk-nav-cta .btn { padding: 0 14px; }
+  .mk-nav-in { padding-left: 14px; }
   .mk-nav-in { justify-content: space-between; }
 }
 
