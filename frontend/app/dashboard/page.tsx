@@ -6,6 +6,8 @@ import { DepthIcon } from "@/components/icons/depth-icon";
 import { Icon } from "@/components/icons/icon";
 import { CountUp, SunGreeting } from "@/components/dash/motion";
 import type { Deliverable, Invoice } from "@backend/db/types";
+import { loadReviewQueue } from "@/server/reviews";
+import { reviewHref } from "@/lib/review-queue";
 
 export const metadata = { title: "Overview" };
 
@@ -26,7 +28,7 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
   const sp = await searchParams;
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
 
-  const [delivs, openInv, paidInv, msgs, work, clients, pay, log] = await Promise.all([
+  const [delivs, openInv, paidInv, msgs, work, clients, pay, log, queue] = await Promise.all([
     supabase.from("deliverables").select("id,title,status,updated_at,client_id,unlocked_at,awaiting_cycle").order("updated_at", { ascending: false }).limit(50),
     supabase.from("invoices").select("id,total_paise").eq("status", "issued"),
     supabase.from("invoices").select("total_paise").eq("status", "paid").gte("paid_at", monthStart),
@@ -35,11 +37,13 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
     supabase.from("clients").select("id,name"),
     createAdminClient().from("editor_payment_accounts").select("editor_id", { count: "exact", head: true }).eq("editor_id", editor.id),
     supabase.from("audit_log").select("*").order("created_at", { ascending: false }).limit(12),
+    loadReviewQueue(supabase),
   ]);
 
   const deliverables = (delivs.data ?? []) as Pick<Deliverable, "id" | "title" | "status" | "client_id" | "unlocked_at" | "awaiting_cycle">[];
   const clientName = new Map((clients.data ?? []).map((c) => [c.id, c.name]));
-  const needsYou = deliverables.filter((d) => d.status === "changes_requested");
+  // Change requests and open client notes, straight to the version they're on.
+  const needsYou = queue.filter((i) => i.needsYou);
   const inReview = deliverables.filter((d) => d.status === "in_review").length;
   const outstanding = ((openInv.data ?? []) as Pick<Invoice, "total_paise">[]).reduce((s, i) => s + i.total_paise, 0);
   const paidMonth = ((paidInv.data ?? []) as Pick<Invoice, "total_paise">[]).reduce((s, i) => s + i.total_paise, 0);
@@ -99,7 +103,7 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
           <span className="dash-stat-v">
             <CountUp value={needsYou.length} />
           </span>
-          <span className="dash-stat-sub">{needsYou.length === 1 ? "change request" : "change requests"}</span>
+          <span className="dash-stat-sub">{needsYou.length === 1 ? "cut with feedback" : "cuts with feedback"}</span>
         </a>
         <Link href="/dashboard/invoices" className="card dash-stat">
           <span className="dash-stat-k">
@@ -129,22 +133,28 @@ export default async function Overview({ searchParams }: PageProps<"/dashboard">
       <div className="dash-cols">
         <section id="changes" className="card dash-panel">
           <div className="dash-panel-h">
-            <h2>Change requests</h2>
-            <span>{needsYou.length ? `${needsYou.length} waiting on you` : "All clear"}</span>
+            <h2>Client feedback</h2>
+            <Link href="/dashboard/reviews" className="link">
+              {needsYou.length ? `${needsYou.length} waiting on you` : "All reviews"}
+            </Link>
           </div>
           {needsYou.length === 0 ? (
             <EmptyState icon="approve" title="Nothing waiting on you" body="When a client leaves notes and asks for changes, the cut shows up here." />
           ) : (
             <ul className="dash-queue">
               {needsYou.map((d, i) => (
-                <li key={d.id}>
-                  <Link href={`/dashboard/deliverables/${d.id}`}>
+                <li key={d.deliverableId}>
+                  <Link href={reviewHref(d)}>
                     <span className="dash-queue-n tabular">{String(i + 1).padStart(2, "0")}</span>
                     <span className="min-w-0">
                       <span className="dash-queue-t">{d.title}</span>
-                      <span className="dash-queue-c">{clientName.get(d.client_id)}</span>
+                      <span className="dash-queue-c">
+                        {clientName.get(d.clientId)}
+                        {d.versionNumber ? ` · v${d.versionNumber}` : ""}
+                        {d.openNotes ? ` · ${d.openNotes} open ${d.openNotes === 1 ? "note" : "notes"}` : ""}
+                      </span>
                     </span>
-                    <StatusBadge status={d.status} />
+                    {d.status === "changes_requested" ? <StatusBadge status={d.status} /> : <StatusBadge status="changes_requested" label="New notes" />}
                     <Icon name="arrow" size={16} className="dash-queue-go" />
                   </Link>
                 </li>

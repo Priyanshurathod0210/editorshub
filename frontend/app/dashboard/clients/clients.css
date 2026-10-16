@@ -22,6 +22,11 @@
   .cl-table .cl-c-cuts { grid-area: cuts; width: auto; justify-self: end; }
   .cl-table .ledger-main { flex-direction: column; gap: 2px; }
 }
+/* ---- reviews ------------------------------------------------------------------ */
+.cl-rv .cl-rv-t { width: 40%; }
+.cl-rv td:not(:first-child) { width: 1%; white-space: nowrap; }
+@media (max-width: 1180px) { .cl-rv :is(th, td).cl-rv-who { display: none; } }
+
 .cl-keys { margin-top: 18px; padding-left: 14px; font-size: var(--t-meta); color: var(--color-muted); }
 .cl-keys kbd { padding: 2px 6px; border-radius: 5px; font: 500 11px/1.2 var(--font-mono); color: var(--color-body); box-shadow: 0 0 0 1px var(--color-hairline) inset; }
 @media (pointer: coarse), (max-width: 760px) { .cl-keys { display: none; } }

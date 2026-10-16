@@ -6,6 +6,7 @@ import { SideGlass, TopBar, LitSurfaces } from "@/components/dash/chrome";
 import { CommandPalette } from "@/components/dash/command";
 import { ReportButton, ReportDialog } from "@/components/dash/report";
 import { siteUrl } from "@backend/domain/tenant";
+import { countNeedsYou } from "@/server/reviews";
 import { daysUntil } from "@/lib/time";
 import { signOut } from "@/app/(auth)/actions";
 import { NavLinks, TabBar } from "./nav-links";
@@ -18,13 +19,13 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
   const { supabase, editor, user } = await requireEditor();
   const [plan, needs, unread, clients] = await Promise.all([
     planFor(editor.id),
-    supabase.from("deliverables").select("id", { count: "exact", head: true }).eq("status", "changes_requested"),
+    countNeedsYou(supabase),
     supabase.from("contact_messages").select("id", { count: "exact", head: true }).is("read_at", null),
     supabase.from("clients").select("id,name").eq("archived", false).order("name").limit(200),
   ]);
   const url = siteUrl(editor.slug, process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000", process.env.NEXT_PUBLIC_APP_URL ?? "");
   const trialDays = plan.sub.status === "trialing" && plan.sub.trial_ends_at ? daysUntil(plan.sub.trial_ends_at) : null;
-  const counts = { needs: needs.count ?? 0, unread: unread.count ?? 0 };
+  const counts = { needs, unread: unread.count ?? 0 };
   const initial = (editor.display_name.trim()[0] ?? "D").toUpperCase();
 
   return (
