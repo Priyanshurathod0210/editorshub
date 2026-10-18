@@ -15,7 +15,7 @@ import { chromium } from "playwright-core";
 const args = process.argv.slice(2);
 const base = args.find((a) => a.startsWith("http")) ?? "http://localhost:3000";
 const ki = args.indexOf("--keys");
-const keys = ki >= 0 ? args[ki + 1].split(",") : ["timecode", "contact-sheet", "broadcast"];
+const keys = ki >= 0 ? args[ki + 1].split(",") : ["timecode", "contact-sheet", "broadcast", "keyframe"];
 const out = join(import.meta.dirname, "..", "frontend", "public", "templates");
 const tmp = mkdtempSync(join(tmpdir(), "posters-"));
 
@@ -26,6 +26,8 @@ for (const key of keys) {
   await page.goto(`${base}/demo/${key}?embed=1`, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(2500);
+  // Hide the dev server's badge when the stills are taken from `npm run dev`.
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
   const png = join(tmp, `${key}.png`);
   await page.screenshot({ path: png });
   await page.close();

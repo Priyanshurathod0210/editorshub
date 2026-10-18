@@ -517,3 +517,50 @@ Bugs:
   name the bank registered for the UPI ID in `pa`, so `priyanshu@slc` belongs to an account named
   Priyanshu Saxena. The settings hints now say this and ask editors to scan their own QR before
   sharing an invoice; the portal tells clients to check the name before paying.
+
+## 2026-10-18 · Keyframe: the flagship template for motion designers
+
+Built (`frontend/templates/keyframe/`, the fourth template; Priyanshu asked for one template at
+a time, for motion designers, as the best of all):
+- Hero: the editor's name is a live comp of letter layers. It loops through four type studies
+  (hop, stretch, roll, weight): keyframe tracks with a per-letter stagger, moving the display
+  face's own width and weight axes. A timeline under it plays, pauses and scrubs (keyboard too),
+  with study bars, keyframe diamonds and 24 fps timecode. One letter is always selected like a
+  layer (box, handles, anchor, motion path); hovering or tapping selects another. The name sits
+  in title-safe guides that read out the stage's size, and a pointer or finger near it widens
+  and thickens the letters on springs. The fit keeps one line unless breaking makes the name a
+  good deal bigger (phones get two lines).
+- Graph editor: a working cubic Bezier editor (drag or arrow keys, four presets, copy as CSS).
+  Every animation on the site runs on that one curve (`--kf-ease` in CSS, a solver in JS), and
+  the choice lasts for the visit. Also in a header popover.
+- Reel: the showreel link when it plays here (loads on click); otherwise an auto reel that cuts
+  the editor's own work together (2 to 8 pieces, wipes through the curve, each piece at its real
+  ratio, uploaded videos play muted, a clip timeline with pause); otherwise the featured piece's
+  video. The frame opens from an inset card as it scrolls in.
+- Work: justified rows at each piece's real aspect ratio, in CSS alone (on phones squares and
+  verticals pair up at one height). Type filters move the tiles (FLIP) through the curve. A
+  tile's media morphs into the project page (React ViewTransition). Uploaded videos loop
+  silently on hover, or while in view on touch screens.
+- About with an "effects stack" of tools, stats that count up through the curve, capabilities,
+  process drawn as keyframes on a value graph with a scroll playhead, notes, and contact
+  ("Add to render queue"). Project page: kinetic title, properties panel, player, next piece.
+- Anchor-point cursor with labels and an X/Y readout over the hero (desktop mice only).
+- Display headings fit their column: a long word ("Capabilities") scales the line down
+  instead of running off a phone.
+- Palettes Comp, Plate and Klein; faces Science Gothic and Anybody (variable, with width axes),
+  Instrument Sans for text. Sample motion-designer profile with animated SVG loops in every
+  aspect ratio. Picker sketch, landing poster (the poster script now hides the dev badge),
+  footer link.
+- `tests/unit/keyframe.test.ts`: curve solver, presets, clamping, comp schedule, stagger,
+  loop and timecode. 217 tests pass; typecheck and lint clean.
+
+Checked at 1440, 1024 and 768 (touch) and 390 (touch), all palettes and faces, the project
+page, and reduced motion (everything holds at rest, the reel waits for Play): no horizontal
+scroll, no console errors.
+
+Decided: D-38.
+
+Bugs:
+- The phone menu lived inside the blurred header, and a backdrop filter makes its element the
+  containing block for fixed children, so the menu was only as tall as the bar. It now sits
+  beside the bar.

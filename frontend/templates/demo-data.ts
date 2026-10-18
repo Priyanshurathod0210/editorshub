@@ -1,6 +1,7 @@
 import type { Editor, PortfolioProject, Testimonial } from "@backend/db/types";
 import { resolveTheme } from "./registry";
 import type { SiteData } from "./types";
+import { KEYFRAME_PROFILE, KEYFRAME_PROJECTS, KEYFRAME_TESTIMONIALS } from "./keyframe/sample";
 
 /**
  * Clearly-labelled SAMPLE content for the public template gallery (/demo/*)
@@ -100,5 +101,10 @@ export function demoSite(templateKey: string, palette?: string, display?: string
     created_at: new Date().toISOString(),
   };
   const t = resolveTheme(templateKey, { palette, display });
+  // Keyframe is for motion designers, so its sample is a motion designer's site.
+  if (templateKey === "keyframe") {
+    const k = { ...editor, ...KEYFRAME_PROFILE };
+    return { editor: k, projects: KEYFRAME_PROJECTS, testimonials: KEYFRAME_TESTIMONIALS, products: [], ...t, base: `/demo/${templateKey}`, preview: true };
+  }
   return { editor, projects: DEMO_PROJECTS, testimonials: DEMO_TESTIMONIALS, products: [], ...t, base: `/demo/${templateKey}`, preview: true };
 }

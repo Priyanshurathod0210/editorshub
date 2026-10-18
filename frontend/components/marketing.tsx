@@ -30,7 +30,7 @@ export function MarketingFooter() {
   const cta = startCta();
   const cols = [
     { h: "Product", l: [["Client delivery", "/#delivery"], ["Templates", "/#templates"], ["Pricing", "/pricing"]] },
-    { h: "Templates", l: [["Timecode", "/demo/timecode"], ["Contact Sheet", "/demo/contact-sheet"], ["Broadcast", "/demo/broadcast"]] },
+    { h: "Templates", l: [["Timecode", "/demo/timecode"], ["Contact Sheet", "/demo/contact-sheet"], ["Broadcast", "/demo/broadcast"], ["Keyframe", "/demo/keyframe"]] },
     { h: "Account", l: [["Sign in", "/login"], cta.on ? ["Early access", cta.href] : ["Create your site", "/signup"]] },
     { h: "Legal", l: LEGAL_PAGES.map((p) => [p.short, p.href]) },
   ];
