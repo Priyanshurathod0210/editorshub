@@ -64,6 +64,22 @@ export const TEMPLATES: TemplateMeta[] = [
       { key: "mono", name: "Space Mono" },
     ],
   },
+  {
+    key: "keyframe",
+    name: "Keyframe",
+    tagline: "Your site as a composition.",
+    description:
+      "Made for motion designers. The name is a live comp of kinetic type, every animation runs on one easing curve visitors can bend in a working graph editor, and the work plays as silent loops in its real aspect ratios.",
+    palettes: [
+      { key: "comp", name: "Comp", bg: "#0c0b14", fg: "#eeecf8", accent: "#a69cff", muted: "#8b88a6", line: "#25233a" },
+      { key: "plate", name: "Plate", bg: "#e7e6e1", fg: "#111113", accent: "#e8226f", muted: "#6c6b66", line: "#cdccc5" },
+      { key: "klein", name: "Klein", bg: "#1b2ae0", fg: "#f6f5ef", accent: "#ffd84a", muted: "#b4baff", line: "#3a49ee" },
+    ],
+    displays: [
+      { key: "gothic", name: "Science Gothic" },
+      { key: "anybody", name: "Anybody" },
+    ],
+  },
 ];
 
 export function getTemplate(key: string) {

@@ -3,7 +3,8 @@ import type { Palette } from "@/templates/registry";
 /**
  * Small sketches of each portfolio template's signature layout, inked in one
  * of its palettes: Timecode's tracks and playhead, Contact Sheet's strip and
- * grease pencil, Broadcast's split-flap type and signal bars. Decorative
+ * grease pencil, Broadcast's split-flap type and signal bars, Keyframe's
+ * selected letter, safe guides, curve and keyframe diamonds. Decorative
  * (aria-hidden); used by the template picker and onboarding. 240 by 150.
  */
 export function TemplateSketch({ template, p }: { template: string; p: Palette }) {
@@ -30,6 +31,47 @@ export function TemplateSketch({ template, p }: { template: string; p: Palette }
         <rect x="14" y="116" width="140" height="3" rx="1" fill={p.muted} />
         <rect x="14" y="123" width="120" height="3" rx="1" fill={p.muted} />
         <rect x="170" y="106" width="56" height="30" fill="none" stroke={p.line} />
+      </svg>
+    );
+  }
+  if (template === "keyframe") {
+    // The name as letter layers: one hops, one stretches, the first is selected.
+    const widths = [24, 9, 15, 18, 0, 22, 18, 19, 18, 18];
+    let x = 16;
+    const letters = widths.map((w, i) => {
+      const at = x;
+      x += (w || 6) + 4;
+      if (!w) return null;
+      const lift = i === 2 ? -7 : 0;
+      const ww = i === 7 ? w + 6 : w;
+      if (i === 7) x += 6;
+      return <rect key={i} x={at} y={46 + lift} width={ww} height="30" rx="1" fill={p.fg} />;
+    });
+    return (
+      <svg {...svg}>
+        <rect width="240" height="150" fill={p.bg} />
+        <rect x="12.5" y="12.5" width="4" height="4" fill={p.accent} transform="rotate(45 14.5 14.5)" />
+        <rect x="22" y="12.5" width="34" height="4" rx="1" fill={p.fg} opacity="0.85" />
+        <rect x="186" y="12.5" width="40" height="4" rx="1" fill={p.muted} />
+        <path d="M12 36v-6h6M228 36v-6h-6M12 82v6h6M228 82v6h-6" fill="none" stroke={p.muted} />
+        {letters}
+        <path d="M45 58c4-14 12-16 16-6" fill="none" stroke={p.accent} strokeDasharray="1 3" strokeLinecap="round" />
+        <rect x="14" y="44" width="28" height="34" fill="none" stroke={p.accent} />
+        {[[14, 44], [42, 44], [14, 78], [42, 78], [28, 44], [28, 78]].map(([hx, hy]) => (
+          <rect key={`${hx}-${hy}`} x={hx - 1.5} y={hy - 1.5} width="3" height="3" fill={p.bg} stroke={p.accent} strokeWidth="0.8" />
+        ))}
+        <rect x="14" y="98" width="92" height="5" rx="1" fill={p.fg} opacity="0.85" />
+        <rect x="14" y="107" width="64" height="5" rx="1" fill={p.fg} opacity="0.85" />
+        <rect x="150" y="96" width="76" height="34" fill="none" stroke={p.line} />
+        <path d="M156 126h14M220 100h-14" stroke={p.muted} strokeWidth="0.8" />
+        <path d="M156 126C184 126 178 100 220 100" fill="none" stroke={p.accent} strokeWidth="1.6" />
+        <circle cx="170" cy="126" r="2" fill={p.bg} stroke={p.accent} />
+        <circle cx="206" cy="100" r="2" fill={p.bg} stroke={p.accent} />
+        <rect x="0" y="137" width="240" height="1" fill={p.line} />
+        {[22, 30, 52, 74, 82, 118, 140, 162, 190, 212].map((dx, i) => (
+          <rect key={dx} x={dx} y="141" width="4" height="4" fill={i < 5 ? p.accent : "none"} stroke={p.accent} strokeWidth="0.8" transform={`rotate(45 ${dx + 2} 143)`} />
+        ))}
+        <rect x="98" y="134" width="1.5" height="16" fill={p.accent} />
       </svg>
     );
   }
