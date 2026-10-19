@@ -20,3 +20,9 @@ export function useMedia(query: string) {
     () => false,
   );
 }
+
+/** The visitor asked their browser to save data: nothing plays or preloads by itself. */
+export const saveData = () => typeof navigator !== "undefined" && !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+
+/** A real mouse or trackpad: hover features switch on only for these, so tablets get the touch behaviour. */
+export const FINE = "(hover: hover) and (pointer: fine)";

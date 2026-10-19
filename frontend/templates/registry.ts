@@ -13,6 +13,8 @@ export type TemplateMeta = {
   description: string;
   palettes: Palette[];
   displays: DisplayFace[];
+  /** Palette and display keys a template has retired, mapped to their replacements, so a saved theme still resolves. */
+  aliases?: Record<string, string>;
 };
 
 export const TEMPLATES: TemplateMeta[] = [
@@ -67,18 +69,19 @@ export const TEMPLATES: TemplateMeta[] = [
   {
     key: "keyframe",
     name: "Keyframe",
-    tagline: "Your site as a composition.",
+    tagline: "Holds still so the work can move.",
     description:
-      "Made for motion designers. The name is a live comp of kinetic type, every animation runs on one easing curve visitors can bend in a working graph editor, and the work plays as silent loops in its real aspect ratios.",
+      "Made for motion designers. A quiet page on a strict grid with one type family, and timing you can feel: the name resolves once and docks into the header, the work lays itself out from each piece's real shape and plays when you look at it, and every move runs on one curve.",
     palettes: [
-      { key: "comp", name: "Comp", bg: "#0c0b14", fg: "#eeecf8", accent: "#a69cff", muted: "#8b88a6", line: "#25233a" },
-      { key: "plate", name: "Plate", bg: "#e7e6e1", fg: "#111113", accent: "#e8226f", muted: "#6c6b66", line: "#cdccc5" },
-      { key: "klein", name: "Klein", bg: "#1b2ae0", fg: "#f6f5ef", accent: "#ffd84a", muted: "#b4baff", line: "#3a49ee" },
+      { key: "paper", name: "Paper", bg: "#f2f0eb", fg: "#141413", accent: "#2741d9", muted: "#6b6862", line: "#d9d6cf" },
+      { key: "concrete", name: "Concrete", bg: "#d3d1cb", fg: "#121211", accent: "#121211", muted: "#4f4d48", line: "#b9b7b0" },
+      { key: "night", name: "Night", bg: "#11100f", fg: "#ece8e0", accent: "#f2a93b", muted: "#948f86", line: "#2a2826" },
     ],
     displays: [
-      { key: "gothic", name: "Science Gothic" },
-      { key: "anybody", name: "Anybody" },
+      { key: "archivo", name: "Archivo" },
+      { key: "bodoni", name: "Bodoni Moda" },
     ],
+    aliases: { comp: "night", plate: "paper", klein: "paper", gothic: "archivo", anybody: "archivo" },
   },
 ];
 
@@ -88,7 +91,8 @@ export function getTemplate(key: string) {
 
 export function resolveTheme(templateKey: string, theme: { palette?: string; display?: string } | null) {
   const t = getTemplate(templateKey);
-  const palette = t.palettes.find((p) => p.key === theme?.palette) ?? t.palettes[0];
-  const display = t.displays.find((d) => d.key === theme?.display) ?? t.displays[0];
+  const key = (k?: string) => (k && t.aliases?.[k]) || k;
+  const palette = t.palettes.find((p) => p.key === key(theme?.palette)) ?? t.palettes[0];
+  const display = t.displays.find((d) => d.key === key(theme?.display)) ?? t.displays[0];
   return { template: t, palette, display };
 }
