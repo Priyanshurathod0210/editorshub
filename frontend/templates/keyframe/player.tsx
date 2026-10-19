@@ -57,6 +57,7 @@ function FilePlayer({ src, poster, title, style }: { src: string; poster: string
   const box = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLVideoElement>(null);
   const fill = useRef<HTMLSpanElement>(null);
+  const playBtn = useRef<HTMLButtonElement>(null);
   const [paused, setPaused] = useState(true);
   const [begun, setBegun] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -145,7 +146,8 @@ function FilePlayer({ src, poster, title, style }: { src: string; poster: string
   };
 
   return (
-    <div ref={box} className={`kf-player kf-file${full ? " is-full" : ""}`} style={style} onKeyDown={onKey}>
+    // tabIndex -1: a click on the picture keeps focus in the player, so the keys work after it.
+    <div ref={box} className={`kf-player kf-file${full ? " is-full" : ""}`} style={style} onKeyDown={onKey} tabIndex={-1}>
       <span className="kf-frame">
         <video
           ref={ref}
@@ -171,13 +173,22 @@ function FilePlayer({ src, poster, title, style }: { src: string; poster: string
           onDurationChange={(e) => setD(e.currentTarget.duration)}
         />
         {!begun && (
-          <button type="button" className="kf-facade" onClick={toggle} aria-label={`Play ${title}`}>
+          <button
+            type="button"
+            className="kf-facade"
+            onClick={() => {
+              toggle();
+              // The chip goes once the film starts; focus moves to the bar's Pause so the keys keep working.
+              playBtn.current?.focus({ preventScroll: true });
+            }}
+            aria-label={`Play ${title}`}
+          >
             <span className="kf-chip">Play</span>
           </button>
         )}
       </span>
       <div className="kf-bar">
-        <button type="button" className="kf-link" onClick={toggle} aria-label={paused ? `Play ${title}` : `Pause ${title}`}>
+        <button ref={playBtn} type="button" className="kf-link" onClick={toggle} aria-label={paused ? `Play ${title}` : `Pause ${title}`}>
           {paused ? "Play" : "Pause"}
         </button>
         <span className="kf-time">
