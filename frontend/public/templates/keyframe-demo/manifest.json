@@ -1,0 +1,178 @@
+{
+  "pieces": [
+    {
+      "slug": "electric-elsewhere",
+      "title": "Electric Elsewhere",
+      "aspect": "16:9",
+      "still": "/templates/keyframe-demo/electric-elsewhere.webp",
+      "video": "/templates/keyframe-demo/electric-elsewhere.mp4",
+      "source": {
+        "site": "Pexels",
+        "url": "https://www.pexels.com/video/vibrant-abstract-liquid-metal-ripple-animation-34160474/",
+        "author": "Nicola Narracci",
+        "authorUrl": "https://www.pexels.com/@nicola-narracci-157460431/",
+        "license": "Pexels License (https://www.pexels.com/license/)",
+        "note": "still is the first frame of the loop"
+      }
+    },
+    {
+      "slug": "paper-planes",
+      "title": "Paper Planes",
+      "aspect": "9:16",
+      "still": "/templates/keyframe-demo/paper-planes.webp",
+      "video": "/templates/keyframe-demo/paper-planes.mp4",
+      "source": {
+        "site": "Pexels",
+        "url": "https://www.pexels.com/video/conceptual-pink-sculpture-7296063/",
+        "author": "KATRIN BOLOVTSOVA",
+        "authorUrl": "https://www.pexels.com/@ekaterina-bolovtsova/",
+        "license": "Pexels License (https://www.pexels.com/license/)",
+        "note": "still is the first frame of the loop"
+      }
+    },
+    {
+      "slug": "night-shift",
+      "title": "Night Shift",
+      "aspect": "16:9",
+      "still": "/templates/keyframe-demo/night-shift.webp",
+      "video": "/templates/keyframe-demo/night-shift.mp4",
+      "source": {
+        "site": "Pexels",
+        "url": "https://www.pexels.com/video/neon-pink-light-trails-movement-in-dark-space-39932150/",
+        "author": "Nicola Narracci",
+        "authorUrl": "https://www.pexels.com/@nicola-narracci-157460431/",
+        "license": "Pexels License (https://www.pexels.com/license/)",
+        "note": "still is the first frame of the loop"
+      }
+    },
+    {
+      "slug": "moss",
+      "title": "Moss",
+      "aspect": "1:1",
+      "still": "/templates/keyframe-demo/moss.webp",
+      "video": "/templates/keyframe-demo/moss.mp4",
+      "source": {
+        "site": "Pexels",
+        "url": "https://www.pexels.com/video/lush-forest-close-up-greenery-and-moss-detail-35895839/",
+        "author": "Mario Spencer",
+        "authorUrl": "https://www.pexels.com/@spencphoto/",
+        "license": "Pexels License (https://www.pexels.com/license/)",
+        "note": "still is the first frame of the loop"
+      }
+    },
+    {
+      "slug": "open-season",
+      "title": "Open Season",
+      "aspect": "16:9",
+      "still": "/templates/keyframe-demo/open-season.webp",
+      "video": null,
+      "source": {
+        "site": "Unsplash",
+        "url": "https://unsplash.com/photos/background-pattern-6lwyzronth8",
+        "author": "Vasilis Chatzopoulos",
+        "authorUrl": "https://unsplash.com/@vctz_lol",
+        "license": "Unsplash License (https://unsplash.com/license)",
+        "note": "still cropped from the photo"
+      }
+    },
+    {
+      "slug": "lowlight",
+      "title": "Lowlight",
+      "aspect": "9:16",
+      "still": "/templates/keyframe-demo/lowlight.webp",
+      "video": "/templates/keyframe-demo/lowlight.mp4",
+      "source": {
+        "site": "Pexels",
+        "url": "https://www.pexels.com/video/abstract-metallic-sphere-in-dark-environment-34745269/",
+        "author": "Nicola Narracci",
+        "authorUrl": "https://www.pexels.com/@nicola-narracci-157460431/",
+        "license": "Pexels License (https://www.pexels.com/license/)",
+        "note": "still is the first frame of the loop"
+      }
+    },
+    {
+      "slug": "tilt",
+      "title": "Tilt",
+      "aspect": "9:16",
+      "still": "/templates/keyframe-demo/tilt.webp",
+      "video": null,
+      "source": {
+        "site": "Unsplash",
+        "url": "https://unsplash.com/photos/a-computer-generated-image-of-red-and-white-shapes-6REIcx1yeuI",
+        "author": "Micke Lindström",
+        "authorUrl": "https://unsplash.com/@misterlindstrom",
+        "license": "Unsplash License (https://unsplash.com/license)",
+        "note": "still cropped from the photo"
+      }
+    },
+    {
+      "slug": "tide",
+      "title": "Tide",
+      "aspect": "9:16",
+      "still": "/templates/keyframe-demo/tide.webp",
+      "video": "/templates/keyframe-demo/tide.mp4",
+      "source": {
+        "site": "Pexels",
+        "url": "https://www.pexels.com/video/dynamic-abstract-blue-wave-animation-34336322/",
+        "author": "Nicola Narracci",
+        "authorUrl": "https://www.pexels.com/@nicola-narracci-157460431/",
+        "license": "Pexels License (https://www.pexels.com/license/)",
+        "note": "still is the first frame of the loop"
+      }
+    },
+    {
+      "slug": "the-long-room",
+      "title": "The Long Room",
+      "aspect": "2.39:1",
+      "still": "/templates/keyframe-demo/the-long-room.webp",
+      "video": "/templates/keyframe-demo/the-long-room.mp4",
+      "source": {
+        "site": "Pexels",
+        "url": "https://www.pexels.com/video/dramatic-foggy-light-show-in-dark-hallway-28957437/",
+        "author": "Paolo San",
+        "authorUrl": "https://www.pexels.com/@paulsan/",
+        "license": "Pexels License (https://www.pexels.com/license/)",
+        "note": "still is the first frame of the loop"
+      }
+    },
+    {
+      "slug": "fieldwork",
+      "title": "Fieldwork",
+      "aspect": "16:9",
+      "still": "/templates/keyframe-demo/fieldwork.webp",
+      "video": null,
+      "source": {
+        "site": "Unsplash",
+        "url": "https://unsplash.com/photos/a-brown-abstract-background-with-wavy-lines-5lk2642XbzE",
+        "author": "ilgmyzin",
+        "authorUrl": "https://unsplash.com/@ilgmyzin",
+        "license": "Unsplash License (https://unsplash.com/license)",
+        "note": "still cropped from the photo"
+      }
+    },
+    {
+      "slug": "hum",
+      "title": "Hum",
+      "aspect": "16:9",
+      "still": "/templates/keyframe-demo/hum.webp",
+      "video": null,
+      "source": {
+        "site": "Unsplash",
+        "url": "https://unsplash.com/photos/a-picture-of-a-blue-and-white-object-in-the-air-Ymx8pnFk_s4",
+        "author": "Janek Lachmann",
+        "authorUrl": "https://unsplash.com/@papaya49",
+        "license": "Unsplash License (https://unsplash.com/license)",
+        "note": "still cropped from the photo"
+      }
+    }
+  ],
+  "portrait": "/templates/keyframe-demo/portrait.webp",
+  "portraitAspect": "4:5",
+  "portraitSource": {
+    "site": "Unsplash",
+    "url": "https://unsplash.com/photos/a-woman-sitting-in-a-chair-in-front-of-a-window-9lyJm4BAzfE",
+    "author": "Prabarisma Dewantara",
+    "authorUrl": "https://unsplash.com/@prabarisma",
+    "license": "Unsplash License (https://unsplash.com/license)"
+  }
+}
