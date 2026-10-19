@@ -1,48 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, ViewTransition, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { clamp, follower, reducedMotion, visibleLoop } from "../motion-utils";
+import { Fragment, ViewTransition, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { clamp, follower, reducedMotion } from "../motion-utils";
 import { FINE, saveData } from "./media";
+import { claim, onClaim, playing, release } from "./playback";
 import { frames } from "./ease";
 import { caption, categories, pad, type WorkItem } from "./data";
 import { place, type Placement } from "./layout";
 import { Rail } from "./rail";
 
-/* ---------- One video at a time ---------- */
-
-// Whichever tile last started playing; the others stop. Phones only ever play one piece.
-let playing: string | null = null;
-const listeners = new Set<() => void>();
-const claim = (id: string | null) => {
-  if (playing === id) return;
-  playing = id;
-  listeners.forEach((l) => l());
-};
-
 /* ---------- Remembered view ---------- */
 
 type View = "grid" | "index";
 const VIEW_KEY = "kf-view";
-const viewSubs = new Set<() => void>();
-const viewStore = {
-  get(): View {
-    try {
-      return localStorage.getItem(VIEW_KEY) === "index" ? "index" : "grid";
-    } catch {
-      return "grid";
-    }
-  },
-  set(v: View) {
-    try {
-      localStorage.setItem(VIEW_KEY, v);
-    } catch {}
-    viewSubs.forEach((s) => s());
-  },
-  subscribe(cb: () => void) {
-    viewSubs.add(cb);
-    return () => void viewSubs.delete(cb);
-  },
+const storedView = (): View => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "index" ? "index" : "grid";
+  } catch {
+    return "grid";
+  }
 };
 
 const slug = (key: string) => key.replace(/\s+/g, "-");
@@ -96,18 +74,19 @@ export function TitleMorph({ id, children }: { id: string; children: ReactNode }
  */
 export function KfWork({ items, opener }: { items: WorkItem[]; opener: boolean }) {
   const cats = useMemo(() => categories(items), [items]);
-  const [filter, setFilter] = useState<string | null>(null);
-  const view = useSyncExternalStore(viewStore.subscribe, viewStore.get, () => "grid" as View);
+  // A shared link opens on its filter (?work=3d). The server reads it too, so the page doesn't move on load.
+  const want = useSearchParams().get("work")?.toLowerCase();
+  const [filter, setFilter] = useState<string | null>(() => cats.find((x) => slug(x.key) === want)?.key ?? null);
+  const sec = useRef<HTMLElement>(null);
+  const [view, setView] = useState<View>("grid");
   const [said, setSaid] = useState("");
 
-  // A shared link opens on its filter (?work=3d).
+  // The remembered view comes from this browser, so the server sends the grid. It is swapped in only
+  // while the section is still below the fold: in view, or above a visitor who landed further down,
+  // the swap would move the page under them.
   useEffect(() => {
-    const want = new URLSearchParams(location.search).get("work");
-    const c = want ? cats.find((x) => slug(x.key) === want.toLowerCase()) : null;
-    // The address bar is only readable after hydration, so the shared filter is applied once here.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (c) setFilter(c.key);
-  }, [cats]);
+    if (storedView() === "index" && sec.current!.getBoundingClientRect().top >= innerHeight) setView("index");
+  }, []);
 
   const shown = useMemo(() => (filter ? items.filter((i) => i.category?.toLowerCase() === filter) : items), [items, filter]);
   const placed = useMemo(() => place(shown, { opener }), [shown, opener]);
@@ -123,10 +102,17 @@ export function KfWork({ items, opener }: { items: WorkItem[]; opener: boolean }
     else url.searchParams.delete("work");
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   };
-  const switchTo = (v: View) => v !== view && startTransition(() => viewStore.set(v));
+  // React state, not a store: only a state update inside a transition runs the view transition.
+  const switchTo = (v: View) => {
+    if (v === view) return;
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {}
+    startTransition(() => setView(v));
+  };
 
   return (
-    <section id="work" className="kf-sec kf-g">
+    <section ref={sec} id="work" className="kf-sec kf-g">
       <Rail title="Work" meta={`${items.length} ${items.length === 1 ? "piece" : "pieces"}`} />
       <div className="kf-body">
         {(cats.length > 0 || items.length > 2) && (
@@ -184,7 +170,8 @@ export function KfWork({ items, opener }: { items: WorkItem[]; opener: boolean }
  * muted on hover or keyboard focus and the still fades back over 6 frames
  * when you leave, then rewinds so the still matches next time. On touch
  * (`centre`), the piece crossing the middle of the screen plays. One video
- * plays at a time, and Save-Data plays nothing.
+ * plays at a time (playback.ts), and Save-Data or reduced motion plays
+ * nothing: the still stays.
  */
 function usePlayback(item: WorkItem, centre: boolean) {
   const ref = useRef<HTMLElement>(null);
@@ -195,7 +182,7 @@ function usePlayback(item: WorkItem, centre: boolean) {
   const can = !!item.video;
 
   const start = () => {
-    if (!can || saveData()) return;
+    if (!can || saveData() || reducedMotion()) return;
     setHot(true);
     setOn(true);
     claim(item.id);
@@ -204,18 +191,19 @@ function usePlayback(item: WorkItem, centre: boolean) {
   const stop = () => {
     setOn(false);
     setLive(false);
+    release(item.id);
   };
 
   // Another piece started: this one stops.
-  useEffect(() => {
-    const l = () => {
-      if (playing === item.id) return;
-      setOn(false);
-      setLive(false);
-    };
-    listeners.add(l);
-    return () => void listeners.delete(l);
-  }, [item.id]);
+  useEffect(
+    () =>
+      onClaim(() => {
+        if (playing() === item.id) return;
+        setOn(false);
+        setLive(false);
+      }),
+    [item.id],
+  );
 
   useEffect(() => {
     if (!centre || !can || matchMedia(FINE).matches || reducedMotion() || saveData()) return;
@@ -228,6 +216,7 @@ function usePlayback(item: WorkItem, centre: boolean) {
         } else {
           setOn(false);
           setLive(false);
+          release(item.id);
         }
       },
       { rootMargin: "-45% 0px -45% 0px" },
@@ -259,16 +248,30 @@ function usePlayback(item: WorkItem, centre: boolean) {
   };
 }
 
-/** The still, or a video's first frame when there is no still, with the playing video over it. */
+/**
+ * The still, or a video's first frame when there is no still, with the
+ * playing video over it. The first frame is fetched only once the piece is
+ * near the screen, and never with Save-Data: until then the frame's ground
+ * holds its place.
+ */
 function Media({ item, live, video }: { item: WorkItem; live: boolean; video: ReactNode }) {
+  const box = useRef<HTMLSpanElement>(null);
   const [still, setStill] = useState(item.thumb);
+  const [near, setNear] = useState(false);
+  const first = !still && !!item.video;
+  useEffect(() => {
+    if (!first || saveData()) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "600px 0px" });
+    io.observe(box.current!);
+    return () => io.disconnect();
+  }, [first]);
   return (
-    <span className={`kf-frame${live ? " is-live" : ""}`} style={{ ["--r" as string]: item.ratio }}>
+    <span ref={box} className={`kf-frame${live ? " is-live" : ""}`} style={{ ["--r" as string]: item.ratio }}>
       {still ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img className="kf-still" src={still} alt="" loading="lazy" decoding="async" onError={() => setStill((s) => (s?.includes("maxresdefault") ? s.replace("maxresdefault", "hqdefault") : null))} />
       ) : (
-        item.video && <video className="kf-still" src={`${item.video}#t=0.1`} muted playsInline preload="metadata" aria-hidden="true" />
+        first && near && <video className="kf-still" src={`${item.video}#t=0.1`} muted playsInline preload="metadata" aria-hidden="true" />
       )}
       {video}
     </span>
@@ -342,22 +345,34 @@ function Index({ items }: { items: WorkItem[] }) {
   const vid = useRef<HTMLVideoElement>(null);
   const rowEl = useRef<HTMLElement | null>(null);
   const spring = useRef(follower(0, 170));
+  const goal = useRef(0);
+  const raf = useRef(0);
   const fresh = useRef(true);
   const [cur, setCur] = useState<WorkItem | null>(null);
   const [scrubbed, setScrubbed] = useState(false);
 
-  // The monitor's glide: a critically damped spring, run only while the list is on screen.
-  useEffect(() => {
-    const el = list.current!;
+  const paint = (y: number) => {
+    if (mon.current) mon.current.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
+  };
+  // The monitor's glide: a critically damped spring, stepped only from a new target until it settles.
+  const glide = (y: number) => {
+    goal.current = y;
+    spring.current.set(y);
+    if (raf.current) return;
     let last = 0;
-    const stop = visibleLoop(el, (now) => {
+    const tick = (now: number) => {
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
       last = now;
-      const y = spring.current.step(dt);
-      if (mon.current) mon.current.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
-    });
-    return stop;
-  }, []);
+      const was = spring.current.get();
+      const x = spring.current.step(dt);
+      const done = dt > 0 && Math.abs(x - goal.current) < 0.1 && Math.abs(x - was) < 0.05;
+      if (done) spring.current.jump(goal.current);
+      paint(done ? goal.current : x);
+      raf.current = done ? 0 : requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+  };
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
   // Level with the row: measured after the new piece's ratio has sized the monitor.
   useLayoutEffect(() => {
@@ -365,9 +380,14 @@ function Index({ items }: { items: WorkItem[] }) {
     if (!m || !r || !l || !cur) return;
     const y = clamp(r.offsetTop + r.offsetHeight / 2 - m.offsetHeight / 2, 0, Math.max(0, l.offsetHeight - m.offsetHeight));
     if (fresh.current || reducedMotion()) {
+      cancelAnimationFrame(raf.current);
+      raf.current = 0;
       spring.current.jump(y);
+      paint(y);
       fresh.current = false;
-    } else spring.current.set(y);
+    } else glide(y);
+    // glide and paint only touch refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cur]);
 
   const enter = (it: WorkItem, el: HTMLElement) => {
@@ -379,15 +399,15 @@ function Index({ items }: { items: WorkItem[] }) {
     } else {
       // Same piece, re-measure (the row may have moved).
       const m = mon.current!;
-      spring.current.set(clamp(el.offsetTop + el.offsetHeight / 2 - m.offsetHeight / 2, 0, Math.max(0, list.current!.offsetHeight - m.offsetHeight)));
+      glide(clamp(el.offsetTop + el.offsetHeight / 2 - m.offsetHeight / 2, 0, Math.max(0, list.current!.offsetHeight - m.offsetHeight)));
     }
   };
 
-  // Scrubbing: the pointer's place across the row is the place in the video.
+  // Scrubbing: the pointer's place across the row is the place in the video. Not with reduced motion.
   const pending = useRef<number | null>(null);
   const scrub = (e: React.PointerEvent<HTMLElement>, it: WorkItem) => {
     const v = vid.current;
-    if (!v || cur?.id !== it.id || !it.video || saveData()) return;
+    if (!v || cur?.id !== it.id || !it.video || saveData() || reducedMotion()) return;
     const b = e.currentTarget.getBoundingClientRect();
     const f = clamp((e.clientX - b.left) / b.width);
     if (pending.current === null)
@@ -437,7 +457,7 @@ function Index({ items }: { items: WorkItem[] }) {
               // eslint-disable-next-line @next/next/no-img-element
               <img key={`s${cur.id}`} className="kf-still" src={cur.thumb} alt="" decoding="async" />
             )}
-            {cur.video && !saveData() && <video key={`v${cur.id}`} ref={vid} className="kf-vid" src={cur.video} muted playsInline preload="auto" onSeeked={() => setScrubbed(true)} />}
+            {cur.video && !saveData() && !reducedMotion() && <video key={`v${cur.id}`} ref={vid} className="kf-vid" src={cur.video} muted playsInline preload="auto" onSeeked={() => setScrubbed(true)} />}
           </span>
         )}
       </div>

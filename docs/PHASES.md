@@ -564,3 +564,50 @@ Bugs:
 - The phone menu lived inside the blurred header, and a backdrop filter makes its element the
   containing block for fixed children, so the menu was only as tall as the bar. It now sits
   beside the bar.
+
+## 2026-10-19 · Keyframe v2: the page holds still, the work moves
+
+Priyanshu found v1 "too heavy, vibe coded and not well organized" and asked for the design to be
+thought through again from research (brief: /mnt/project-files/notes/2026-10-18-keyframe-v2-design-brief.md,
+about 45 motion portfolios studied). v2 rebuilds `frontend/templates/keyframe/` on one idea: a
+keyframe is a still that defines the motion around it, so the page is quiet and only the work moves.
+
+Built:
+- System: a 4/8/12 column grid with a sticky label rail on desktop, five type sizes, hairlines
+  instead of boxes, palettes Paper, Concrete and Night, display faces Archivo and Bodoni Moda.
+  Every duration is a count of 24 fps frames on one site curve; visitors can change the curve
+  from Timing in the footer and the whole site follows it. Old v1 palette and face keys map to the
+  new ones, so saved themes keep working.
+- Name: resolves once per session at a constant width (the font axes move, the length holds),
+  then docks into the header as the page scrolls, on CSS scroll timelines with a JS fallback.
+- Reel: the showreel link, or an auto cut of the editor's own work at each piece's real ratio.
+- Work: a row composer that lays pieces out by shape, filters written as a sentence with counts
+  (shareable as `?work=`), hover play with a mouse, centre play on touch, one video at a time,
+  and an Index view (an editor's bin) whose monitor glides to the hovered row and scrubs its video.
+  Tiles morph into the project page and back (React ViewTransition).
+- Project page: layout follows the piece's ratio, a hand-built player (keys, scrub, sound, full
+  screen), next piece. About with credits, process and quotes; Contact with a fitted email.
+- Demo: a fictional motion designer with free-licensed stills and loops (Pexels, Unsplash; 5 MB,
+  credits in `public/templates/keyframe-demo/CREDITS.md`). New picker sketch and landing poster.
+- Review: four reviewers (React, accessibility, layout, performance) found 44 confirmed issues,
+  all fixed and re-checked, among them: the phone menu kept the page locked after rotating and let
+  focus wander behind it; phones played the reel and a tile at once; the name could vanish and
+  resolve again on slow devices; Save-Data broke hydration; Grid and Index switched with no
+  transition; clicks went through the header bar to the work under it; reduced motion still
+  scrubbed videos. The contact form (shared by all templates) now announces its result.
+- 266 tests pass (keyframe tests rewritten: curve, layout over 496 sequences, fit, data, CSS clock);
+  typecheck and lint clean.
+
+Checked at 390, 430, 768, 1024, 1280, 1440, 1920 and 2560 wide, all palettes and faces, reduced
+motion, 0, 1, 3, 11 and 30 pieces, 2 and 30 letter names, missing portrait, bio, email and quotes,
+and real video playback (reel cuts, hover, Index scrub, player keys).
+
+Decided: D-39.
+
+Bugs:
+- `.tpl-kf p { font-size: inherit }` beat the type classes; resets now sit inside `:where()`.
+- A keyframes block for an element whose base opacity is 0 needs an explicit `to`, or it animates 0 to 0.
+- The test Chromium cannot decode H.264, so video checks serve VP9 copies in its place.
+- The Play chip unmounts once the film starts, which dropped focus and the player's keys.
+- A remembered Index view still appears after hydration (it lives in localStorage); serving it
+  from the server needs a cookie, left for later.

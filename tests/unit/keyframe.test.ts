@@ -439,10 +439,14 @@ describe("metrics: textEm", () => {
     for (const face of ["archivo", "bodoni"]) expect(textEm("Kapoor", face)).toBeCloseTo([..."Kapoor"].reduce((s, ch) => s + textEm(ch, face), 0), 9);
   });
 
-  it("counts unknown characters as 0.6em", () => {
-    expect(textEm("\u4e2d", "archivo")).toBe(0.6);
+  it("counts other characters by kind: wide ones 1em, marks on a letter nothing, the rest 0.6em", () => {
+    expect(textEm("\u4e2d", "archivo")).toBe(1);
+    expect(textEm("\u5c71\u7530\u592a\u90ce", "archivo")).toBe(4);
+    expect(textEm("\uae40\ubbfc\uc900", "bodoni")).toBe(3);
+    expect(textEm("\u30eb\u30fc\u30b7\u30fc\u30fb\u30ea\u30e5\u30fc", "archivo")).toBe(8);
     expect(textEm("\u{1F3AC}", "bodoni")).toBe(0.6);
-    expect(textEm("ab\u4e2d", "bodoni")).toBeCloseTo(textEm("ab", "bodoni") + 0.6, 9);
+    expect(textEm("ab\u4e2d", "bodoni")).toBeCloseTo(textEm("ab", "bodoni") + 1, 9);
+    expect(textEm("e\u0301", "archivo", 0.05)).toBeCloseTo(textEm("e", "archivo", 0.05), 9);
   });
 
   it("adds tracking once per character", () => {

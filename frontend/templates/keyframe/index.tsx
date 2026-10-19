@@ -113,8 +113,9 @@ export function Home({ site }: { site: SiteData }) {
     <Shell site={site} home>
       <section className="kf-hero kf-g" style={{ ["--kf-n1" as string]: fit.one.toFixed(4), ...(fit.two ? { ["--kf-n2" as string]: fit.two.em.toFixed(4) } : {}) }}>
         {fit.two && fit.breakBelow && (
-          // The break into two lines is a single column width, known on the server for this name.
-          <style>{`@media (orientation: portrait) { @container kf-hero (max-width: ${fit.breakBelow}px) { .tpl-kf .kf-name.kf-2 { font-size: min(${NAME_MAX}px, 21svh, calc(100cqw * 0.985 / var(--kf-n2))); } .tpl-kf .kf-name.kf-2 .kf-l { display: block; } } }`}</style>
+          // The break into two lines is a single column width, known on the server for this name. Two lines
+          // are also held to 21svh, so the column must be narrow against the screen height too (the svh bound).
+          <style>{`@container kf-hero (max-width: ${fit.breakBelow}px) and (max-width: ${((21 * fit.one) / (1.35 * 0.985)).toFixed(1)}svh) { .tpl-kf .kf-name.kf-2 { font-size: min(${NAME_MAX}px, 21svh, calc(100cqw * 0.985 / var(--kf-n2))); } .tpl-kf .kf-name.kf-2 .kf-l { display: block; } }`}</style>
         )}
         <KfName name={e.display_name} lines={fit.two?.lines ?? null} face={face} />
         {e.headline?.trim() && <p className="kf-lede">{e.headline.trim()}</p>}
@@ -233,7 +234,8 @@ export function Home({ site }: { site: SiteData }) {
 export function Project({ site, project, next }: { site: SiteData; project: SiteData["projects"][number]; next: SiteData["projects"][number] | null }) {
   const items = workItems(site);
   const i = items.findIndex((p) => p.id === project.id);
-  const nextItem = next ? items.find((p) => p.id === next.id) : null;
+  // With one project the routes hand back the page itself as next: no link to here, no second pair of morph names.
+  const nextItem = next && next.id !== project.id ? items.find((p) => p.id === next.id) : null;
   const embed = embedFor(project.video_url);
   const ratio = ratioOf(project);
   const shape = shapeOf(ratio);

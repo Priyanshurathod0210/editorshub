@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { clamp, visibleLoop } from "../motion-utils";
-import { saveData, useMedia } from "./media";
+import { FINE, useMedia, useSaveData } from "./media";
+import { claim, onClaim, playing as holder } from "./playback";
 import { frames } from "./ease";
 import { pad, type Embed, type ReelPlan, type WorkItem } from "./data";
 
@@ -28,7 +29,9 @@ function Full({ full, title }: { full: Embed; title: string }) {
  * screen plays and only the next one preloads, and the cut stops off screen.
  * A thin line under the frame shows the shot's time. "Pause" stops it, and
  * reduced motion or data saver start it paused. "Play with sound" swaps in
- * the real showreel when there is one.
+ * the real showreel when there is one. Keyboard focus on a shot or its
+ * caption holds the cut, and on phones a tile playing at the middle of the
+ * screen pauses it (one video at a time).
  *
  * The poster: a showreel link alone shows its poster until it's played.
  */
@@ -74,7 +77,7 @@ function Cut({ shots, title, onFull }: { shots: WorkItem[]; title: string; onFul
   const frame = useRef<HTMLDivElement>(null);
   const fill = useRef<HTMLSpanElement>(null);
   const vids = useRef<(HTMLVideoElement | null)[]>([]);
-  const st = useRef({ t: 0, cur: 0, playing: false });
+  const st = useRef({ t: 0, cur: 0 });
   const prev = useRef(0);
   const n = shots.length;
   const [cur, setCur] = useState(0);
@@ -83,8 +86,16 @@ function Cut({ shots, title, onFull }: { shots: WorkItem[]; title: string; onFul
   const [near, setNear] = useState(false);
   const [seen, setSeen] = useState(false);
   const still = useMedia("(prefers-reduced-motion: reduce)");
+  const sd = useSaveData();
   const [choice, setChoice] = useState<boolean | null>(null);
-  const playing = choice ?? (!still && !saveData());
+  const playing = choice ?? (!still && !sd);
+  // With Save-Data the files load only once the visitor presses Play; posters until then.
+  const files = near && (!sd || choice !== null);
+  const [yielded, setYielded] = useState(false);
+  const [held, setHeld] = useState(false);
+  const run = playing && seen && !yielded && !held;
+  // What the button says: a cut a tile has paused offers Play, not Pause.
+  const going = playing && !yielded;
 
   const go = useCallback(
     (i: number) => {
@@ -111,27 +122,30 @@ function Cut({ shots, title, onFull }: { shots: WorkItem[]; title: string; onFul
     };
   }, []);
 
-  // The clock: counts only while playing and on screen (visibleLoop), and cuts at 72 frames.
+  // One video at a time on phones: a tile that takes the claim pauses the cut until it gives it back.
+  useEffect(() => {
+    if (matchMedia(FINE).matches) return;
+    return onClaim(() => setYielded(holder() !== null && holder() !== "reel"));
+  }, []);
+
+  // The clock: runs only while the cut plays (and visibleLoop keeps it to the screen), and cuts at 72 frames.
   useEffect(() => {
     const s = st.current;
+    const paint = () => fill.current && (fill.current.style.transform = `scaleX(${clamp(s.t / SHOT).toFixed(4)})`);
+    if (!run) return void paint();
     let last = 0;
-    const stop = visibleLoop(frame.current!, (now) => {
+    return visibleLoop(frame.current!, (now) => {
       const dt = last ? Math.min(100, now - last) : 0;
       last = now;
-      if (s.playing) s.t += dt;
+      s.t += dt;
       if (s.t >= SHOT) go(s.cur + 1);
-      if (fill.current) fill.current.style.transform = `scaleX(${clamp(s.t / SHOT).toFixed(4)})`;
+      paint();
     });
-    return () => {
-      stop();
-      last = 0;
-    };
-  }, [go]);
+  }, [go, run]);
 
   // Only the shot on screen plays. The one cut away from goes back to its cue point for next time round.
   useEffect(() => {
-    const run = playing && seen;
-    st.current.playing = run;
+    if (run && !matchMedia(FINE).matches) claim("reel");
     const was = vids.current[prev.current];
     if (prev.current !== cur && was) {
       was.pause();
@@ -143,17 +157,22 @@ function Cut({ shots, title, onFull }: { shots: WorkItem[]; title: string; onFul
       if (i === cur && run) v.play().catch(() => {});
       else v.pause();
     });
-  }, [cur, playing, seen, near, loaded]);
+  }, [cur, run, files, loaded]);
 
   const shot = shots[cur];
   return (
-    <div className="kf-reel">
+    <div
+      className="kf-reel"
+      // Focus on a shot or the caption holds the cut, so the focused link doesn't cut away under it.
+      onFocus={(e) => setHeld(!e.target.closest(".kf-reel-ctl"))}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setHeld(false)}
+    >
       <div ref={frame} className="kf-reel-frame kf-reel-cut">
         {shots.map((it, i) => (
           <Link key={it.id} href={it.href} className={`kf-reel-shot${i === cur ? " is-on" : ""}`} tabIndex={i === cur ? 0 : -1} aria-hidden={i !== cur} aria-label={`Open ${it.title}`}>
             <video
               ref={(v) => void (vids.current[i] = v)}
-              src={near && loaded.has(i) ? (it.video ?? undefined) : undefined}
+              src={files && loaded.has(i) ? (it.video ?? undefined) : undefined}
               poster={near && loaded.has(i) ? (it.thumb ?? undefined) : undefined}
               onLoadedMetadata={(e) => (e.currentTarget.currentTime = startAt(e.currentTarget.duration))}
               muted
@@ -168,13 +187,22 @@ function Cut({ shots, title, onFull }: { shots: WorkItem[]; title: string; onFul
         </span>
       </div>
       <div className="kf-reel-cap">
-        <Link href={shot.href} className="kf-reel-now" aria-live="polite">
+        <Link href={shot.href} className="kf-reel-now">
           <span className="kf-mu">{pad(shot.n)}</span> {shot.title}
           {shot.client && <span className="kf-mu"> for {shot.client}</span>}
         </Link>
         <span className="kf-reel-ctl">
-          <button type="button" className="kf-link" onClick={() => setChoice(!playing)} aria-label={playing ? `Pause ${title}` : `Play ${title}`}>
-            {playing ? "Pause" : "Play"}
+          <button
+            type="button"
+            className="kf-link"
+            onClick={() => {
+              // Play on a phone takes the claim back from the tile that paused the cut.
+              if (!going && !matchMedia(FINE).matches) claim("reel");
+              setChoice(!going);
+            }}
+            aria-label={going ? `Pause ${title}` : `Play ${title}`}
+          >
+            {going ? "Pause" : "Play"}
           </button>
           {onFull && (
             <button type="button" className="kf-link" onClick={onFull}>

@@ -15,14 +15,33 @@ type NavLink = { href: string; label: string };
  */
 export function KfHeader({ name, home, location, availability, links, email, socials }: { name: string; home: string; location: string | null; availability?: string; links: NavLink[]; email: string | null; socials: { label: string; url: string }[] }) {
   const [open, setOpen] = useState(false);
+  const ground = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
+
+  // <html> can't inherit the palette set on .tpl-kf, so the ground is copied up: overscroll and the
+  // canvas match the page, and a dark ground gets dark scrollbars. Every render, so a palette switch lands.
+  useEffect(() => {
+    const html = document.documentElement;
+    const bg = getComputedStyle(ground.current!).backgroundColor;
+    const [r, g, b] = (bg.match(/\d+/g) ?? []).map(Number);
+    const was = { bg: html.style.backgroundColor, scheme: html.style.colorScheme };
+    html.style.backgroundColor = bg;
+    if (r + g + b < 384) html.style.colorScheme = "dark";
+    return () => {
+      html.style.backgroundColor = was.bg;
+      html.style.colorScheme = was.scheme;
+    };
+  });
 
   useEffect(() => {
     if (!open) return;
     const html = document.documentElement;
     const was = html.style.overflow;
     html.style.overflow = "hidden";
+    // The sheet covers the page, so the page leaves the tab order and the accessibility tree; the bar and its Close stay.
+    const page = sheet.current!.parentElement!.querySelectorAll<HTMLElement>(":scope > main, :scope > footer");
+    page.forEach((el) => (el.inert = true));
     sheet.current?.querySelector<HTMLElement>("a")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -30,16 +49,22 @@ export function KfHeader({ name, home, location, availability, links, email, soc
         button.current?.focus();
       }
     };
+    // The sheet and its button are phone only: turning the phone past the breakpoint hides both, so it closes too.
+    const wide = matchMedia("(min-width: 640px)");
+    const onWide = () => wide.matches && setOpen(false);
     document.addEventListener("keydown", onKey);
+    wide.addEventListener("change", onWide);
     return () => {
       html.style.overflow = was;
+      page.forEach((el) => (el.inert = false));
       document.removeEventListener("keydown", onKey);
+      wide.removeEventListener("change", onWide);
     };
   }, [open]);
 
   return (
     <>
-      <div className="kf-hd-bg" aria-hidden="true" />
+      <div ref={ground} className="kf-hd-bg" aria-hidden="true" />
       <header className="kf-hd kf-g">
         <Link href={home} className="kf-hd-name" aria-label={`${name}, home`}>
           <span className="kf-hd-name-t">{name}</span>
@@ -62,7 +87,7 @@ export function KfHeader({ name, home, location, availability, links, email, soc
           {open ? "Close" : "Menu"}
         </button>
       </header>
-      <div ref={sheet} id="kf-menu" className="kf-menu" data-open={open} inert={!open} aria-label="Menu" role="dialog" aria-modal="true">
+      <div ref={sheet} id="kf-menu" className="kf-menu" data-open={open} inert={!open} aria-label="Menu" role="dialog">
         <nav className="kf-menu-links" aria-label="Main">
           {links.map((l, i) => (
             <Link key={l.href} href={l.href} onClick={() => setOpen(false)} style={{ ["--i" as string]: i }}>

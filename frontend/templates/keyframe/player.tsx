@@ -38,7 +38,8 @@ function Facade({ src, poster, title, style }: { src: string; poster: string | n
     <div className="kf-player" style={style}>
       <span className="kf-frame">
         {on ? (
-          <iframe className="kf-embed" src={`${src}${src.includes("?") ? "&" : "?"}autoplay=1`} title={title} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
+          // The film takes the focus the Play button had, so its own keys work without another Tab.
+          <iframe ref={(el) => el?.focus()} className="kf-embed" src={`${src}${src.includes("?") ? "&" : "?"}autoplay=1`} title={title} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
         ) : (
           <button type="button" className="kf-facade" onClick={() => setOn(true)} aria-label={`Play ${title}`}>
             {img && (
@@ -97,6 +98,11 @@ function FilePlayer({ src, poster, title, style }: { src: string; poster: string
     setT(el.currentTime);
     if (fill.current) fill.current.style.transform = `scaleX(${(el.currentTime / el.duration).toFixed(4)})`;
   };
+  // The chip goes once the film starts; focus moves to the bar's Pause so the keys keep working.
+  const start = () => {
+    toggle();
+    playBtn.current?.focus({ preventScroll: true });
+  };
   const mute = () => {
     v().muted = !v().muted;
     setMuted(v().muted);
@@ -114,7 +120,8 @@ function FilePlayer({ src, poster, title, style }: { src: string; poster: string
     const step = e.shiftKey ? 1 / 24 : 5;
     if (k === " " || k === "k") {
       if ((e.target as HTMLElement).tagName === "BUTTON" && k === " ") return;
-      toggle();
+      if ((e.target as HTMLElement).classList.contains("kf-facade")) start();
+      else toggle();
     } else if (k === "arrowleft") seek(v().currentTime - step);
     else if (k === "arrowright") seek(v().currentTime + step);
     else if (k === "home") seek(0);
@@ -164,25 +171,12 @@ function FilePlayer({ src, poster, title, style }: { src: string; poster: string
           }}
           onPause={() => setPaused(true)}
           onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
-          onLoadedMetadata={(e) => {
-            const el = e.currentTarget;
-            setD(el.duration);
-            // The file's real shape wins over the aspect saved with the project.
-            if (el.videoWidth && el.videoHeight) box.current?.style.setProperty("--r", String(Math.round((el.videoWidth / el.videoHeight) * 1e4) / 1e4));
-          }}
+          // The box keeps the saved aspect, so the page never moves; a file of another shape sits inside it uncropped.
+          onLoadedMetadata={(e) => setD(e.currentTarget.duration)}
           onDurationChange={(e) => setD(e.currentTarget.duration)}
         />
         {!begun && (
-          <button
-            type="button"
-            className="kf-facade"
-            onClick={() => {
-              toggle();
-              // The chip goes once the film starts; focus moves to the bar's Pause so the keys keep working.
-              playBtn.current?.focus({ preventScroll: true });
-            }}
-            aria-label={`Play ${title}`}
-          >
+          <button type="button" className="kf-facade" onClick={start} aria-label={`Play ${title}`}>
             <span className="kf-chip">Play</span>
           </button>
         )}
@@ -209,8 +203,9 @@ function FilePlayer({ src, poster, title, style }: { src: string; poster: string
             <span ref={fill} />
           </span>
         </div>
-        <button type="button" className="kf-link" onClick={mute} aria-pressed={muted}>
-          {muted ? "Sound off" : "Sound on"}
+        {/* A toggle keeps one name: "Sound", pressed while it's on. The on or off is for the eye. */}
+        <button type="button" className="kf-link" onClick={mute} aria-pressed={!muted}>
+          Sound <span aria-hidden="true">{muted ? "off" : "on"}</span>
         </button>
         <button type="button" className="kf-link" onClick={fullscreen}>
           {full ? "Exit full screen" : "Full screen"}

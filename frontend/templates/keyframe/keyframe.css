@@ -96,9 +96,9 @@
   --kf-fit: 0.86;
 }
 
+/* <html> can't see the palette set on .tpl-kf; KfHeader copies the ground up to it. */
 html:has(.tpl-kf) {
   scroll-padding-top: calc(var(--hd, 56px) + 16px);
-  background: var(--bg);
 }
 
 .tpl-kf *,
@@ -188,7 +188,6 @@ html:has(.tpl-kf) {
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
   text-decoration-color: var(--line);
-  transition: text-decoration-color var(--kf-6f) var(--kf-e6);
 }
 .kf-link:hover {
   text-decoration-color: currentColor;
@@ -279,7 +278,8 @@ html:has(.tpl-kf) {
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   z-index: 9;
-  pointer-events: none;
+  /* It takes the clicks it covers, so nothing hidden under the bar can be opened or played. Before it
+     shows on the home page, only the hero's top padding and the name heading are ever under it. */
 }
 .kf-hd {
   position: fixed;
@@ -308,6 +308,12 @@ html:has(.tpl-kf) {
 .kf-hd-av,
 .kf-hd-nav {
   display: none;
+}
+/* Long text stops at its own columns; the Contact facts carry it in full. */
+.kf-hd-loc,
+.kf-hd-av {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .kf-hd-menu {
   grid-column: -2 / -1;
@@ -361,6 +367,11 @@ html:has(.tpl-kf) {
 .kf-home[data-kf-docked] .kf-hd-bg,
 .kf-home[data-kf-docked] .kf-hd-name {
   opacity: 1;
+}
+/* Focus shows the name before it docks: off with the scroll hand-in, and over the inline opacity its fallback writes. */
+.kf-home .kf-hd-name:focus-visible {
+  animation: none;
+  opacity: 1 !important;
 }
 
 /* Phone menu: a full-screen sheet revealed from the top in 9 frames. */
@@ -418,6 +429,24 @@ html:has(.tpl-kf) {
   .kf-menu {
     display: none;
   }
+}
+
+/* ---------- Fallback font for the fitted type ---------- */
+
+/* The name and the email are fitted to Archivo at width 86 (metrics.ts), narrower than the width
+   next/font's own fallback matches. Arial scaled to it (or Roboto on Android, within 3% of Arial's
+   widths) keeps them in their columns until the font arrives, or if it never does. "Archivo" is
+   next/font's family name behind --f-archivo. */
+@font-face {
+  font-family: "Archivo 86 Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Arimo"), local("Roboto"), local("Roboto-Regular");
+  size-adjust: 89%;
+  ascent-override: 98.65%;
+  descent-override: 23.6%;
+  line-gap-override: 0%;
+}
+.kf-d-archivo :is(.kf-name, .kf-mail) {
+  font-family: Archivo, "Archivo 86 Fallback", var(--disp);
 }
 
 /* ---------- Hero: the name and the headline ---------- */
@@ -488,6 +517,17 @@ html:has(.tpl-kf) {
     transform: translate(var(--kf-dock-x, 0px), var(--kf-dock-y, 0px)) scale(var(--kf-dock-k, 1));
   }
 }
+/* A name on two lines docks as one: the second line slides out from under the first, then steps up beside it. */
+@keyframes kf-dock-2x {
+  to {
+    transform: translateX(var(--kf-dock-x2, 0px));
+  }
+}
+@keyframes kf-dock-2y {
+  to {
+    transform: translateY(var(--kf-dock-y2, 0px));
+  }
+}
 @keyframes kf-fade-in {
   from {
     opacity: 0;
@@ -526,6 +566,16 @@ html:has(.tpl-kf) {
       animation-timeline: scroll(root);
       animation-range: 0 var(--kf-dock-d, 300px);
     }
+    .kf-home .kf-name-ink .kf-l + .kf-l {
+      animation:
+        kf-dock-2x 1ms var(--kf-curve) both,
+        kf-dock-2y 1ms var(--kf-curve) both;
+      animation-composition: replace, add;
+      animation-timeline: scroll(root), scroll(root);
+      animation-range:
+        0 calc(var(--kf-dock-d, 300px) * 0.5),
+        calc(var(--kf-dock-d, 300px) * 0.2) var(--kf-dock-d, 300px);
+    }
     .kf-home .kf-name {
       animation:
         kf-hold 1ms linear both,
@@ -542,7 +592,8 @@ html:has(.tpl-kf) {
     .kf-home .kf-hd-bg {
       animation: kf-fade-in 1ms linear both;
       animation-timeline: scroll(root);
-      animation-range: calc(var(--kf-bar-d, 240px) - 48px) var(--kf-bar-d, 240px);
+      /* Never before the top: a page that barely scrolls shows no ground at rest. */
+      animation-range: max(0px, calc(var(--kf-bar-d, 240px) - 48px)) var(--kf-bar-d, 240px);
       transition: none;
     }
   }
@@ -713,7 +764,6 @@ html:has(.tpl-kf) {
 .kf-f {
   position: relative;
   color: var(--muted);
-  transition: color var(--kf-6f) var(--kf-e6);
 }
 .kf-f:hover,
 .kf-f[aria-pressed="true"] {
@@ -734,7 +784,6 @@ html:has(.tpl-kf) {
 }
 .kf-views button {
   color: var(--muted);
-  transition: color var(--kf-6f) var(--kf-e6);
 }
 .kf-views button:hover,
 .kf-views button[aria-pressed="true"] {
@@ -804,7 +853,6 @@ html:has(.tpl-kf) {
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
   text-decoration-color: transparent;
-  transition: text-decoration-color var(--kf-6f) var(--kf-e6);
 }
 .kf-tile-a:hover .kf-cap-title,
 .kf-tile-a:focus-visible .kf-cap-title {
@@ -813,7 +861,8 @@ html:has(.tpl-kf) {
 .kf-cap-m {
   display: block;
   margin-top: 2px;
-  padding-left: calc(2ch + 12px);
+  /* Starts under the title: the number's 2ch at 15px is 2.5ch at this 12px, then the 12px gap. */
+  padding-left: calc(2.5ch + 12px);
   font-size: 12px;
   line-height: 1.35;
   color: var(--muted);
@@ -842,7 +891,6 @@ html:has(.tpl-kf) {
   padding: 8px 0;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  transition: color var(--kf-6f) var(--kf-e6);
 }
 .kf-row-still {
   grid-column: 1;
@@ -917,14 +965,23 @@ html:has(.tpl-kf) {
   .kf-row:focus-visible {
     color: var(--fg);
   }
+  /* The monitor is out of flow, so a piece taller than a short list can't grow the section on hover;
+     the section keeps room for the tallest monitor (52svh) instead. */
+  .kf-index {
+    min-height: 52svh;
+  }
   .kf-rows {
     grid-column: 1 / span 5;
+    align-self: start;
   }
   .kf-monitor {
     display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
     grid-column: 6 / -1;
     grid-row: 1;
-    align-self: start;
     opacity: 0;
     transition: opacity var(--kf-6f) var(--kf-e6);
     pointer-events: none;
@@ -1192,7 +1249,12 @@ html:has(.tpl-kf) {
   padding: 6px 0 10px;
   min-height: 44px;
   appearance: none;
-  transition: border-color var(--kf-6f) var(--kf-e6);
+}
+/* iOS zooms the page into any field set under 16px, and stays there. */
+@media (pointer: coarse) {
+  .tpl-kf .cf-input {
+    font-size: 16px;
+  }
 }
 .tpl-kf .cf-input:hover,
 .tpl-kf .cf-input:focus {
@@ -1230,12 +1292,11 @@ html:has(.tpl-kf) {
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
   text-decoration-color: var(--line);
-  transition: text-decoration-color var(--kf-6f) var(--kf-e6);
 }
 .tpl-kf .cf-submit:hover {
   text-decoration-color: currentColor;
 }
-.tpl-kf .cf-submit:disabled {
+.tpl-kf .cf-submit:is(:disabled, [aria-disabled="true"]) {
   color: var(--muted);
   cursor: default;
 }
@@ -1433,6 +1494,11 @@ html:has(.tpl-kf) {
   height: 100%;
   display: block;
 }
+/* The frame clips the button's own ring, so the frame wears it. */
+.kf-frame:has(> .kf-facade:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 .kf-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1489,8 +1555,11 @@ html:has(.tpl-kf) {
   padding: 24px;
   background: #0d0d0c;
   color: #ece8e0;
+  /* Full screen is the night palette whatever the page's, rings and muted text included. */
   --line: #3a3835;
   --fg: #ece8e0;
+  --muted: #948f86;
+  --accent: #f2a93b;
 }
 .kf-player.is-full .kf-frame {
   --pp-h: calc(100vh - 120px);
@@ -1668,14 +1737,37 @@ html:has(.tpl-kf) {
 @media (pointer: coarse) {
   .kf-f::after,
   .kf-link::after,
-  .kf-views button::after {
+  .kf-views button::after,
+  .kf-mail::after {
     content: "";
     position: absolute;
-    inset: -12px -4px;
+    /* 44px tall whatever the text's size, and no taller, so stacked targets don't cover each other. */
+    inset: min(0px, calc(50% - 22px)) -4px;
   }
   .kf-link,
-  .kf-views button {
+  .kf-views button,
+  .kf-mail {
     position: relative;
+  }
+  /* These clip their text with an ellipsis, so nothing can reach outside them: the line itself is 44px.
+     The header's nav (tablets) sits in the same 56px bar. */
+  .kf-hd-name,
+  .kf-hd-nav a,
+  .kf-reel-now {
+    line-height: 44px;
+  }
+  .kf-menu-links a,
+  .kf-menu-foot a,
+  .kf-facts li {
+    min-height: 44px;
+  }
+  .kf-menu-foot a,
+  .kf-facts li {
+    display: flex;
+    align-items: center;
+  }
+  .kf-scrub {
+    height: 44px;
   }
 }
 

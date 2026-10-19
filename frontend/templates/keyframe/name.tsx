@@ -13,13 +13,16 @@ const SEEN = "kf-intro";
  * name until its resolve starts, unless the resolve already ran this session
  * or motion is reduced. It adds a constructed stylesheet instead of touching
  * the DOM, so hydration sees exactly what the server sent, and it lifts
- * itself after 2.5s whatever happens, so a failed script never hides the name.
+ * itself after 2.5s whatever happens, so a failed script never hides the name
+ * (and a late resolve then leaves it at rest instead of hiding it again, for
+ * the rest of the session too).
  */
-const PRE = `(function(){try{if(sessionStorage.getItem("${SEEN}")||matchMedia("(prefers-reduced-motion: reduce)").matches)return;var s=new CSSStyleSheet();s.replaceSync(".kf-name-ink{opacity:0}");document.adoptedStyleSheets=document.adoptedStyleSheets.concat(s);window.__kfPre=s;setTimeout(function(){s.disabled=true},2500)}catch(e){}})()`;
+const PRE = `(function(){try{if(sessionStorage.getItem("${SEEN}")||matchMedia("(prefers-reduced-motion: reduce)").matches)return;var s=new CSSStyleSheet();s.replaceSync(".kf-name-ink{opacity:0}");document.adoptedStyleSheets=document.adoptedStyleSheets.concat(s);window.__kfPre=s;setTimeout(function(){s.disabled=true;window.__kfLifted=true;try{sessionStorage.setItem("${SEEN}","1")}catch(e){}},2500)}catch(e){}})()`;
 
 declare global {
   interface Window {
     __kfPre?: CSSStyleSheet;
+    __kfLifted?: boolean;
   }
 }
 
@@ -64,9 +67,9 @@ export function KfName({ name, lines, face }: { name: string; lines: [string, st
   useBeforePaint(() => {
     const el = ink.current!;
     const pre = window.__kfPre;
-    let seen = false;
+    let seen = !!window.__kfLifted;
     try {
-      seen = !!sessionStorage.getItem(SEEN);
+      seen ||= !!sessionStorage.getItem(SEEN);
     } catch {}
     if (seen || reducedMotion()) {
       if (pre) pre.disabled = true;
@@ -102,7 +105,9 @@ export function KfName({ name, lines, face }: { name: string; lines: [string, st
       // Two lines are blocks and hold their own lengths; one line is held as a whole.
       const parts = lineEls.length > 1 && getComputedStyle(lineEls[0]).display === "block" ? lineEls : [el];
       const chars = parts.map((p) => Array.from(p.textContent ?? "").length);
-      const widthOf = (p: HTMLElement) => (p === el ? p.getBoundingClientRect().width : textBox(p).width);
+      // Widths in the ink's own space: if the page is already scrolled, the dock has scaled it.
+      const k = new DOMMatrix(getComputedStyle(el).transform).a || 1;
+      const widthOf = (p: HTMLElement) => (p === el ? p.getBoundingClientRect().width : textBox(p).width) / k;
       const target = parts.map(widthOf);
       parts.forEach((p) => (p.style.letterSpacing = "0px"));
       const samples = parts.map(() => [] as { e: number; w: number }[]);
@@ -141,32 +146,49 @@ export function KfName({ name, lines, face }: { name: string; lines: [string, st
     const bar = root?.querySelector<HTMLElement>(".kf-hd");
     if (!root || !slot || !bar) return;
     const css = scrollTimeline();
-    let dock = { x: 0, y: 0, k: 1, d: 300 };
+    const [first, second] = el.querySelectorAll<HTMLElement>(".kf-l");
+    let dock = { x: 0, y: 0, k: 1, d: 300, bar: 240, x2: 0, y2: 0 };
+    let gone = false;
 
     // The heading holds still against the scroll (linear) while the ink eases from its place into the
     // slot, so the travel follows the site curve on screen instead of lagging behind the page.
     const measure = () => {
-      const h = h1.current!;
-      [el, h].forEach((n) => {
+      const h = h1.current;
+      if (gone || !h) return;
+      const moved = second ? [el, h, second] : [el, h];
+      moved.forEach((n) => {
         n.style.animation = "none";
         n.style.transform = "none";
       });
-      const first = el.querySelector(".kf-l") ?? el;
       const box = el.getBoundingClientRect();
-      const line = textBox(first);
+      const line = textBox(first ?? el);
       const target = textBox(slot);
       const top = line.top + window.scrollY;
-      const d = clamp(window.innerHeight * 0.4, 240, 400);
-      dock = { x: target.left - line.left, y: target.top - top, k: target.height / line.height, d };
+      // A short page ends the dock where its scroll ends, so the name never stops halfway.
+      const d = Math.max(1, Math.min(clamp(window.innerHeight * 0.4, 240, 400), document.documentElement.scrollHeight - window.innerHeight));
+      // The bar's ground is solid by the time the page under the name reaches it.
+      const barD = clamp(h.getBoundingClientRect().bottom + window.scrollY - bar.offsetHeight, 48, d);
+      // Two lines become one on the way: the second moves to where it sits on one line.
+      let x2 = 0, y2 = 0;
+      if (second && getComputedStyle(second).display === "block") {
+        const a = textBox(second);
+        first.style.display = second.style.display = "inline";
+        const b = textBox(second);
+        [first, second].forEach((l) => l.style.removeProperty("display"));
+        x2 = b.left - a.left;
+        y2 = b.top - a.top;
+      }
+      dock = { x: target.left - line.left, y: target.top - top, k: target.height / line.height, d, bar: barD, x2, y2 };
       const set = (k: string, v: string) => root.style.setProperty(k, v);
       set("--kf-dock-x", `${dock.x.toFixed(2)}px`);
       set("--kf-dock-y", `${dock.y.toFixed(2)}px`);
       set("--kf-dock-k", dock.k.toFixed(5));
       set("--kf-dock-d", `${Math.round(d)}px`);
-      // The bar's ground is solid by the time the page under the name reaches it.
-      set("--kf-bar-d", `${Math.round(clamp(h.getBoundingClientRect().bottom + window.scrollY - bar.offsetHeight, 48, d))}px`);
+      set("--kf-bar-d", `${Math.round(barD)}px`);
+      set("--kf-dock-x2", `${x2.toFixed(2)}px`);
+      set("--kf-dock-y2", `${y2.toFixed(2)}px`);
       el.style.transformOrigin = `${(line.left - box.left).toFixed(2)}px ${(line.top - box.top).toFixed(2)}px`;
-      [el, h].forEach((n) => {
+      moved.forEach((n) => {
         n.style.removeProperty("animation");
         n.style.removeProperty("transform");
       });
@@ -182,27 +204,35 @@ export function KfName({ name, lines, face }: { name: string; lines: [string, st
       const e = timing.smooth(p);
       h1.current!.style.transform = `translateY(${(p * dock.d).toFixed(2)}px)`;
       el.style.transform = `translate(${(dock.x * e).toFixed(2)}px, ${(dock.y * e).toFixed(2)}px) scale(${(1 + (dock.k - 1) * e).toFixed(5)})`;
+      // As in the CSS: across over the first half, up from a fifth on, so it never crosses the first line.
+      if (second) second.style.transform = `translate(${(dock.x2 * timing.smooth(clamp(p / 0.5))).toFixed(2)}px, ${(dock.y2 * timing.smooth(clamp((p - 0.2) / 0.8))).toFixed(2)}px)`;
       // The hand-over fades the heading, not the ink: the ink's own opacity belongs to the resolve.
       const hand = clamp((p - 0.8) / 0.2);
       h1.current!.style.opacity = p > 0 ? String(1 - hand) : "";
       slot.parentElement!.style.opacity = String(hand);
+      // The heading is held in place, so the bar's ground follows the scroll here, as in the CSS.
+      root.toggleAttribute("data-kf-docked", window.scrollY > Math.max(0, dock.bar - 48));
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(paint);
     };
 
-    // Reduced motion and every fallback: the header takes the name once the big one has gone under it.
-    const io = new IntersectionObserver(([en]) => (en.isIntersecting ? root.removeAttribute("data-kf-docked") : root.setAttribute("data-kf-docked", "")), { rootMargin: `-${bar.offsetHeight}px 0px 0px 0px` });
+    // Reduced motion: the header takes the name once the big one has gone under it. (With motion the
+    // scroll animations override this, and the fallback's paint() sets it from the scroll.)
+    const io = new IntersectionObserver(([en]) => (css || reducedMotion()) && root.toggleAttribute("data-kf-docked", !en.isIntersecting), { rootMargin: `-${bar.offsetHeight}px 0px 0px 0px` });
     io.observe(h1.current!);
 
     measure();
     const ro = new ResizeObserver(() => measure());
     ro.observe(h1.current!);
     ro.observe(slot);
+    // The page's height sets how far the dock can run.
+    ro.observe(root);
     document.fonts.ready.then(() => measure());
     if (!css) window.addEventListener("scroll", onScroll, { passive: true });
     const unsub = timing.subscribe(() => !css && paint());
     return () => {
+      gone = true;
       io.disconnect();
       ro.disconnect();
       unsub();
