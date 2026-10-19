@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Unstyled-by-default public forms. Each template styles the .cf-* hooks
@@ -9,22 +9,32 @@ import { useState } from "react";
 export function ContactForm({ editorId, submitLabel = "Send", budgetOptions = ["Under ₹25k", "₹25k to ₹1L", "₹1L to ₹5L", "₹5L+"] }: { editorId: string; submitLabel?: string; budgetOptions?: string[] }) {
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [err, setErr] = useState("");
+  const done = useRef<HTMLParagraphElement>(null);
+  // The form is gone once it's sent, so focus moves to the thanks rather than dropping to the page.
+  // It's text, not a control, so it takes no focus ring in any template.
+  useEffect(() => {
+    if (state === "sent") done.current?.focus();
+  }, [state]);
   return state === "sent" ? (
-    <p className="cf-done">Thanks. Your message is on its way.</p>
+    <p className="cf-done" role="status" tabIndex={-1} ref={done} style={{ outline: "none" }}>
+      Thanks. Your message is on its way.
+    </p>
   ) : (
     <form
       className="cf"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (state === "sending") return;
         setState("sending");
         const fd = new FormData(e.currentTarget);
+        // A dropped connection ends in the error too, or the form would sit at "Sending…" for good.
         const res = await fetch("/api/contact", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ editorId, ...Object.fromEntries(fd) }),
-        });
-        const j = await res.json().catch(() => ({}));
-        if (res.ok) setState("sent");
+        }).catch(() => null);
+        const j = res ? await res.json().catch(() => ({})) : {};
+        if (res?.ok) setState("sent");
         else {
           setErr(j.error ?? "Something went wrong.");
           setState("error");
@@ -53,10 +63,15 @@ export function ContactForm({ editorId, submitLabel = "Send", budgetOptions = ["
         <textarea className="cf-input" name="message" required minLength={5} rows={4} />
       </label>
       <input name="website" tabIndex={-1} autoComplete="off" className="cf-hp" aria-hidden="true" />
-      <button className="cf-submit" disabled={state === "sending"}>
+      {/* aria-disabled, not disabled: a disabled button loses focus, and keyboard users with it. */}
+      <button className="cf-submit" aria-disabled={state === "sending" || undefined}>
         {state === "sending" ? "Sending…" : submitLabel}
       </button>
-      {state === "error" && <p className="cf-error">{err}</p>}
+      {state === "error" && (
+        <p className="cf-error" role="alert">
+          {err}
+        </p>
+      )}
     </form>
   );
 }

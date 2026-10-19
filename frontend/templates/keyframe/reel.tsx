@@ -1,274 +1,214 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as RKeyboardEvent, type RefObject } from "react";
-import { clamp, reducedMotion, visibleLoop } from "../motion-utils";
-import { curveStore } from "./ease";
-import { timecode } from "./comp";
-import type { WorkItem } from "./work";
-import { useMedia } from "./media";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { clamp, visibleLoop } from "../motion-utils";
+import { FINE, useMedia, useSaveData } from "./media";
+import { claim, onClaim, playing as holder } from "./playback";
+import { frames } from "./ease";
+import { pad, type Embed, type ReelPlan, type WorkItem } from "./data";
 
-export type ReelSource = { kind: "iframe" | "video"; src: string } | null;
+/** How long each shot of the cut holds: 72 frames, three seconds. */
+const SHOT = frames(72);
 
-/** YouTube's own poster for a video id, when the reel is on YouTube. */
-function youtubePoster(src: string) {
-  const id = src.match(/\/embed\/([\w-]{6,})/)?.[1];
-  return id ? `https://i.ytimg.com/vi/${id}/maxresdefault.jpg` : null;
+/** Where a shot starts: a little way in, past any fade from black (15% of its length, 1 to 6 seconds). */
+const startAt = (duration: number) => (Number.isFinite(duration) && duration > 4 ? clamp(duration * 0.15, 1, 6) : 0);
+
+/** The full showreel, with sound, mounted only when the visitor asks for it. */
+function Full({ full, title }: { full: Embed; title: string }) {
+  if (full.kind === "iframe") return <iframe className="kf-reel-full" src={`${full.src}${full.src.includes("?") ? "&" : "?"}autoplay=1`} title={title} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />;
+  return <video className="kf-reel-full" src={full.src} title={title} controls autoPlay playsInline />;
 }
 
 /**
- * Opens a frame as it scrolls up the screen: from an inset, rounded card to
- * the full width of the page, through the site's curve, the way a precomp
- * scales up to fill the comp. Writes the eased progress to --e.
+ * The reel, in one of two forms (see reelPlan).
+ *
+ * The cut: the editor's own uploaded videos cut together, muted. A hard cut
+ * every 72 frames, the way an editor cuts; each shot starts a little way in;
+ * vertical and square pieces sit whole at their own ratio. Only the shot on
+ * screen plays and only the next one preloads, and the cut stops off screen.
+ * A thin line under the frame shows the shot's time. "Pause" stops it, and
+ * reduced motion or data saver start it paused. "Play with sound" swaps in
+ * the real showreel when there is one. Keyboard focus on a shot or its
+ * caption holds the cut, and on phones a tile playing at the middle of the
+ * screen pauses it (one video at a time).
+ *
+ * The poster: a showreel link alone shows its poster until it's played.
  */
-function useOpening(frame: RefObject<HTMLDivElement | null>) {
-  useEffect(() => {
-    const el = frame.current;
-    if (!el) return;
-    if (reducedMotion()) {
-      el.style.setProperty("--e", "1");
-      return;
-    }
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const r = el.getBoundingClientRect();
-      const vh = window.innerHeight;
-      // 0 when the frame's top enters the bottom of the screen, 1 once its centre reaches the centre.
-      const p = clamp((vh - r.top) / (vh / 2 + r.height / 2));
-      el.style.setProperty("--e", curveStore.ease(p).toFixed(4));
-    };
-    const schedule = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    let listening = false;
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !listening) {
-        listening = true;
-        window.addEventListener("scroll", schedule, { passive: true });
-        window.addEventListener("resize", schedule);
-        schedule();
-      } else if (!e.isIntersecting && listening) {
-        listening = false;
-        window.removeEventListener("scroll", schedule);
-        window.removeEventListener("resize", schedule);
-      }
-    });
-    io.observe(el);
-    const unsub = curveStore.subscribe(schedule);
-    update();
-    return () => {
-      io.disconnect();
-      unsub();
-      cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-    };
-  }, [frame]);
+export function KfReel({ plan, title }: { plan: ReelPlan; title: string }) {
+  const [full, setFull] = useState(false);
+  if (full && plan.full)
+    return (
+      <div className="kf-reel">
+        <div className="kf-reel-frame">
+          <Full full={plan.full} title={title} />
+        </div>
+        <div className="kf-reel-cap">
+          <span>{title}</span>
+        </div>
+      </div>
+    );
+  if (plan.kind === "poster") return <Poster src={plan.poster} title={title} onPlay={() => setFull(true)} />;
+  return <Cut shots={plan.shots} title={title} onFull={plan.full ? () => setFull(true) : null} />;
 }
 
-/**
- * The showreel, opening as it scrolls in (useOpening). Nothing heavy loads
- * until the visitor presses play: the embed (YouTube or Vimeo) or the file
- * is mounted on click, so the page stays fast.
- */
-export function KfReel({ source, poster, title, label, ratio }: { source: ReelSource; poster: string | null; title: string; label: string; ratio: number }) {
-  const frame = useRef<HTMLDivElement>(null);
-  const [on, setOn] = useState(false);
-  const [img, setImg] = useState(poster ?? (source?.kind === "iframe" ? youtubePoster(source.src) : null));
-
-  useOpening(frame);
-
-  const src = source?.kind === "iframe" ? `${source.src}${source.src.includes("?") ? "&" : "?"}autoplay=1` : source?.src;
-
+function Poster({ src, title, onPlay }: { src: string | null; title: string; onPlay: () => void }) {
+  const [img, setImg] = useState(src);
   return (
-    <div ref={frame} className="kf-reel-frame" style={{ ["--r" as string]: ratio }}>
-      <div className="kf-reel-clip">
-        {on && source ? (
-          source.kind === "iframe" ? (
-            <iframe src={src} title={title} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
-          ) : (
-            <video src={src} title={title} controls autoPlay playsInline />
-          )
-        ) : (
-          <button type="button" className="kf-reel-play" onClick={() => source && setOn(true)} disabled={!source} data-cursor={source ? "Play" : ""} aria-label={source ? `Play ${title}` : title}>
-            {img ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={img}
-                alt=""
-                onError={() => setImg((cur) => (cur?.includes("maxresdefault") ? cur.replace("maxresdefault", "hqdefault") : null))}
-              />
-            ) : (
-              <span className="kf-reel-blank" />
-            )}
-            <span className="kf-reel-meta">
-              <span>{label}</span>
-              <span>{title}</span>
-            </span>
-            {source && (
-              <span className="kf-reel-btn" aria-hidden="true">
-                <svg viewBox="0 0 12 12">
-                  <path d="M3 1.5v9l7.5-4.5z" />
-                </svg>
-                Play reel
-              </span>
-            )}
-          </button>
+    <div className="kf-reel">
+      <button type="button" className="kf-reel-frame kf-reel-poster" onClick={onPlay} aria-label={`Play ${title}`}>
+        {img && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={img} alt="" onError={() => setImg((cur) => (cur?.includes("maxresdefault") ? cur.replace("maxresdefault", "hqdefault") : null))} />
         )}
+        <span className="kf-reel-chip">Play reel</span>
+      </button>
+      <div className="kf-reel-cap">
+        <span>{title}</span>
+        <button type="button" className="kf-link" onClick={onPlay}>
+          Play with sound
+        </button>
       </div>
     </div>
   );
 }
 
-/** How long each shot holds in the auto reel, in seconds. */
-const SHOT = 2.8;
-
-/**
- * The auto reel, for editors without a showreel link: their own work cut
- * into one. Each piece holds for a few seconds and the next wipes in through
- * the site's curve; wide work fills the frame and vertical or square work
- * sits centred at its real ratio inside the comp's safe guides. Uploaded
- * videos play muted in their slot; everything else plays as its poster.
- * Under the frame, the edit itself: one clip per piece, a playhead, and a
- * pause button. It never runs off screen, and reduced motion holds the cut.
- */
-export function KfMontage({ items, title, label }: { items: WorkItem[]; title: string; label: string }) {
-  const root = useRef<HTMLDivElement>(null);
-  useOpening(root);
-  const fills = useRef<(HTMLSpanElement | null)[]>([]);
+function Cut({ shots, title, onFull }: { shots: WorkItem[]; title: string; onFull: (() => void) | null }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const fill = useRef<HTMLSpanElement>(null);
   const vids = useRef<(HTMLVideoElement | null)[]>([]);
-  const tc = useRef<HTMLSpanElement>(null);
-  const st = useRef({ t: 0, cur: 0, playing: true });
-  const shown = useRef(-1);
+  const st = useRef({ t: 0, cur: 0 });
+  const prev = useRef(0);
+  const n = shots.length;
   const [cur, setCur] = useState(0);
-  const [prev, setPrev] = useState<number | null>(null);
-  // Reduced motion holds the cut until the visitor presses play.
-  const still = useMedia("(prefers-reduced-motion: reduce)");
-  const [choice, setChoice] = useState<boolean | null>(null);
-  const playing = choice ?? !still;
+  // Shots whose files may load: the one on screen and the next; once loaded, a file stays.
+  const [loaded, setLoaded] = useState(() => new Set([0, 1 % n]));
   const [near, setNear] = useState(false);
-  const n = items.length;
+  const [seen, setSeen] = useState(false);
+  const still = useMedia("(prefers-reduced-motion: reduce)");
+  const sd = useSaveData();
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const playing = choice ?? (!still && !sd);
+  // With Save-Data the files load only once the visitor presses Play; posters until then.
+  const files = near && (!sd || choice !== null);
+  const [yielded, setYielded] = useState(false);
+  const [held, setHeld] = useState(false);
+  const run = playing && seen && !yielded && !held;
+  // What the button says: a cut a tile has paused offers Play, not Pause.
+  const going = playing && !yielded;
 
   const go = useCallback(
     (i: number) => {
       const s = st.current;
-      const next = ((i % n) + n) % n;
       s.t = 0;
+      const next = ((i % n) + n) % n;
       if (next === s.cur) return;
-      setPrev(s.cur);
       s.cur = next;
       setCur(next);
+      setLoaded((l) => (l.has((next + 1) % n) ? l : new Set([...l, (next + 1) % n])));
     },
     [n],
   );
 
+  // Load nothing until the reel is close to the screen, and play only while it's on screen.
   useEffect(() => {
-    const el = root.current!;
-    const s = st.current;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "400px 0px" });
-    io.observe(el);
-    let last = 0;
-    const stop = visibleLoop(el, (now) => {
-      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
-      last = now;
-      if (s.playing) s.t += dt;
-      if (s.t >= SHOT) go(s.cur + 1);
-      const f = fills.current[s.cur];
-      if (f) f.style.transform = `scaleX(${Math.min(1, s.t / SHOT).toFixed(4)})`;
-      if (tc.current) tc.current.textContent = timecode(s.cur * SHOT + s.t);
-    });
+    const near = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "600px 0px" });
+    const seen = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.25 });
+    near.observe(frame.current!);
+    seen.observe(frame.current!);
     return () => {
-      io.disconnect();
-      stop();
-      last = 0;
+      near.disconnect();
+      seen.disconnect();
     };
-  }, [go]);
+  }, []);
 
-  // Only the shot on screen plays; the rest wait at their first frame.
+  // One video at a time on phones: a tile that takes the claim pauses the cut until it gives it back.
   useEffect(() => {
-    st.current.playing = playing;
+    if (matchMedia(FINE).matches) return;
+    return onClaim(() => setYielded(holder() !== null && holder() !== "reel"));
+  }, []);
+
+  // The clock: runs only while the cut plays (and visibleLoop keeps it to the screen), and cuts at 72 frames.
+  useEffect(() => {
+    const s = st.current;
+    const paint = () => fill.current && (fill.current.style.transform = `scaleX(${clamp(s.t / SHOT).toFixed(4)})`);
+    if (!run) return void paint();
+    let last = 0;
+    return visibleLoop(frame.current!, (now) => {
+      const dt = last ? Math.min(100, now - last) : 0;
+      last = now;
+      s.t += dt;
+      if (s.t >= SHOT) go(s.cur + 1);
+      paint();
+    });
+  }, [go, run]);
+
+  // Only the shot on screen plays. The one cut away from goes back to its cue point for next time round.
+  useEffect(() => {
+    if (run && !matchMedia(FINE).matches) claim("reel");
+    const was = vids.current[prev.current];
+    if (prev.current !== cur && was) {
+      was.pause();
+      if (was.readyState >= 1) was.currentTime = startAt(was.duration);
+    }
+    prev.current = cur;
     vids.current.forEach((v, i) => {
       if (!v) return;
-      if (i === cur && playing) {
-        // A new shot starts from its top; resuming after a pause carries on.
-        if (shown.current !== cur) v.currentTime = 0;
-        v.play().catch(() => {});
-      } else v.pause();
+      if (i === cur && run) v.play().catch(() => {});
+      else v.pause();
     });
-    shown.current = cur;
-    fills.current.forEach((f, i) => f && i !== cur && (f.style.transform = i < cur ? "scaleX(1)" : "scaleX(0)"));
-  }, [cur, playing]);
+  }, [cur, run, files, loaded]);
 
-  const toggle = () => setChoice(!playing);
-  const onKey = (e: RKeyboardEvent) => {
-    if (e.key === "ArrowRight") go(st.current.cur + 1);
-    else if (e.key === "ArrowLeft") go(st.current.cur - 1);
-    else return;
-    e.preventDefault();
-  };
-
-  const shot = items[cur];
+  const shot = shots[cur];
   return (
-    <div ref={root} className="kf-reel-frame kf-mont" style={{ ["--r" as string]: 16 / 9 }} onKeyDown={onKey}>
-      <div className="kf-reel-clip kf-mont-frame">
-        {items.map((it, i) => (
-          <Link
-            key={it.id}
-            href={it.href}
-            className={`kf-mont-shot${i === cur ? " is-on" : i === prev ? " was" : ""}`}
-            data-shape={Math.abs(it.ratio - 16 / 9) < 0.2 ? "fill" : it.ratio > 16 / 9 ? "wide" : "narrow"}
-            style={{ ["--r" as string]: it.ratio, ["--d" as string]: `${SHOT}s` }}
-            aria-hidden={i !== cur}
-            tabIndex={i === cur ? 0 : -1}
-            aria-label={`Open ${it.title}`}
-            data-cursor="Open"
-          >
-            <span className="kf-mont-media">
-              {it.video ? (
-                <video ref={(v) => void (vids.current[i] = v)} src={near ? it.video : undefined} poster={it.thumb ?? undefined} muted loop playsInline preload="none" />
-              ) : it.thumb ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={near || i === 0 ? it.thumb : undefined} alt="" decoding="async" />
-              ) : null}
-            </span>
+    <div
+      className="kf-reel"
+      // Focus on a shot or the caption holds the cut, so the focused link doesn't cut away under it.
+      onFocus={(e) => setHeld(!e.target.closest(".kf-reel-ctl"))}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setHeld(false)}
+    >
+      <div ref={frame} className="kf-reel-frame kf-reel-cut">
+        {shots.map((it, i) => (
+          <Link key={it.id} href={it.href} className={`kf-reel-shot${i === cur ? " is-on" : ""}`} tabIndex={i === cur ? 0 : -1} aria-hidden={i !== cur} aria-label={`Open ${it.title}`}>
+            <video
+              ref={(v) => void (vids.current[i] = v)}
+              src={files && loaded.has(i) ? (it.video ?? undefined) : undefined}
+              poster={near && loaded.has(i) ? (it.thumb ?? undefined) : undefined}
+              onLoadedMetadata={(e) => (e.currentTarget.currentTime = startAt(e.currentTarget.duration))}
+              muted
+              playsInline
+              preload="auto"
+              loop={n === 1}
+            />
           </Link>
         ))}
-        <span className="kf-reel-meta kf-mont-meta" aria-hidden="true">
-          <span>{label}</span>
-          <span>{title}</span>
-        </span>
-        <span className="kf-mont-now" aria-live="polite">
-          <span>{String(cur + 1).padStart(2, "0")}</span> {shot.title}
-          {shot.category && <em>{shot.category}</em>}
+        <span className="kf-reel-time" aria-hidden="true">
+          <span ref={fill} />
         </span>
       </div>
-      <div className="kf-mont-tl">
-        <button type="button" className="kf-tl-play" onClick={toggle} aria-label={playing ? "Pause the reel" : "Play the reel"} data-cursor={playing ? "Pause" : "Play"}>
-          {playing ? (
-            <svg viewBox="0 0 12 12" aria-hidden="true">
-              <rect x="2" y="1.5" width="2.6" height="9" />
-              <rect x="7.4" y="1.5" width="2.6" height="9" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 12 12" aria-hidden="true">
-              <path d="M3 1.5v9l7.5-4.5z" />
-            </svg>
+      <div className="kf-reel-cap">
+        <Link href={shot.href} className="kf-reel-now">
+          <span className="kf-mu">{pad(shot.n)}</span> {shot.title}
+          {shot.client && <span className="kf-mu"> for {shot.client}</span>}
+        </Link>
+        <span className="kf-reel-ctl">
+          <button
+            type="button"
+            className="kf-link"
+            onClick={() => {
+              // Play on a phone takes the claim back from the tile that paused the cut.
+              if (!going && !matchMedia(FINE).matches) claim("reel");
+              setChoice(!going);
+            }}
+            aria-label={going ? `Pause ${title}` : `Play ${title}`}
+          >
+            {going ? "Pause" : "Play"}
+          </button>
+          {onFull && (
+            <button type="button" className="kf-link" onClick={onFull}>
+              Play with sound
+            </button>
           )}
-        </button>
-        <ol className="kf-mont-clips">
-          {items.map((it, i) => (
-            <li key={it.id} className={i === cur ? "is-on" : undefined}>
-              <button type="button" aria-current={i === cur ? "true" : undefined} onClick={() => go(i)} data-cursor="Cut">
-                <span className="kf-mont-fill" ref={(el) => void (fills.current[i] = el)} aria-hidden="true" />
-                <span className="kf-mont-n">{String(i + 1).padStart(2, "0")}</span>
-                <span className="kf-mont-t">{it.title}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-        <span ref={tc} className="kf-tl-tc">
-          00:00:00:00
         </span>
       </div>
     </div>

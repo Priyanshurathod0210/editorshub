@@ -6,7 +6,8 @@ import { FileVideo } from "./file-video";
 export function embedFor(url: string | null | undefined): { kind: "iframe" | "video"; src: string } | null {
   if (!url) return null;
   try {
-    const u = new URL(url);
+    // A root-relative path (a file shipped with the app, like the sample sites' videos) resolves against a dummy origin.
+    const u = new URL(url, "https://local.invalid");
     const host = u.hostname.replace(/^www\./, "");
     if (host === "youtu.be") return { kind: "iframe", src: `https://www.youtube-nocookie.com/embed/${u.pathname.slice(1)}?rel=0&modestbranding=1` };
     if (host.endsWith("youtube.com")) {

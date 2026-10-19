@@ -1,209 +1,155 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { follower, reducedMotion, visibleLoop } from "../motion-utils";
-import { CurveGlyph, GraphEditor } from "./graph-editor";
-import { curveStore } from "./ease";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { DEFAULT_PRESET, PRESETS, bezier, quantize, timing } from "./ease";
 
 type NavLink = { href: string; label: string };
 
 /**
- * Header: the editor's mark, the section links, and a small live drawing of
- * the site's easing curve that opens the graph editor from anywhere. On
- * phones the links fold into a full-screen menu.
+ * The header: one row on the grid. Name (columns 1 to 3; on the home page
+ * it stays empty until the big name docks into it), location, availability
+ * and the links. Phones get "Menu", a full-screen sheet revealed from the
+ * top in 9 frames. The sheet is a sibling of the bar, not a child, so
+ * nothing on the bar can ever clip it.
  */
-export function KfHeader({ name, home, links, email, availability }: { name: string; home: string; links: NavLink[]; email?: string | null; availability?: string }) {
-  const [menu, setMenu] = useState(false);
-  const [curve, setCurve] = useState(false);
-  const pop = useRef<HTMLDivElement>(null);
-  const curveBtn = useRef<HTMLButtonElement>(null);
-  const menuBtn = useRef<HTMLButtonElement>(null);
+export function KfHeader({ name, home, location, availability, links, email, socials }: { name: string; home: string; location: string | null; availability?: string; links: NavLink[]; email: string | null; socials: { label: string; url: string }[] }) {
+  const [open, setOpen] = useState(false);
+  const ground = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
 
-  // Escape and outside clicks close whichever panel is open; focus returns to its button.
+  // <html> can't inherit the palette set on .tpl-kf, so the ground is copied up: overscroll and the
+  // canvas match the page, and a dark ground gets dark scrollbars. Every render, so a palette switch lands.
   useEffect(() => {
-    if (!menu && !curve) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (curve) {
-        setCurve(false);
-        curveBtn.current?.focus();
-      }
-      if (menu) {
-        setMenu(false);
-        menuBtn.current?.focus();
-      }
-    };
-    const onDown = (e: PointerEvent) => {
-      if (curve && pop.current && !pop.current.contains(e.target as Node) && !curveBtn.current?.contains(e.target as Node)) setCurve(false);
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
+    const html = document.documentElement;
+    const bg = getComputedStyle(ground.current!).backgroundColor;
+    const [r, g, b] = (bg.match(/\d+/g) ?? []).map(Number);
+    const was = { bg: html.style.backgroundColor, scheme: html.style.colorScheme };
+    html.style.backgroundColor = bg;
+    if (r + g + b < 384) html.style.colorScheme = "dark";
     return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
+      html.style.backgroundColor = was.bg;
+      html.style.colorScheme = was.scheme;
     };
-  }, [menu, curve]);
+  });
 
   useEffect(() => {
-    document.documentElement.classList.toggle("kf-locked", menu);
-    return () => document.documentElement.classList.remove("kf-locked");
-  }, [menu]);
+    if (!open) return;
+    const html = document.documentElement;
+    const was = html.style.overflow;
+    html.style.overflow = "hidden";
+    // The sheet covers the page, so the page leaves the tab order and the accessibility tree; the bar and its Close stay.
+    const page = sheet.current!.parentElement!.querySelectorAll<HTMLElement>(":scope > main, :scope > footer");
+    page.forEach((el) => (el.inert = true));
+    sheet.current?.querySelector<HTMLElement>("a")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        button.current?.focus();
+      }
+    };
+    // The sheet and its button are phone only: turning the phone past the breakpoint hides both, so it closes too.
+    const wide = matchMedia("(min-width: 640px)");
+    const onWide = () => wide.matches && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    wide.addEventListener("change", onWide);
+    return () => {
+      html.style.overflow = was;
+      page.forEach((el) => (el.inert = false));
+      document.removeEventListener("keydown", onKey);
+      wide.removeEventListener("change", onWide);
+    };
+  }, [open]);
 
-  // The menu sits beside the bar, not inside it: the bar's backdrop blur would
-  // make it the containing block for a fixed child and shrink the menu to its height.
   return (
     <>
-      <header className="kf-bar">
-        <Link href={home} className="kf-mark" data-cursor="Home">
-          <i aria-hidden="true" />
-          <span>{name}</span>
+      <div ref={ground} className="kf-hd-bg" aria-hidden="true" />
+      <header className="kf-hd kf-g">
+        <Link href={home} className="kf-hd-name" aria-label={`${name}, home`}>
+          <span className="kf-hd-name-t">{name}</span>
         </Link>
-        <nav className="kf-nav" aria-label="Sections">
+        {location && <span className="kf-hd-loc">{location}</span>}
+        {availability && (
+          <span className="kf-hd-av">
+            <i className="kf-dot" aria-hidden="true" />
+            {availability}
+          </span>
+        )}
+        <nav className="kf-hd-nav" aria-label="Main">
           {links.map((l) => (
             <Link key={l.href} href={l.href}>
               {l.label}
             </Link>
           ))}
         </nav>
-        <div className="kf-bar-tools">
-          <button
-            ref={curveBtn}
-            type="button"
-            className="kf-curve-btn"
-            aria-expanded={curve}
-            aria-controls="kf-curve-pop"
-            aria-label="Open the graph editor"
-            onClick={() => setCurve((v) => !v)}
-            data-cursor="Ease"
-          >
-            <CurveGlyph />
-          </button>
-          <button ref={menuBtn} type="button" className="kf-menu-btn" aria-expanded={menu} aria-controls="kf-menu" onClick={() => setMenu((v) => !v)}>
-            {menu ? "Close" : "Menu"}
-          </button>
-        </div>
-        <div ref={pop} id="kf-curve-pop" className="kf-curve-pop" hidden={!curve} role="dialog" aria-label="Graph editor">
-          {curve && <GraphEditor idBase="kf-pop-ge" compact />}
-        </div>
+        <button ref={button} type="button" className="kf-hd-menu" aria-expanded={open} aria-controls="kf-menu" onClick={() => setOpen(!open)}>
+          {open ? "Close" : "Menu"}
+        </button>
       </header>
-      <div id="kf-menu" className={`kf-menu ${menu ? "is-open" : ""}`} hidden={!menu}>
-        <nav aria-label="Menu">
+      <div ref={sheet} id="kf-menu" className="kf-menu" data-open={open} inert={!open} aria-label="Menu" role="dialog">
+        <nav className="kf-menu-links" aria-label="Main">
           {links.map((l, i) => (
-            <Link key={l.href} href={l.href} onClick={() => setMenu(false)} style={{ ["--i" as string]: i }}>
-              <span>{String(i + 1).padStart(2, "0")}</span>
+            <Link key={l.href} href={l.href} onClick={() => setOpen(false)} style={{ ["--i" as string]: i }}>
               {l.label}
             </Link>
           ))}
         </nav>
-        {(email || availability) && (
-          <p className="kf-menu-foot">
-            {availability && <span>{availability}</span>}
-            {email && <a href={`mailto:${email}`}>{email}</a>}
-          </p>
-        )}
+        <div className="kf-menu-foot">
+          {availability && (
+            <span>
+              <i className="kf-dot" aria-hidden="true" />
+              {availability}
+            </span>
+          )}
+          {email && <a href={`mailto:${email}`}>{email}</a>}
+          {socials.map((s) => (
+            <a key={s.url} href={s.url} target="_blank" rel="noreferrer">
+              {s.label}
+            </a>
+          ))}
+        </div>
       </div>
     </>
   );
 }
 
+const W = 152;
+
+/** Where the 13 frames of a 12 frame move land under a preset: an animator's spacing chart. */
+function ticks(key: string) {
+  const p = PRESETS.find((x) => x.key === key) ?? DEFAULT_PRESET;
+  const f = bezier(p.curve);
+  return Array.from({ length: 13 }, (_, i) => f(p.twos ? quantize(i / 12, 12) : i / 12) * W);
+}
+
 /**
- * The cursor: an anchor-point crosshair that tracks the pointer exactly,
- * and a ring that follows on a spring and opens into a label over anything
- * marked data-cursor ("Open", "Play", "Drag"). Over the hero it also reads
- * out the pointer's position like a layer's transform. Desktop mice only;
- * touch screens and text fields keep the system cursor.
+ * The footer's Timing control: the site's one curve drawn as a spacing
+ * chart (ticks bunch where the motion slows). Clicking moves to the next
+ * preset; the ticks re-space on the new curve and everything on the site
+ * moves that way from then on, for the rest of the visit.
  */
-export function KfCursor() {
-  const dot = useRef<HTMLDivElement>(null);
-  const ring = useRef<HTMLDivElement>(null);
-  const label = useRef<HTMLSpanElement>(null);
-  const coords = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const root = dot.current!.closest<HTMLElement>(".tpl-kf");
-    if (!root) return;
-    const still = reducedMotion();
-    const fx = follower(-100, 260),
-      fy = follower(-100, 260),
-      fs = follower(0, 200);
-    let x = -100,
-      y = -100,
-      size = 0,
-      shown = false,
-      text = "",
-      coordsOn = false,
-      hasRing = false;
-    let inField = false;
-
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      x = e.clientX;
-      y = e.clientY;
-      if (!shown) {
-        shown = true;
-        root.classList.add("kf-has-cursor");
-        fx.jump(x);
-        fy.jump(y);
-      }
-      const t = e.target as Element;
-      inField = !!t.closest("input, textarea, select, iframe, video");
-      const c = t.closest<HTMLElement>("[data-cursor]");
-      const next = c?.dataset.cursor ?? "";
-      hasRing = !!c && !inField;
-      if (next !== text) {
-        text = next;
-        if (label.current) label.current.textContent = next;
-      }
-      coordsOn = !!t.closest("[data-kf-coords]") && !c?.dataset.cursor;
-      dot.current!.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      if (coords.current && coordsOn) coords.current.textContent = `X ${String(Math.round(x)).padStart(4, "0")}  Y ${String(Math.round(y)).padStart(4, "0")}`;
-      root.classList.toggle("kf-cursor-field", inField);
-      root.classList.toggle("kf-cursor-coords", coordsOn);
-    };
-    const onLeave = () => {
-      shown = false;
-      root.classList.remove("kf-has-cursor");
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    document.documentElement.addEventListener("pointerleave", onLeave);
-
-    let prev = performance.now();
-    const stop = visibleLoop(root, (now) => {
-      const dt = Math.min(0.05, (now - prev) / 1000);
-      prev = now;
-      fx.set(x);
-      fy.set(y);
-      fs.set(hasRing ? (text ? 1 : 0.55) : 0);
-      const rx = still ? x : fx.step(dt),
-        ry = still ? y : fy.step(dt);
-      size = still ? (hasRing ? 1 : 0) : fs.step(dt);
-      // The ring grows through the visitor's curve rather than linearly.
-      const s = Math.max(0, size);
-      ring.current!.style.transform = `translate3d(${rx}px, ${ry}px, 0) scale(${(0.18 + curveStore.ease(Math.min(1, s)) * 0.82).toFixed(3)})`;
-      ring.current!.style.opacity = String(Math.min(1, s * 1.6).toFixed(2));
-    });
-    return () => {
-      stop();
-      window.removeEventListener("pointermove", onMove);
-      document.documentElement.removeEventListener("pointerleave", onLeave);
-      root.classList.remove("kf-has-cursor", "kf-cursor-field", "kf-cursor-coords");
-    };
-  }, []);
-
+export function KfTiming() {
+  const p = useSyncExternalStore(timing.subscribe, timing.get, () => DEFAULT_PRESET);
+  // A page that just mounted takes the curve chosen earlier in the visit.
+  useEffect(() => timing.paint(), []);
+  const xs = ticks(p.key);
+  const next = () => {
+    const i = PRESETS.findIndex((x) => x.key === p.key);
+    timing.set(PRESETS[(i + 1) % PRESETS.length].key);
+  };
   return (
-    <div className="kf-cursor" aria-hidden="true">
-      <div ref={ring} className="kf-cursor-ring">
-        <span ref={label} />
-      </div>
-      <div ref={dot} className="kf-cursor-dot">
-        <svg viewBox="0 0 22 22">
-          <circle cx="11" cy="11" r="4" />
-          <path d="M11 0v7M11 15v7M0 11h7M15 11h7" />
-        </svg>
-        <span ref={coords} className="kf-cursor-xy" />
-      </div>
-    </div>
+    <button type="button" className="kf-timing" onClick={next} aria-label={`Timing: ${p.name}. Change how everything on this site moves.`}>
+      <span className="kf-mu">Timing</span>
+      <svg viewBox={`0 0 ${W + 16} 14`} width={W + 16} height="14" aria-hidden="true">
+        <line x1="0.5" x2={W + 0.5} y1="7" y2="7" className="kf-timing-base" />
+        {xs.map((x, i) => (
+          <line key={i} x1="0.5" x2="0.5" y1={i === 0 || i === 12 ? 1 : 4} y2={i === 0 || i === 12 ? 13 : 10} style={{ transform: `translateX(${x.toFixed(2)}px)` }} />
+        ))}
+      </svg>
+      <span className="kf-timing-name" aria-live="polite">
+        {p.name}
+      </span>
+    </button>
   );
 }
