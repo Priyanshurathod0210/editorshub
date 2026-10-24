@@ -639,3 +639,32 @@ Built:
 - `templates/` (Priyanshu's own template sources) is left out of lint and the test run.
 
 Decided: D-40.
+
+## 2026-10-24 · Daydream: Template 1, rebuilt as ours
+
+Priyanshu's Template 1 ("The Editor's Desk") joins Dailie as **Daydream**. He chose to keep
+everything as it is, with the copied parts replaced (D-41).
+
+Built:
+- `frontend/templates/daydream/`: a desk floating in a peach sky. Every object on the desk shows a
+  note on hover and does something on click (copy the email, open the newest film, a small pop-up).
+  Scrolling pins the stage and dives the camera into the laptop: the screen is mapped with a
+  projective transform (`geometry.ts`), and the editing screen on it turns into the selected work,
+  which then slides sideways while a paper plane follows a dotted line.
+- Also on the desk (the rest of the projects), The path so far (pinned sideways panels, outlined
+  years, a year scrubber), About (his drawn editor whose eyes follow the cursor and blink, tags, a
+  game of catching editing notes from floating bubbles, three cards, chips, a barbell card that
+  loads plate by plate), and Contact (the sky follows the visitor's time of day; pull the paper
+  plane back in the slingshot and land it in the mailbox to copy the email; Enter on the plane
+  throws a perfect one). Typing "hire" opens a one-card summary.
+- Case pages read the project description as an opening plus "## " beats: the film with numbers
+  on its lower edge, In short, then the beats with a map of the acts and a plane that flies down it
+  as you read, and the next case.
+- Settings for every word, toggle and list (desk notes, milestones, editing notes, steps, sky, CV
+  upload as PDF or link). New field kinds: `select`, and `link` with an optional PDF upload
+  (upload purpose `site-file`, 10 MB).
+- Phones and reduced motion get the same content as a plain scroll: no pinning, swipeable cards,
+  stacked milestones. Hand-rolled wheel smoothing and the custom cursor only run with a mouse.
+
+Waiting on: the 13 redrawn pictures. Until they arrive the art folder holds local stand-ins that
+are not committed; the screen corners, hotspots and mailbox in `scene.ts` get calibrated to them.

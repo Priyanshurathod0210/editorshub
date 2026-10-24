@@ -23,6 +23,8 @@ const PURPOSES = {
   // Public and played as uploaded, so videos stay small.
   "site-image": { bucket: "public-assets", types: /^image\/(png|jpe?g|webp|gif)$/, max: 12 << 20 },
   "site-video": { bucket: "public-assets", types: /^video\/(mp4|webm)$/, max: 100 << 20 },
+  // A CV or one-sheet a template links to.
+  "site-file": { bucket: "public-assets", types: /^application\/pdf$/, max: 10 << 20 },
   // A portfolio video's original. It stays private; the worker turns it into
   // a web copy that the site plays (see backend/worker).
   "work-video": { bucket: "masters", types: /^video\/(mp4|quicktime|webm|x-matroska|x-m4v)$/, max: 10 * GB },

@@ -7,7 +7,7 @@ import { multipartUpload, singleUpload, UploadRestart } from "@/lib/multipart-up
 import { Icon } from "@/components/icons/icon";
 import "@/app/dashboard/site/site.css";
 
-export type Purpose = "avatar" | "thumbnail" | "cover" | "site-image" | "site-video" | "shop-file" | "master" | "work-video" | "payout-qr";
+export type Purpose = "avatar" | "thumbnail" | "cover" | "site-image" | "site-video" | "site-file" | "shop-file" | "master" | "work-video" | "payout-qr";
 export type Uploaded = { path: string; publicUrl: string | null; size: number; name: string };
 
 /** What /api/uploads/sign hands back (see backend/src/storage/driver.ts UploadPlan). */

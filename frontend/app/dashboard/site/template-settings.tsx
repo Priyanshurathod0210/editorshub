@@ -193,6 +193,23 @@ function ScalarEditor({ f, value, onChange, palette, all }: { f: ItemField; valu
       const list = Array.isArray(value) ? value : [];
       return <ImagesEditor f={f} list={list} onChange={onChange} />;
     }
+    case "link": {
+      const v = typeof value === "string" ? value : "";
+      return (
+        <div>
+          <label className="label" htmlFor={id}>
+            {f.label}
+          </label>
+          <input id={id} className="input" type="url" value={v} placeholder={f.placeholder ?? "https://"} onChange={(e) => onChange(e.target.value.trim() || null)} />
+          {f.pdf && (
+            <div className="mt-2">
+              <FileUpload purpose="site-file" accept="application/pdf" label="Upload a PDF" emptyHint="PDF, up to 10 MB" onChange={(u) => u && onChange(u)} />
+            </div>
+          )}
+          {f.hint && <p className="hint">{f.hint}</p>}
+        </div>
+      );
+    }
     case "video": {
       const v = typeof value === "string" ? value : "";
       return (

@@ -18,7 +18,9 @@ export type ImageField = Base & { kind: "image"; default: string | null };
 export type ImagesField = Base & { kind: "images"; default: string[]; max: number };
 /** A YouTube, Vimeo or direct video link. */
 export type VideoField = Base & { kind: "video"; default: string | null };
-export type ItemField = TextField | ToggleField | SelectField | ColorField | ImageField | ImagesField | VideoField;
+/** A web address, or an uploaded PDF (a CV) when `pdf` is set. */
+export type LinkField = Base & { kind: "link"; default: string | null; pdf?: boolean; placeholder?: string };
+export type ItemField = TextField | ToggleField | SelectField | ColorField | ImageField | ImagesField | VideoField | LinkField;
 /** A repeatable set of fields (a list of quotes, slides, cards). */
 export type ListField = Base & { kind: "list"; item: string; max: number; fields: ItemField[]; default: Item[] };
 export type Field = ItemField | ListField;
@@ -92,6 +94,7 @@ function scalar(v: unknown, f: ItemField): Scalar | undefined {
       return v === null ? null : typeof v === "string" && HEX.test(v) ? v.toLowerCase() : undefined;
     case "image":
     case "video":
+    case "link":
       return v === null || v === "" ? null : (safeLink(v) ?? undefined);
     case "images":
       return Array.isArray(v) ? v.map((x) => safeLink(x)).filter((x): x is string => !!x).slice(0, f.max) : undefined;
@@ -203,3 +206,4 @@ export function contrast(a: string, b: string) {
 export const txt = (key: string, label: string, def: string, max: number, more: Partial<TextField> = {}): TextField => ({ kind: "text", key, label, default: def, max, ...more });
 export const toggle = (key: string, label: string, def = true, hint?: string): ToggleField => ({ kind: "toggle", key, label, default: def, hint });
 export const image = (key: string, label: string, hint?: string, def: string | null = null): ImageField => ({ kind: "image", key, label, hint, default: def });
+export const select = (key: string, label: string, def: string, options: [value: string, label: string][], hint?: string): SelectField => ({ kind: "select", key, label, default: def, hint, options: options.map(([value, label]) => ({ value, label })) });

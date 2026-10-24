@@ -9,6 +9,7 @@ import { TIMECODE_SETTINGS } from "./timecode/settings";
 import { CONTACT_SHEET_SETTINGS } from "./contact-sheet/settings";
 import { BROADCAST_SETTINGS } from "./broadcast/settings";
 import { KEYFRAME_SETTINGS } from "./keyframe/settings";
+import { DAYDREAM_SETTINGS } from "./daydream/settings";
 
 export type Palette = { key: string; name: string; bg: string; fg: string; accent: string; muted: string; line: string };
 export type DisplayFace = { key: string; name: string };
@@ -95,6 +96,23 @@ export const TEMPLATES: TemplateMeta[] = [
     ],
     settings: KEYFRAME_SETTINGS,
     aliases: { comp: "night", plate: "paper", klein: "paper", gothic: "archivo", anybody: "archivo" },
+  },
+  {
+    key: "daydream",
+    name: "Daydream",
+    tagline: "Your desk, floating in a peach sky.",
+    description:
+      "A painted desk in the clouds where every object says something. Scroll and the camera dives into the laptop, whose screen turns into your selected work. Then your path year by year, an About with a drawn editor who watches the cursor, and a paper plane visitors throw into your mailbox.",
+    palettes: [
+      { key: "peach", name: "Peach", bg: "#fbe6d9", fg: "#2b3236", accent: "#e0774f", muted: "#6f6a66", line: "#ecd2c2" },
+      { key: "rose", name: "Rose", bg: "#f8e1e1", fg: "#2f2a33", accent: "#d4566a", muted: "#74656b", line: "#ebc9cb" },
+      { key: "sand", name: "Sand", bg: "#f3e9d8", fg: "#2c2a25", accent: "#c8742c", muted: "#6e675b", line: "#e2d3bb" },
+    ],
+    displays: [
+      { key: "instrument", name: "Instrument Sans" },
+      { key: "fraunces", name: "Fraunces" },
+    ],
+    settings: DAYDREAM_SETTINGS,
   },
 ];
 

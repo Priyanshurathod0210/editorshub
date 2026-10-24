@@ -1,6 +1,7 @@
 import type { Editor, PortfolioProject, Testimonial } from "@backend/db/types";
 import { resolveTheme } from "./registry";
 import type { SiteData } from "./types";
+import { DAYDREAM_PROFILE, DAYDREAM_PROJECTS, DAYDREAM_SETTINGS_SAMPLE, DAYDREAM_TESTIMONIALS } from "./daydream/sample";
 import { KEYFRAME_PROFILE, KEYFRAME_PROJECTS, KEYFRAME_TESTIMONIALS } from "./keyframe/sample";
 
 /**
@@ -105,6 +106,12 @@ export function demoSite(templateKey: string, palette?: string, display?: string
   if (templateKey === "keyframe") {
     const k = { ...editor, ...KEYFRAME_PROFILE };
     return { editor: k, projects: KEYFRAME_PROJECTS, testimonials: KEYFRAME_TESTIMONIALS, products: [], ...t, base: `/demo/${templateKey}`, preview: true };
+  }
+  // Daydream's sample is Template 1's fictional editor, with Priyanshu's own stills and films.
+  if (templateKey === "daydream") {
+    const d = { ...editor, ...DAYDREAM_PROFILE };
+    const dt = resolveTheme(templateKey, { palette, display }, DAYDREAM_SETTINGS_SAMPLE);
+    return { editor: d, projects: DAYDREAM_PROJECTS, testimonials: DAYDREAM_TESTIMONIALS, products: [], ...dt, base: `/demo/${templateKey}`, preview: true };
   }
   return { editor, projects: DEMO_PROJECTS, testimonials: DEMO_TESTIMONIALS, products: [], ...t, base: `/demo/${templateKey}`, preview: true };
 }
