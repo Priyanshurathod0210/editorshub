@@ -26,28 +26,34 @@ export const DESK = {
   h: 1024,
   /** The laptop screen's corners: the work section is drawn into them. */
   screen: [
-    [651, 262],
-    [957, 262],
-    [951, 452],
-    [657, 452],
+    [620, 75],
+    [915, 75],
+    [914, 254],
+    [620, 254],
   ] as Quad,
   /** Hover boxes [x, y, w, h], in the order they are named in settings. */
   objects: {
-    laptop: [630, 240, 350, 260],
-    plane: [180, 210, 150, 90],
-    coffee: [380, 430, 120, 140],
-    plant: [500, 360, 110, 160],
-    notebook: [560, 640, 300, 150],
-    keyboard: [660, 510, 300, 110],
-    headphones: [1010, 480, 170, 150],
-    reel: [1120, 640, 150, 200],
+    laptop: [586, 60, 358, 280],
+    plane: [330, 345, 205, 100],
+    coffee: [362, 262, 156, 82],
+    plant: [280, 36, 300, 222],
+    notebook: [930, 330, 330, 120],
+    keyboard: [560, 344, 340, 80],
+    headphones: [996, 210, 228, 130],
+    reel: [1200, 480, 160, 200],
   } satisfies Record<DeskObject, [number, number, number, number]>,
 };
 
 export const SKY = `${ART}/sky.webp`;
 export const CONTACT_SKY = { day: `${ART}/contact-day.webp`, dusk: `${ART}/contact-dusk.webp`, night: `${ART}/contact-night.webp` };
-/** Where the mailbox stands in the contact skies, as a fraction of the picture. */
-export const MAILBOX = { x: 0.69, y: 0.6, r: 0.07 };
+/** Where the mailbox stands in each contact sky, as a fraction of the picture. */
+export const MAILBOX = {
+  day: { x: 0.77, y: 0.5, r: 0.055 },
+  dusk: { x: 0.76, y: 0.545, r: 0.05 },
+  night: { x: 0.778, y: 0.615, r: 0.055 },
+};
+/** The slingshot's two rings and the rest point between them, as a fraction of its picture. */
+export const SLING = { l: { x: 0.231, y: 0.135 }, r: { x: 0.737, y: 0.135 }, rest: { x: 0.484, y: 0.26 } };
 export const PAPER_PLANE = `${ART}/paper-plane.webp`;
 export const SLINGSHOT = `${ART}/slingshot.webp`;
 export const BUBBLE = `${ART}/bubble.webp`;

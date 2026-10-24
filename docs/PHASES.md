@@ -666,5 +666,11 @@ Built:
 - Phones and reduced motion get the same content as a plain scroll: no pinning, swipeable cards,
   stacked milestones. Hand-rolled wheel smoothing and the custom cursor only run with a mouse.
 
-Waiting on: the 13 redrawn pictures. Until they arrive the art folder holds local stand-ins that
-are not committed; the screen corners, hotspots and mailbox in `scene.ts` get calibrated to them.
+Pictures (later the same day): Priyanshu drew four versions of each of the 13 pictures in
+ChatGPT; one of each was picked, cut to its outline and saved as webp (1.5 MB together). The desk
+had no paper plane, so the chosen plane is set on it, resting by the coffee. The slingshot's own
+pouch and inner bands were painted out so the game draws live bands from its rings to the plane.
+`scene.ts` now holds the new laptop screen corners, hotspots, a mailbox per sky and the slingshot
+rings. Phones crop the contact sky to keep the mailbox in view.
+- **Verified**: typecheck, lint, tests; headless Chromium at 1440×900 and 390×844 (dive, path,
+  about game, slingshot pull and keyboard landing) and reduced motion, no page errors.

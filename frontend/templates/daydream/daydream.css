@@ -1671,8 +1671,8 @@ html.dd-cursor-in .tpl-dd :is(.dd-cur, .dd-cur-dot).is-hidden {
 }
 .tpl-dd .dd-game-band {
   fill: none;
-  stroke: #7c3f27;
-  stroke-width: 3;
+  stroke: #d6644a;
+  stroke-width: 6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1708,7 +1708,7 @@ html.dd-cursor-in .tpl-dd :is(.dd-cur, .dd-cur-dot).is-hidden {
   left: 9%;
   bottom: 0;
   height: min(40vh, 340px);
-  aspect-ratio: 1024 / 1536;
+  aspect-ratio: 520 / 836;
   pointer-events: none;
 }
 .tpl-dd .dd-sling img {
@@ -1716,13 +1716,6 @@ html.dd-cursor-in .tpl-dd :is(.dd-cur, .dd-cur-dot).is-hidden {
   height: 100%;
   width: 100%;
   object-fit: contain;
-}
-.tpl-dd .dd-fork {
-  position: absolute;
-  left: 50%;
-  top: 14%;
-  width: 0;
-  height: 0;
 }
 .tpl-dd .dd-drag {
   position: absolute;
@@ -1803,7 +1796,12 @@ html.dd-cursor-in .tpl-dd :is(.dd-cur, .dd-cur-dot).is-hidden {
     min-height: max(100svh, 760px);
   }
   .tpl-dd .dd-contact-sky {
-    object-position: 64% 50%;
+    object-position: 82% 50%;
+  }
+  /* The mailbox stands tall on a phone, so its label sits under it, clear of the steps. */
+  .tpl-dd .dd-mailbox b {
+    top: auto;
+    bottom: -12px;
   }
   .tpl-dd .dd-sling {
     left: 2%;

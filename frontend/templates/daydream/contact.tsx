@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { CONTACT_SKY, MAILBOX, PAPER_PLANE, SLINGSHOT } from "./scene";
+import { CONTACT_SKY, MAILBOX, PAPER_PLANE, SLING, SLINGSHOT } from "./scene";
 
 type Sky = keyof typeof CONTACT_SKY;
 type Phase = "idle" | "pull" | "fly" | "landed" | "missed";
@@ -55,7 +55,7 @@ export function DdContact({
         {game && <Steps />}
         {form && <div className="dd-form">{form}</div>}
       </div>
-      {game && <Game email={email} label={game.label} landed={game.landed} />}
+      {game && <Game time={time} email={email} label={game.label} landed={game.landed} />}
       <div className="dd-contact-foot">{children}</div>
     </section>
   );
@@ -72,29 +72,31 @@ function Steps() {
   );
 }
 
-function Game({ email, label, landed }: { email: string | null; label: string; landed: string }) {
+function Game({ time, email, label, landed }: { time: Sky; email: string | null; label: string; landed: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const fork = useRef<HTMLSpanElement>(null);
+  const sling = useRef<HTMLDivElement>(null);
   const plane = useRef<HTMLButtonElement>(null);
   const bands = useRef<SVGPolylineElement>(null);
   const aim = useRef<SVGGElement>(null);
   const [phase, setPhase] = useState<Phase>("idle");
-  const [geo, setGeo] = useState<{ W: number; H: number; f: V; m: V; r: number } | null>(null);
+  const [geo, setGeo] = useState<{ W: number; H: number; f: V; a: V; b: V; m: V; r: number } | null>(null);
   const live = useRef({ p: { x: 0, y: 0 }, v: { x: 0, y: 0 }, raf: 0 });
 
-  // Where the fork and the mailbox are, in the game box's pixels. The sky is
+  // Where the rings, the rest point and the mailbox are, in the game box's pixels. The sky is
   // drawn with object-fit: cover, so the mailbox moves with the crop.
   useEffect(() => {
     const el = box.current!;
     const measure = () => {
       const r = el.getBoundingClientRect();
-      const fr = fork.current!.getBoundingClientRect();
+      const sr = sling.current!.getBoundingClientRect();
+      const at = (q: V): V => ({ x: sr.left - r.left + q.x * sr.width, y: sr.top - r.top + q.y * sr.height });
+      const mb = MAILBOX[time];
       const k = Math.max(r.width / SKY_W, r.height / SKY_H);
       // The crop follows the picture's object-position (phones shift it to keep the mailbox in).
       const img = el.parentElement?.querySelector<HTMLImageElement>(".dd-contact-sky");
       const [px, py] = (img ? getComputedStyle(img).objectPosition : "50% 50%").split(" ").map((v) => (v.endsWith("%") ? parseFloat(v) / 100 : 0.5));
       const ox = (r.width - SKY_W * k) * px, oy = (r.height - SKY_H * k) * (py ?? 0.5);
-      setGeo({ W: r.width, H: r.height, f: { x: fr.left - r.left, y: fr.top - r.top }, m: { x: ox + MAILBOX.x * SKY_W * k, y: oy + MAILBOX.y * SKY_H * k }, r: MAILBOX.r * SKY_W * k });
+      setGeo({ W: r.width, H: r.height, f: at(SLING.rest), a: at(SLING.l), b: at(SLING.r), m: { x: ox + mb.x * SKY_W * k, y: oy + mb.y * SKY_H * k }, r: mb.r * SKY_W * k });
     };
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -104,7 +106,7 @@ function Game({ email, label, landed }: { email: string | null; label: string; l
       ro.disconnect();
       cancelAnimationFrame(l.raf);
     };
-  }, []);
+  }, [time]);
 
   useEffect(() => {
     box.current?.closest(".dd-contact")?.setAttribute("data-step", phase === "idle" ? "1" : phase === "pull" ? "2" : "3");
@@ -116,8 +118,8 @@ function Game({ email, label, landed }: { email: string | null; label: string; l
   const place = (p: V, angle: number) => {
     if (!geo || !plane.current) return;
     plane.current.style.transform = `translate3d(${p.x}px,${p.y}px,0) rotate(${angle}deg)`;
-    const { f } = geo;
-    bands.current?.setAttribute("points", `${f.x - 22},${f.y} ${p.x},${p.y} ${f.x + 22},${f.y}`);
+    const { a, b } = geo;
+    bands.current?.setAttribute("points", `${a.x},${a.y} ${p.x},${p.y} ${b.x},${b.y}`);
   };
 
   const drawAim = (v: V | null) => {
@@ -156,7 +158,7 @@ function Game({ email, label, landed }: { email: string | null; label: string; l
     l.v = { ...v0 };
     setPhase("fly");
     drawAim(null);
-    bands.current?.setAttribute("points", `${geo.f.x - 22},${geo.f.y} ${geo.f.x},${geo.f.y + 6} ${geo.f.x + 22},${geo.f.y}`);
+    bands.current?.setAttribute("points", `${geo.a.x},${geo.a.y} ${geo.f.x},${geo.f.y + 6} ${geo.b.x},${geo.b.y}`);
     let last = performance.now();
     const step = (t: number) => {
       const dt = Math.min(0.033, (t - last) / 1000);
@@ -237,10 +239,9 @@ function Game({ email, label, landed }: { email: string | null; label: string; l
           <b>{label}</b>
         </span>
       )}
-      <div className="dd-sling" aria-hidden="true">
+      <div ref={sling} className="dd-sling" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={SLINGSHOT} alt="" />
-        <span ref={fork} className="dd-fork" />
         {phase === "idle" && <b className="dd-drag">Drag me back</b>}
       </div>
       <button
