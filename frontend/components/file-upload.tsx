@@ -7,7 +7,7 @@ import { multipartUpload, singleUpload, UploadRestart } from "@/lib/multipart-up
 import { Icon } from "@/components/icons/icon";
 import "@/app/dashboard/site/site.css";
 
-export type Purpose = "avatar" | "thumbnail" | "cover" | "shop-file" | "master" | "work-video" | "payout-qr";
+export type Purpose = "avatar" | "thumbnail" | "cover" | "site-image" | "site-video" | "site-file" | "shop-file" | "master" | "work-video" | "payout-qr";
 export type Uploaded = { path: string; publicUrl: string | null; size: number; name: string };
 
 /** What /api/uploads/sign hands back (see backend/src/storage/driver.ts UploadPlan). */
@@ -128,16 +128,23 @@ export function FileUpload({
   usePath = false,
   label = "Upload",
   emptyHint = "Drop a file here, or choose one",
+  onChange,
 }: {
   purpose: Purpose;
-  name: string;
+  name?: string;
   defaultValue?: string | null;
   accept?: string;
   usePath?: boolean;
   label?: string;
   emptyHint?: string;
+  /** For a form that keeps its own state: called with the new value after an upload or removal. */
+  onChange?: (value: string) => void;
 }) {
-  const [value, setValue] = useState(defaultValue ?? "");
+  const [value, set] = useState(defaultValue ?? "");
+  const setValue = (v: string) => {
+    set(v);
+    onChange?.(v);
+  };
   // The chosen file's own name; the stored path is a random id.
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -156,7 +163,7 @@ export function FileUpload({
     const form = hidden.current?.form;
     if (!form) return;
     const reset = () => {
-      setValue(defaultValue ?? "");
+      set(defaultValue ?? "");
       setPicked(null);
       setErr(null);
     };

@@ -1,4 +1,4 @@
-import { Anton, Archivo, Bodoni_Moda, Bricolage_Grotesque, Fraunces, Instrument_Serif, JetBrains_Mono, Space_Mono, Syne, Newsreader } from "next/font/google";
+import { Anton, Archivo, Bodoni_Moda, Bricolage_Grotesque, Fraunces, Instrument_Serif, JetBrains_Mono, Space_Mono, Syne, Newsreader, Instrument_Sans, Hanken_Grotesk } from "next/font/google";
 
 // Template faces. preload:false so a site only downloads the faces its
 // template actually uses (the @font-face rules are tiny).
@@ -13,9 +13,12 @@ export const newsreader = Newsreader({ subsets: ["latin"], style: ["normal", "it
 // hierarchy and the name's one-time resolve); Bodoni Moda is the second display face.
 export const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--f-archivo", preload: false });
 export const bodoni = Bodoni_Moda({ subsets: ["latin"], axes: ["opsz"], variable: "--f-bodoni", preload: false });
+// Daydream: a soft grotesk for display over a plain one for reading.
+export const instrumentSans = Instrument_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--f-instrument-sans", preload: false });
+export const hanken = Hanken_Grotesk({ subsets: ["latin"], variable: "--f-hanken", preload: false });
 export const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--f-mono", preload: false });
 
-export const allFontVars = [instrumentSerif, anton, fraunces, syne, bricolage, spaceMono, newsreader, archivo, bodoni, mono].map((f) => f.variable).join(" ");
+export const allFontVars = [instrumentSerif, anton, fraunces, syne, bricolage, spaceMono, newsreader, archivo, bodoni, instrumentSans, hanken, mono].map((f) => f.variable).join(" ");
 
 export const DISPLAY_VAR: Record<string, string> = {
   serif: "var(--f-instrument)",
@@ -26,4 +29,5 @@ export const DISPLAY_VAR: Record<string, string> = {
   mono: "var(--f-spacemono)",
   archivo: "var(--f-archivo)",
   bodoni: "var(--f-bodoni)",
+  instrument: "var(--f-instrument-sans)",
 };

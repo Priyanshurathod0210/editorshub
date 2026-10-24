@@ -611,3 +611,66 @@ Bugs:
 - The Play chip unmounts once the film starts, which dropped focus and the player's keys.
 - A remembered Index view still appears after hydration (it lives in localStorage); serving it
   from the server needs a cookie, left for later.
+
+## 2026-10-24 · Every template is editable: its own settings, its own editor
+
+Priyanshu: templates were "fixed"; each one should have its own customisable theme, texts and
+photos, and picking a template should open all of its settings in the dashboard.
+
+Built:
+- `frontend/templates/settings.ts`: a template declares its settings as groups of fields (text,
+  toggle, select, colour, image, several images, video, and repeatable lists of those). One
+  sanitizer keeps only what the schema allows (text cut to its limit, links http(s) or the app's
+  own files, hex colours), one resolver fills in defaults, and `reader()` gives templates typed reads.
+- Values live in `editors.content.templates[<template key>]`, so each template keeps its own and
+  switching back finds them. No migration: `content` is already the editor's own jsonb.
+- Every template gets a Colours panel (background, text, accent) on top of its palettes. Muted text
+  and lines are re-mixed so they keep their place between background and text.
+- Timecode, Contact Sheet, Broadcast and Keyframe declare their settings: every nav label and
+  button, section headings and markers, each section on or off, an About portrait separate from the
+  profile photo, contact headings and send button, footer and project-page labels. With nothing
+  saved they render exactly as before (checked by comparing the rendered text of all four demos).
+- Dashboard › Site: "Customise <template>" under the picker, drawn from the schema: panels on the
+  left, fields on the right, character counts, reset to default per field and per panel, a dot on
+  changed panels, a contrast warning on colours, a sticky Save bar that says when there are unsaved
+  changes, and a Preview link. Profile and Sections are labelled as shared by every template.
+- Upload purposes `site-image` (12 MB) and `site-video` (MP4/WebM, 100 MB), both public.
+- `/preview/<template>` now uses the editor's palette when previewing the template in use.
+- `templates/` (Priyanshu's own template sources) is left out of lint and the test run.
+
+Decided: D-40.
+
+## 2026-10-24 · Daydream: Template 1, rebuilt as ours
+
+Priyanshu's Template 1 ("The Editor's Desk") joins Dailie as **Daydream**. He chose to keep
+everything as it is, with the copied parts replaced (D-41).
+
+Built:
+- `frontend/templates/daydream/`: a desk floating in a peach sky. Every object on the desk shows a
+  note on hover and does something on click (copy the email, open the newest film, a small pop-up).
+  Scrolling pins the stage and dives the camera into the laptop: the screen is mapped with a
+  projective transform (`geometry.ts`), and the editing screen on it turns into the selected work,
+  which then slides sideways while a paper plane follows a dotted line.
+- Also on the desk (the rest of the projects), The path so far (pinned sideways panels, outlined
+  years, a year scrubber), About (his drawn editor whose eyes follow the cursor and blink, tags, a
+  game of catching editing notes from floating bubbles, three cards, chips, a barbell card that
+  loads plate by plate), and Contact (the sky follows the visitor's time of day; pull the paper
+  plane back in the slingshot and land it in the mailbox to copy the email; Enter on the plane
+  throws a perfect one). Typing "hire" opens a one-card summary.
+- Case pages read the project description as an opening plus "## " beats: the film with numbers
+  on its lower edge, In short, then the beats with a map of the acts and a plane that flies down it
+  as you read, and the next case.
+- Settings for every word, toggle and list (desk notes, milestones, editing notes, steps, sky, CV
+  upload as PDF or link). New field kinds: `select`, and `link` with an optional PDF upload
+  (upload purpose `site-file`, 10 MB).
+- Phones and reduced motion get the same content as a plain scroll: no pinning, swipeable cards,
+  stacked milestones. Hand-rolled wheel smoothing and the custom cursor only run with a mouse.
+
+Pictures (later the same day): Priyanshu drew four versions of each of the 13 pictures in
+ChatGPT; one of each was picked, cut to its outline and saved as webp (1.5 MB together). The desk
+had no paper plane, so the chosen plane is set on it, resting by the coffee. The slingshot's own
+pouch and inner bands were painted out so the game draws live bands from its rings to the plane.
+`scene.ts` now holds the new laptop screen corners, hotspots, a mailbox per sky and the slingshot
+rings. Phones crop the contact sky to keep the mailbox in view.
+- **Verified**: typecheck, lint, tests; headless Chromium at 1440×900 and 390×844 (dive, path,
+  about game, slingshot pull and keyboard landing) and reduced motion, no page errors.

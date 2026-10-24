@@ -115,7 +115,10 @@ Concretely, before shipping any page: does this look like it was designed by an 
 1. `frontend/templates/<key>/index.tsx` exporting `Home`, `Project`, `Frame`
    (see `frontend/templates/types.ts`), plus its own scoped CSS file.
 2. Register palettes + display faces in `frontend/templates/registry.ts` and the
-   module in `frontend/templates/index.ts`.
+   module in `frontend/templates/index.ts`. Declare everything an editor may change
+   (words, pictures, sections, colours) in `frontend/templates/<key>/settings.ts` and
+   read it with `reader(site.settings)`; the dashboard draws its editor from that
+   (`frontend/templates/settings.ts`, D-40).
 3. Motion: use `frontend/templates/motion-utils.ts` (springs, easing,
    `visibleLoop`) and `Scrub` (scroll-linked `--p`). No animation libraries.
    Always honour `prefers-reduced-motion`, and pause loops off-screen.

@@ -6,6 +6,7 @@ import { DISPLAY_VAR } from "../fonts";
 import { ContactForm } from "../site-forms";
 import { ProjectPlayer, isTall, meta, ratioOf } from "../shared";
 import { FitText } from "../fit-text";
+import { reader } from "../settings";
 import { Scrub } from "../motion";
 import { TimelineHero } from "./timeline-hero";
 import { CursorReel } from "./cursor-reel";
@@ -37,6 +38,7 @@ function vars(site: SiteData): CSSProperties {
 
 function Shell({ site, children }: { site: SiteData; children: ReactNode }) {
   const e = site.editor;
+  const s = reader(site.settings);
   return (
     <div className={`tpl-tc ${site.display.key === "condensed" ? "tc-condensed" : ""}`} style={vars(site)}>
       <style>{characterCss}</style>
@@ -46,17 +48,19 @@ function Shell({ site, children }: { site: SiteData; children: ReactNode }) {
           <span className="tc-mark-name">{e.display_name}</span>
         </Link>
         <nav>
-          <Link href={`${site.base}/#work`}>Work</Link>
-          <Link href={`${site.base}/#about`}>About</Link>
+          {s.text("nav_work") && <Link href={`${site.base}/#work`}>{s.text("nav_work")}</Link>}
+          {s.on("show_about") && s.text("nav_about") && <Link href={`${site.base}/#about`}>{s.text("nav_about")}</Link>}
           {e.shop_enabled && site.products.length > 0 && <Link href={`${site.base}/shop`}>Shop</Link>}
-          <Link href={`${site.base}/#contact`} className="tc-cta">
-            Book an edit
-          </Link>
+          {s.text("nav_cta") && (
+            <Link href={`${site.base}/#contact`} className="tc-cta">
+              {s.text("nav_cta")}
+            </Link>
+          )}
         </nav>
       </header>
       {children}
       <footer className="tc-foot">
-        <span>END OF SEQUENCE</span>
+        <span>{s.text("footer_text")}</span>
         <span>
           © {new Date().getFullYear()} {e.display_name}
         </span>
@@ -85,8 +89,10 @@ function Marker({ n, label }: { n: number; label: string }) {
 export function Home({ site }: { site: SiteData }) {
   const e = site.editor;
   const c = e.content ?? {};
+  const s = reader(site.settings);
   const projects = site.projects;
-  const featured = projects.find((p) => p.featured) ?? projects[0];
+  const featured = s.on("show_featured") ? (projects.find((p) => p.featured) ?? projects[0]) : undefined;
+  const photo = s.link("about_photo") ?? e.avatar_url;
   const words = e.display_name.trim().split(/\s+/);
   // Markers run in order down the page: featured, work, each clip, then the rest.
   const N = projects.length;
@@ -106,8 +112,8 @@ export function Home({ site }: { site: SiteData }) {
           <div className="tc-hero-meta">
             <p className="tc-headline">{e.headline ?? "Film and video editor"}</p>
             <p className="tc-sub">
-              {e.location && <span>{e.location}</span>}
-              {c.availability && <span className="tc-avail">● {c.availability}</span>}
+              {s.on("show_location") && e.location && <span>{e.location}</span>}
+              {s.on("show_availability") && c.availability && <span className="tc-avail">● {c.availability}</span>}
             </p>
           </div>
         </div>
@@ -115,7 +121,7 @@ export function Home({ site }: { site: SiteData }) {
 
       {featured && (
         <section className="tc-feature" data-pp-shape={isTall(ratioOf(featured)) ? "tall" : "wide"} style={{ ["--pp-r" as string]: ratioOf(featured) }}>
-          <Marker n={1} label="FEATURED" />
+          <Marker n={1} label={s.text("featured_label")} />
           <div className="tc-feature-body">
             <Scrub className="tc-feature-frame">
               <ProjectPlayer project={featured} className="tc-feature-media" />
@@ -131,7 +137,7 @@ export function Home({ site }: { site: SiteData }) {
       )}
 
       <section id="work" className="tc-work">
-        <Marker n={2} label={`WORK · ${projects.length} CLIPS`} />
+        <Marker n={2} label={[s.text("work_label"), s.on("show_count") ? `${projects.length} CLIPS` : ""].filter(Boolean).join(" · ")} />
         {projects.length === 0 ? (
           <p className="tc-empty">Projects appear here as soon as they&apos;re added.</p>
         ) : (
@@ -141,47 +147,49 @@ export function Home({ site }: { site: SiteData }) {
         )}
       </section>
 
-      <section id="about" className="tc-about">
-        <Marker n={N + 3} label="ABOUT" />
-        <div className="tc-about-grid">
-          <figure className="tc-monitor">
-            {e.avatar_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={e.avatar_url} alt={e.display_name} />
-            ) : (
-              <Character k={e.character_key} size={220} className="tc-char" />
-            )}
-            <figcaption>
-              <span>CAM A</span>
-              <span>{e.location ?? "ON LOCATION"}</span>
-            </figcaption>
-          </figure>
-          <Scrub className="tc-bio">
-            <p>{e.bio ?? `${e.display_name} cuts films, ads and stories that hold attention from the first frame to the last.`}</p>
-            {(c.tools ?? []).length > 0 && (
-              <ul className="tc-tools">
-                {(c.tools ?? []).map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-            )}
-          </Scrub>
-        </div>
-        {(c.stats ?? []).length > 0 && (
-          <dl className="tc-stats">
-            {(c.stats ?? []).map((s) => (
-              <div key={s.label}>
-                <dt>{s.label}</dt>
-                <dd>{s.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </section>
+      {s.on("show_about") && (
+        <section id="about" className="tc-about">
+          <Marker n={N + 3} label={s.text("about_label")} />
+          <div className="tc-about-grid">
+            <figure className="tc-monitor">
+              {photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photo} alt={e.display_name} />
+              ) : (
+                <Character k={e.character_key} size={220} className="tc-char" />
+              )}
+              <figcaption>
+                <span>{s.text("camera_label")}</span>
+                <span>{e.location ?? "ON LOCATION"}</span>
+              </figcaption>
+            </figure>
+            <Scrub className="tc-bio">
+              <p>{e.bio ?? `${e.display_name} cuts films, ads and stories that hold attention from the first frame to the last.`}</p>
+              {s.on("show_tools") && (c.tools ?? []).length > 0 && (
+                <ul className="tc-tools">
+                  {(c.tools ?? []).map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              )}
+            </Scrub>
+          </div>
+          {s.on("show_stats") && (c.stats ?? []).length > 0 && (
+            <dl className="tc-stats">
+              {(c.stats ?? []).map((s) => (
+                <div key={s.label}>
+                  <dt>{s.label}</dt>
+                  <dd>{s.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </section>
+      )}
 
-      {(c.services ?? []).length > 0 && (
+      {s.on("show_services") && (c.services ?? []).length > 0 && (
         <section className="tc-services">
-          <Marker n={N + 4} label="WHAT I CUT" />
+          <Marker n={N + 4} label={s.text("services_label")} />
           <div className="tc-tracks">
             {(c.services ?? []).map((s, i) => (
               <Scrub key={s.title} className="tc-track" style={{ ["--d" as string]: i }}>
@@ -194,9 +202,9 @@ export function Home({ site }: { site: SiteData }) {
         </section>
       )}
 
-      {(c.process ?? []).length > 0 && (
+      {s.on("show_process") && (c.process ?? []).length > 0 && (
         <section className="tc-process">
-          <Marker n={N + 5} label="HOW IT RUNS" />
+          <Marker n={N + 5} label={s.text("process_label")} />
           <ol>
             {(c.process ?? []).map((s, i) => (
               <li key={s.title}>
@@ -209,9 +217,9 @@ export function Home({ site }: { site: SiteData }) {
         </section>
       )}
 
-      {site.testimonials.length > 0 && (
+      {s.on("show_quotes") && site.testimonials.length > 0 && (
         <section className="tc-subs">
-          <Marker n={N + 6} label="SUBTITLES" />
+          <Marker n={N + 6} label={s.text("quotes_label")} />
           {site.testimonials.map((t) => (
             <Scrub key={t.id} as="figure" className="tc-sub-line">
               <blockquote>{t.quote}</blockquote>
@@ -225,21 +233,23 @@ export function Home({ site }: { site: SiteData }) {
       )}
 
       <section id="contact" className="tc-contact">
-        <Marker n={N + 7} label="EXPORT" />
-        <h2 className="tc-contact-h">
-          Got footage?
-          <br />
-          <em>Let&apos;s cut it.</em>
-        </h2>
+        <Marker n={N + 7} label={s.text("contact_label")} />
+        {(s.text("contact_line1") || s.text("contact_line2")) && (
+          <h2 className="tc-contact-h">
+            {s.text("contact_line1")}
+            {s.text("contact_line1") && s.text("contact_line2") && <br />}
+            {s.text("contact_line2") && <em>{s.text("contact_line2")}</em>}
+          </h2>
+        )}
         <div className="tc-contact-grid">
-          <ContactForm editorId={e.id} submitLabel="Render & send ▸" />
+          <ContactForm editorId={e.id} submitLabel={s.text("contact_button") || undefined} />
           <div className="tc-contact-side">
-            {e.contact_email && (
+            {s.on("show_email") && e.contact_email && (
               <a href={`mailto:${e.contact_email}`} className="tc-mail">
                 {e.contact_email}
               </a>
             )}
-            <p>Replies within a day. Every project gets a private review link with frame-accurate notes.</p>
+            {s.text("contact_note") && <p>{s.text("contact_note")}</p>}
           </div>
         </div>
       </section>
@@ -248,12 +258,15 @@ export function Home({ site }: { site: SiteData }) {
 }
 
 export function Project({ site, project, next }: { site: SiteData; project: SiteData["projects"][number]; next: SiteData["projects"][number] | null }) {
+  const s = reader(site.settings);
   return (
     <Shell site={site}>
       <article className="tc-project">
-        <Link href={`${site.base}/#work`} className="tc-back">
-          ◂ Back to timeline
-        </Link>
+        {s.text("back_label") && (
+          <Link href={`${site.base}/#work`} className="tc-back">
+            {s.text("back_label")}
+          </Link>
+        )}
         <h1 className="tc-project-title">{project.title}</h1>
         <p className="tc-project-meta">
           {meta(project)}
@@ -265,7 +278,7 @@ export function Project({ site, project, next }: { site: SiteData; project: Site
         {project.description && <p className="tc-project-body">{project.description}</p>}
         {next && (
           <Link href={`${site.base}/work/${next.id}`} className="tc-next">
-            <span>NEXT CLIP</span>
+            <span>{s.text("next_label")}</span>
             <strong>{next.title}</strong>
           </Link>
         )}

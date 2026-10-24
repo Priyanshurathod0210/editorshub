@@ -33,7 +33,8 @@ export const loadSite = cache(async (siteParam: string, opts: { preview?: boolea
       : Promise.resolve({ data: [] as Product[] }),
   ]);
 
-  const { template, palette, display } = resolveTheme(opts.templateOverride ?? editor.template_key, opts.templateOverride ? null : editor.theme);
+  const key = opts.templateOverride ?? editor.template_key;
+  const { template, palette, display, settings } = resolveTheme(key, key === editor.template_key ? editor.theme : null, editor.content?.templates?.[key]);
   const h = await headers();
   const host = classifyHost(h.get("host"), process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000");
   // Text saved before the length limits existed is shortened gracefully here,
@@ -46,6 +47,7 @@ export const loadSite = cache(async (siteParam: string, opts: { preview?: boolea
     template,
     palette,
     display,
+    settings,
     base: host.kind === "platform" && !opts.preview ? `/s/${editor.slug}` : "",
     preview: opts.preview,
   };

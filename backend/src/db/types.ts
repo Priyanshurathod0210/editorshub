@@ -17,6 +17,8 @@ export type EditorContent = {
   tools?: string[];
   showreel_url?: string;
   availability?: string;
+  /** Each template's own settings, by template key; shaped and checked by frontend/templates/settings.ts. */
+  templates?: Record<string, Record<string, unknown>>;
 };
 
 export type Editor = {

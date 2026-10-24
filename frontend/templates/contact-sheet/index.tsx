@@ -7,6 +7,7 @@ import { ContactForm } from "../site-forms";
 import { ProjectPlayer, meta, seeded } from "../shared";
 import { Scrub } from "../motion";
 import { FitText } from "../fit-text";
+import { reader } from "../settings";
 import { FilmStrip } from "./film-strip";
 import { SheetGrid } from "./sheet-grid";
 import "./contact-sheet.css";
@@ -33,6 +34,7 @@ const frameNo = (i: number) => `${Math.floor(i / 2) + 12}${i % 2 ? "A" : ""}`;
 
 function Shell({ site, children }: { site: SiteData; children: ReactNode }) {
   const e = site.editor;
+  const s = reader(site.settings);
   return (
     <div className={`tpl-cs ${site.display.key === "syne" ? "cs-wide" : ""}`} style={vars(site)}>
       <style>{characterCss}</style>
@@ -42,12 +44,14 @@ function Shell({ site, children }: { site: SiteData; children: ReactNode }) {
           {e.display_name}
         </Link>
         <nav>
-          <Link href={`${site.base}/#work`}>Proofs</Link>
-          <Link href={`${site.base}/#about`}>About</Link>
+          {s.text("nav_work") && <Link href={`${site.base}/#work`}>{s.text("nav_work")}</Link>}
+          {s.on("show_about") && s.text("nav_about") && <Link href={`${site.base}/#about`}>{s.text("nav_about")}</Link>}
           {e.shop_enabled && site.products.length > 0 && <Link href={`${site.base}/shop`}>Shop</Link>}
-          <Link href={`${site.base}/#contact`} className="cs-bar-cta">
-            Commission
-          </Link>
+          {s.text("nav_cta") && (
+            <Link href={`${site.base}/#contact`} className="cs-bar-cta">
+              {s.text("nav_cta")}
+            </Link>
+          )}
         </nav>
       </header>
       {children}
@@ -62,7 +66,7 @@ function Shell({ site, children }: { site: SiteData; children: ReactNode }) {
             </a>
           ))}
         </span>
-        <span>Sheet {new Date().getFullYear()}</span>
+        <span>{[s.text("footer_text"), new Date().getFullYear()].filter(Boolean).join(" ")}</span>
       </footer>
     </div>
   );
@@ -71,31 +75,32 @@ function Shell({ site, children }: { site: SiteData; children: ReactNode }) {
 export function Home({ site }: { site: SiteData }) {
   const e = site.editor;
   const c = e.content ?? {};
+  const s = reader(site.settings);
   const [first, ...rest] = e.display_name.trim().split(/\s+/);
+  const photo = s.link("about_photo") ?? e.avatar_url;
+  const kicker = [`${s.text("kicker")} ${String(site.projects.length || 1).padStart(2, "0")}`.trim(), s.on("show_location") ? (e.location ?? "Studio") : ""].filter(Boolean).join(" · ");
 
   return (
     <Shell site={site}>
       <section className="cs-hero">
         <div className="cs-hero-top">
-          <p className="cs-kicker">
-            Proof sheet no. {String(site.projects.length || 1).padStart(2, "0")} · {e.location ?? "Studio"}
-          </p>
+          <p className="cs-kicker">{kicker}</p>
           <FitText className="cs-name" min={40} style={{ ["--chars" as string]: Math.max(first.length, rest.join(" ").length + 4) }}>
             <span>{first}</span>
             {rest.length > 0 && <em>{rest.join(" ")}</em>}
           </FitText>
         </div>
-        <FilmStrip frames={site.projects.map((p) => ({ thumb: p.thumbnail_url, label: p.title }))} />
+        {s.on("show_strip") && <FilmStrip frames={site.projects.map((p) => ({ thumb: p.thumbnail_url, label: p.title }))} />}
         <div className="cs-hero-foot">
           <p className="cs-lede">{e.headline ?? "Film editor. Stories cut with patience and a very sharp pencil."}</p>
-          {c.availability && <p className="cs-stamp">{c.availability}</p>}
+          {s.on("show_availability") && c.availability && <p className="cs-stamp">{c.availability}</p>}
         </div>
       </section>
 
       <section id="work" className="cs-work">
         <div className="cs-sec-head">
-          <h2>Proofs</h2>
-          <p>Circled in red: the ones I&apos;d show you first.</p>
+          {s.text("work_title") && <h2>{s.text("work_title")}</h2>}
+          {s.text("work_note") && <p>{s.text("work_note")}</p>}
         </div>
         {site.projects.length === 0 ? (
           <p className="cs-empty">The sheet is still in the developer.</p>
@@ -104,38 +109,38 @@ export function Home({ site }: { site: SiteData }) {
         )}
       </section>
 
-      <section id="about" className="cs-about">
-        <div className="cs-about-side">
-          <div className="cs-portrait">
-            {e.avatar_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={e.avatar_url} alt={e.display_name} />
-            ) : (
-              <Character k={e.character_key} size={180} />
-            )}
+      {s.on("show_about") && (
+        <section id="about" className="cs-about">
+          <div className="cs-about-side">
+            <div className="cs-portrait">
+              {photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photo} alt={e.display_name} />
+              ) : (
+                <Character k={e.character_key} size={180} />
+              )}
+            </div>
+            {(c.tools ?? []).length > 0 && <p className="cs-tools">{[s.text("tools_prefix"), (c.tools ?? []).join(", ")].filter(Boolean).join(" ")}.</p>}
           </div>
-          {(c.tools ?? []).length > 0 && <p className="cs-tools">Cuts on {(c.tools ?? []).join(", ")}.</p>}
-        </div>
-        <Scrub className="cs-about-body">
-          <p className="cs-dropcap">{e.bio ?? `${e.display_name} is an editor who believes the best cut is the one nobody notices.`}</p>
-        </Scrub>
-        {(c.stats ?? []).length > 0 && (
-          <ul className="cs-stats">
-            {(c.stats ?? []).map((s) => (
-              <li key={s.label}>
-                <strong>{s.value}</strong>
-                <span>{s.label}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <Scrub className="cs-about-body">
+            <p className="cs-dropcap">{e.bio ?? `${e.display_name} is an editor who believes the best cut is the one nobody notices.`}</p>
+          </Scrub>
+          {s.on("show_stats") && (c.stats ?? []).length > 0 && (
+            <ul className="cs-stats">
+              {(c.stats ?? []).map((s) => (
+                <li key={s.label}>
+                  <strong>{s.value}</strong>
+                  <span>{s.label}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
-      {(c.services ?? []).length > 0 && (
+      {s.on("show_services") && (c.services ?? []).length > 0 && (
         <section className="cs-services">
-          <div className="cs-sec-head">
-            <h2>Services</h2>
-          </div>
+          <div className="cs-sec-head">{s.text("services_title") && <h2>{s.text("services_title")}</h2>}</div>
           <div className="cs-services-cols">
             {(c.services ?? []).map((s, i) => (
               <Scrub key={s.title} as="figure" className="cs-service" style={{ ["--r" as string]: `${(seeded(s.title)() - 0.5) * 2.4}deg`, ["--i" as string]: i }}>
@@ -148,11 +153,9 @@ export function Home({ site }: { site: SiteData }) {
         </section>
       )}
 
-      {(c.process ?? []).length > 0 && (
+      {s.on("show_process") && (c.process ?? []).length > 0 && (
         <section className="cs-process">
-          <div className="cs-sec-head">
-            <h2>In the darkroom</h2>
-          </div>
+          <div className="cs-sec-head">{s.text("process_title") && <h2>{s.text("process_title")}</h2>}</div>
           <ol>
             {(c.process ?? []).map((s, i) => (
               <li key={s.title}>
@@ -165,7 +168,7 @@ export function Home({ site }: { site: SiteData }) {
         </section>
       )}
 
-      {site.testimonials.length > 0 && (
+      {s.on("show_quotes") && site.testimonials.length > 0 && (
         <section className="cs-notes">
           {site.testimonials.map((t) => {
             const r = seeded(t.id);
@@ -183,16 +186,19 @@ export function Home({ site }: { site: SiteData }) {
       )}
 
       <section id="contact" className="cs-contact">
-        <h2 className="cs-contact-h">
-          Send me
-          <br />
-          <em>your rushes.</em>
-        </h2>
+        {(s.text("contact_line1") || s.text("contact_line2")) && (
+          <h2 className="cs-contact-h">
+            {s.text("contact_line1")}
+            {s.text("contact_line1") && s.text("contact_line2") && <br />}
+            {s.text("contact_line2") && <em>{s.text("contact_line2")}</em>}
+          </h2>
+        )}
         <div className="cs-contact-body">
-          <ContactForm editorId={e.id} submitLabel="Send to the lab" />
+          <ContactForm editorId={e.id} submitLabel={s.text("contact_button") || undefined} />
           {e.contact_email && (
             <p className="cs-contact-alt">
-              Or write to <a href={`mailto:${e.contact_email}`}>{e.contact_email}</a>
+              {s.text("contact_alt") && `${s.text("contact_alt")} `}
+              <a href={`mailto:${e.contact_email}`}>{e.contact_email}</a>
             </p>
           )}
         </div>
@@ -202,12 +208,15 @@ export function Home({ site }: { site: SiteData }) {
 }
 
 export function Project({ site, project, next }: { site: SiteData; project: SiteData["projects"][number]; next: SiteData["projects"][number] | null }) {
+  const s = reader(site.settings);
   return (
     <Shell site={site}>
       <article className="cs-project">
-        <Link href={`${site.base}/#work`} className="cs-back">
-          ← Back to the sheet
-        </Link>
+        {s.text("back_label") && (
+          <Link href={`${site.base}/#work`} className="cs-back">
+            {s.text("back_label")}
+          </Link>
+        )}
         <header className="cs-project-head">
           <h1>{project.title}</h1>
           <dl>
@@ -243,7 +252,7 @@ export function Project({ site, project, next }: { site: SiteData; project: Site
         {project.description && <p className="cs-project-body cs-dropcap">{project.description}</p>}
         {next && (
           <Link href={`${site.base}/work/${next.id}`} className="cs-next">
-            Next frame → <em>{next.title}</em>
+            {s.text("next_label")} <em>{next.title}</em>
           </Link>
         )}
       </article>

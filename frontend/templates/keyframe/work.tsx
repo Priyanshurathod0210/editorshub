@@ -72,8 +72,8 @@ export function TitleMorph({ id, children }: { id: string; children: ReactNode }
  * travels from its caption to its row. Browsers without view transitions
  * swap instantly.
  */
-export function KfWork({ items, opener }: { items: WorkItem[]; opener: boolean }) {
-  const cats = useMemo(() => categories(items), [items]);
+export function KfWork({ items, opener, title = "Work", filters = true }: { items: WorkItem[]; opener: boolean; title?: string; filters?: boolean }) {
+  const cats = useMemo(() => (filters ? categories(items) : []), [items, filters]);
   // A shared link opens on its filter (?work=3d). The server reads it too, so the page doesn't move on load.
   const want = useSearchParams().get("work")?.toLowerCase();
   const [filter, setFilter] = useState<string | null>(() => cats.find((x) => slug(x.key) === want)?.key ?? null);
@@ -113,7 +113,7 @@ export function KfWork({ items, opener }: { items: WorkItem[]; opener: boolean }
 
   return (
     <section ref={sec} id="work" className="kf-sec kf-g">
-      <Rail title="Work" meta={`${items.length} ${items.length === 1 ? "piece" : "pieces"}`} />
+      <Rail title={title} meta={`${items.length} ${items.length === 1 ? "piece" : "pieces"}`} />
       <div className="kf-body">
         {(cats.length > 0 || items.length > 2) && (
           <div className="kf-tools">

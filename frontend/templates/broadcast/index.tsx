@@ -7,6 +7,7 @@ import { ContactForm } from "../site-forms";
 import { ProjectPlayer, meta } from "../shared";
 import { Scrub } from "../motion";
 import { FitText } from "../fit-text";
+import { reader, type Reader } from "../settings";
 import { OnAirClock, Rundown, SplitFlap, Ticker } from "./kinetic";
 import "./broadcast.css";
 
@@ -33,22 +34,35 @@ const flapWidth = (name: string) => [...name].reduce((n, ch) => n + (ch === " " 
 
 const BARS = ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"];
 
+/** A section heading, numbered unless the editor turned numbers off. */
+function H({ s, n, k }: { s: Reader; n: string; k: string }) {
+  if (!s.text(k)) return null;
+  return (
+    <h2 className="bc-h">
+      {s.on("show_numbers") && <span>{n}</span>} {s.text(k)}
+    </h2>
+  );
+}
+
 function Shell({ site, children }: { site: SiteData; children: ReactNode }) {
   const e = site.editor;
+  const s = reader(site.settings);
   return (
     <div className={`tpl-bc ${site.display.key === "mono" ? "bc-mono" : ""}`} style={vars(site)}>
       <style>{characterCss}</style>
       <header className="bc-bar">
         <Link href={site.base || "/"} className="bc-ch">
-          <span className="bc-ch-n">CH.{String((e.slug.length * 7) % 99).padStart(2, "0")}</span> <span className="bc-ch-name">{e.display_name}</span>
+          {s.on("show_channel") && <span className="bc-ch-n">CH.{String((e.slug.length * 7) % 99).padStart(2, "0")}</span>} <span className="bc-ch-name">{e.display_name}</span>
         </Link>
         <nav>
-          <Link href={`${site.base}/#work`}>Rundown</Link>
-          <Link href={`${site.base}/#about`}>Profile</Link>
+          {s.text("nav_work") && <Link href={`${site.base}/#work`}>{s.text("nav_work")}</Link>}
+          {s.on("show_about") && s.text("nav_about") && <Link href={`${site.base}/#about`}>{s.text("nav_about")}</Link>}
           {e.shop_enabled && site.products.length > 0 && <Link href={`${site.base}/shop`}>Shop</Link>}
-          <Link href={`${site.base}/#contact`} className="bc-onair">
-            <span className="bc-live-dot" /> On air
-          </Link>
+          {s.text("nav_cta") && (
+            <Link href={`${site.base}/#contact`} className="bc-onair">
+              <span className="bc-live-dot" /> {s.text("nav_cta")}
+            </Link>
+          )}
         </nav>
       </header>
       {children}
@@ -61,7 +75,7 @@ function Shell({ site, children }: { site: SiteData; children: ReactNode }) {
             </a>
           ))}
         </span>
-        <span>Signal off.</span>
+        <span>{s.text("footer_text")}</span>
       </footer>
     </div>
   );
@@ -70,32 +84,34 @@ function Shell({ site, children }: { site: SiteData; children: ReactNode }) {
 export function Home({ site }: { site: SiteData }) {
   const e = site.editor;
   const c = e.content ?? {};
+  const s = reader(site.settings);
+  const photo = s.link("about_photo") ?? e.avatar_url;
   const tickerItems = [...new Set(site.projects.flatMap((p) => [p.client_name, p.title]).filter(Boolean) as string[])].slice(0, 16);
 
   return (
     <Shell site={site}>
       <section className="bc-hero">
         <div className="bc-hero-meta">
-          <OnAirClock />
-          <span>{e.location ?? "Studio"}</span>
-          {c.availability && <span className="bc-avail">{c.availability}</span>}
+          {s.on("show_clock") && <OnAirClock />}
+          {s.on("show_location") && <span>{e.location ?? "Studio"}</span>}
+          {s.on("show_availability") && c.availability && <span className="bc-avail">{c.availability}</span>}
         </div>
         <FitText className="bc-name" min={40} style={{ ["--name-em" as string]: flapWidth(e.display_name) }}>
           <SplitFlap text={e.display_name} />
         </FitText>
-        <Scrub className="bc-bars">
-          {BARS.map((b, i) => (
-            <span key={b} style={{ background: b, ["--i" as string]: i }} />
-          ))}
-        </Scrub>
+        {s.on("show_bars") && (
+          <Scrub className="bc-bars">
+            {BARS.map((b, i) => (
+              <span key={b} style={{ background: b, ["--i" as string]: i }} />
+            ))}
+          </Scrub>
+        )}
         <p className="bc-headline">{e.headline ?? "Editor. Cutting for broadcast, brands and the feed."}</p>
-        <Ticker items={tickerItems} />
+        {s.on("show_ticker") && <Ticker items={tickerItems} />}
       </section>
 
       <section id="work" className="bc-work">
-        <h2 className="bc-h">
-          <span>01</span> Rundown
-        </h2>
+        <H s={s} n="01" k="work_title" />
         {site.projects.length === 0 ? (
           <p className="bc-empty">Programming starts soon.</p>
         ) : (
@@ -105,46 +121,44 @@ export function Home({ site }: { site: SiteData }) {
         )}
       </section>
 
-      <section id="about" className="bc-about">
-        <h2 className="bc-h">
-          <span>02</span> Profile
-        </h2>
-        <div className="bc-about-grid">
-          <div className="bc-lower">
-            <div className="bc-lower-bar">
-              <strong>{e.display_name}</strong>
-              <span>{e.headline ?? "Editor"}</span>
-            </div>
-            <div className="bc-portrait">
-              {e.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={e.avatar_url} alt={e.display_name} />
-              ) : (
-                <Character k={e.character_key} size={200} />
-              )}
-            </div>
-          </div>
-          <Scrub className="bc-bio">
-            <p>{e.bio ?? `${e.display_name} edits work that has to land in seconds and hold for minutes.`}</p>
-          </Scrub>
-        </div>
-        {(c.stats ?? []).length > 0 && (
-          <div className="bc-stats">
-            {(c.stats ?? []).map((s) => (
-              <div key={s.label}>
-                <strong>{s.value}</strong>
-                <span>{s.label}</span>
+      {s.on("show_about") && (
+        <section id="about" className="bc-about">
+          <H s={s} n="02" k="about_title" />
+          <div className="bc-about-grid">
+            <div className="bc-lower">
+              <div className="bc-lower-bar">
+                <strong>{e.display_name}</strong>
+                <span>{e.headline ?? "Editor"}</span>
               </div>
-            ))}
+              <div className="bc-portrait">
+                {photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photo} alt={e.display_name} />
+                ) : (
+                  <Character k={e.character_key} size={200} />
+                )}
+              </div>
+            </div>
+            <Scrub className="bc-bio">
+              <p>{e.bio ?? `${e.display_name} edits work that has to land in seconds and hold for minutes.`}</p>
+            </Scrub>
           </div>
-        )}
-      </section>
+          {s.on("show_stats") && (c.stats ?? []).length > 0 && (
+            <div className="bc-stats">
+              {(c.stats ?? []).map((s) => (
+                <div key={s.label}>
+                  <strong>{s.value}</strong>
+                  <span>{s.label}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
-      {(c.services ?? []).length > 0 && (
+      {s.on("show_services") && (c.services ?? []).length > 0 && (
         <section className="bc-services">
-          <h2 className="bc-h">
-            <span>03</span> Formats
-          </h2>
+          <H s={s} n="03" k="services_title" />
           {(c.services ?? []).map((s, i) => (
             <Scrub key={s.title} className={`bc-service ${i % 2 ? "is-r" : ""}`}>
               <h3>{s.title}</h3>
@@ -154,11 +168,9 @@ export function Home({ site }: { site: SiteData }) {
         </section>
       )}
 
-      {(c.process ?? []).length > 0 && (
+      {s.on("show_process") && (c.process ?? []).length > 0 && (
         <section className="bc-process">
-          <h2 className="bc-h">
-            <span>04</span> Countdown
-          </h2>
+          <H s={s} n="04" k="process_title" />
           <ol>
             {(c.process ?? []).map((s, i, all) => (
               <li key={s.title}>
@@ -171,7 +183,7 @@ export function Home({ site }: { site: SiteData }) {
         </section>
       )}
 
-      {site.testimonials.length > 0 && (
+      {s.on("show_quotes") && site.testimonials.length > 0 && (
         <section className="bc-quotes">
           {site.testimonials.map((t) => (
             <Scrub key={t.id} as="figure" className="bc-quote">
@@ -186,11 +198,11 @@ export function Home({ site }: { site: SiteData }) {
       )}
 
       <section id="contact" className="bc-contact">
-        <p className="bc-cue">Stand by…</p>
-        <h2 className="bc-golive">Go live.</h2>
+        {s.text("contact_cue") && <p className="bc-cue">{s.text("contact_cue")}</p>}
+        {s.text("contact_heading") && <h2 className="bc-golive">{s.text("contact_heading")}</h2>}
         <div className="bc-contact-grid">
-          <ContactForm editorId={e.id} submitLabel="Transmit" />
-          {e.contact_email && (
+          <ContactForm editorId={e.id} submitLabel={s.text("contact_button") || undefined} />
+          {s.on("show_email") && e.contact_email && (
             <a className="bc-mail" href={`mailto:${e.contact_email}`}>
               {e.contact_email}
             </a>
@@ -202,12 +214,15 @@ export function Home({ site }: { site: SiteData }) {
 }
 
 export function Project({ site, project, next }: { site: SiteData; project: SiteData["projects"][number]; next: SiteData["projects"][number] | null }) {
+  const s = reader(site.settings);
   return (
     <Shell site={site}>
       <article className="bc-project">
-        <Link href={`${site.base}/#work`} className="bc-back">
-          ← Rundown
-        </Link>
+        {s.text("back_label") && (
+          <Link href={`${site.base}/#work`} className="bc-back">
+            {s.text("back_label")}
+          </Link>
+        )}
         <h1 className="bc-project-title">{project.title}</h1>
         <p className="bc-project-meta">
           {meta(project)}
@@ -219,7 +234,7 @@ export function Project({ site, project, next }: { site: SiteData; project: Site
         {project.description && <p className="bc-project-body">{project.description}</p>}
         {next && (
           <Link href={`${site.base}/work/${next.id}`} className="bc-next">
-            <span>Up next</span>
+            <span>{s.text("next_label")}</span>
             {next.title} →
           </Link>
         )}

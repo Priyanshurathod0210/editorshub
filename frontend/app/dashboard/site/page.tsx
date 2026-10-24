@@ -5,13 +5,14 @@ import { CopyButton } from "@/components/copy-button";
 import { Icon } from "@/components/icons/icon";
 import { FileUpload } from "@/components/file-upload";
 import { CHARACTERS, Character, characterCss } from "@/components/characters";
-import { TEMPLATES } from "@/templates/registry";
+import { TEMPLATES, resolveTheme, settingsFor } from "@/templates/registry";
 import { siteUrl } from "@backend/domain/tenant";
 import { CUSTOM_DOMAINS_OPEN, verificationRecord } from "@backend/domain/custom-domain";
 import { LIMITS } from "@backend/portfolio/limits";
 import { LimitedInput, LimitedLines, LimitedText } from "@/components/limited-field";
 import { saveContent, saveDesign, saveProfile, savePublishing } from "./actions";
 import { TemplatePicker } from "./template-picker";
+import { TemplateSettings } from "./template-settings";
 import "./site.css";
 
 export const metadata = { title: "Site" };
@@ -25,6 +26,9 @@ export default async function SitePage() {
   const url = siteUrl(editor.slug, root, process.env.NEXT_PUBLIC_APP_URL ?? "");
   const host = url.replace(/^https?:\/\//, "");
   const txt = verificationRecord(editor.id, "your domain");
+  // The template in use, its palette before the editor's own colours, and its settings as saved.
+  const preset = resolveTheme(editor.template_key, editor.theme);
+  const { settings } = resolveTheme(editor.template_key, editor.theme, c.templates?.[preset.template.key]);
 
   return (
     <>
@@ -118,7 +122,7 @@ export default async function SitePage() {
         </ActionForm>
       </Section>
 
-      <Section title="Template" icon="templates" description="Each template is its own design, not a colour swap. You choose within its curated palettes and type.">
+      <Section title="Template" icon="templates" description="Each template is its own design, not a colour swap. Pick one with a palette and typeface, then customise everything else below.">
         <ActionForm action={saveDesign}>
           <TemplatePicker templates={TEMPLATES} current={editor.template_key} theme={editor.theme ?? {}} />
           <div className="mt-5">
@@ -127,7 +131,16 @@ export default async function SitePage() {
         </ActionForm>
       </Section>
 
-      <Section title="Profile" icon="clients" description="Who you are, as your template introduces you.">
+      <Section
+        id="customise"
+        title={`Customise ${preset.template.name}`}
+        icon="site"
+        description={`Words, pictures, colours and sections for ${preset.template.name}. They're kept for this template only, so switching back later finds them as you left them.`}
+      >
+        <TemplateSettings key={preset.template.key} templateKey={preset.template.key} name={preset.template.name} groups={settingsFor(preset.template)} saved={settings} palette={preset.palette} />
+      </Section>
+
+      <Section title="Profile" icon="clients" description="Who you are. Every template uses this.">
         <ActionForm action={saveProfile} className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <Field label="Name" name="display_name">
             <LimitedInput name="display_name" defaultValue={editor.display_name} max={LIMITS.profile.display_name} required />
@@ -174,7 +187,7 @@ export default async function SitePage() {
         icon="versions"
         description={
           <>
-            One item per line. Use <span className="font-mono text-ink">Title | description</span>.
+            Shared by every template. One item per line. Use <span className="font-mono text-ink">Title | description</span>.
           </>
         }
       >

@@ -15,6 +15,7 @@ import { KfNext, KfWork, MediaMorph, TitleMorph } from "./work";
 import { KfPlayer } from "./player";
 import { KfCopy, KfQuotes } from "./bits";
 import { Rail } from "./rail";
+import { reader } from "../settings";
 import "./keyframe.css";
 
 /**
@@ -48,13 +49,14 @@ function vars(site: SiteData): CSSProperties {
 function Shell({ site, home = false, children }: { site: SiteData; home?: boolean; children: ReactNode }) {
   const e = site.editor;
   const c = e.content ?? {};
+  const s = reader(site.settings);
   const b = site.base;
   const links = [
-    ...(site.projects.length > 0 ? [{ href: `${b}/#work`, label: "Work" }] : []),
-    ...(hasAbout(site) ? [{ href: `${b}/#about`, label: "About" }] : []),
-    { href: `${b}/#contact`, label: "Contact" },
+    ...(site.projects.length > 0 ? [{ href: `${b}/#work`, label: s.text("nav_work") }] : []),
+    ...(hasAbout(site) ? [{ href: `${b}/#about`, label: s.text("nav_about") }] : []),
+    { href: `${b}/#contact`, label: s.text("nav_contact") },
     ...(e.shop_enabled && site.products.length > 0 ? [{ href: `${b}/shop`, label: "Shop" }] : []),
-  ];
+  ].filter((l) => l.label);
   const socials = (c.socials ?? []).filter((s) => s.url);
   return (
     <div className={`tpl-kf kf-d-${site.display.key}${home ? " kf-home" : ""}`} style={vars(site)} id="top">
@@ -64,10 +66,12 @@ function Shell({ site, home = false, children }: { site: SiteData; home?: boolea
         <span className="kf-foot-c">
           © {new Date().getFullYear()} {e.display_name}
         </span>
-        <KfTiming />
-        <a href="#top" className="kf-foot-top">
-          Back to top
-        </a>
+        {s.on("show_timing") && <KfTiming />}
+        {s.text("top_label") && (
+          <a href="#top" className="kf-foot-top">
+            {s.text("top_label")}
+          </a>
+        )}
       </footer>
     </div>
   );
@@ -76,18 +80,24 @@ function Shell({ site, home = false, children }: { site: SiteData; home?: boolea
 /** The About section's credit columns, each left out when empty. Clients are read from the projects. */
 function credits(site: SiteData) {
   const c = site.editor.content ?? {};
+  const r = reader(site.settings);
   const cols: { label: string; items: string[] }[] = [
-    { label: "Services", items: (c.services ?? []).map((s) => s.title.trim()).filter(Boolean) },
-    { label: "Clients", items: clientsOf(site.projects) },
-    { label: "Tools", items: (c.tools ?? []).map((t) => t.trim()).filter(Boolean) },
-    { label: "In numbers", items: (c.stats ?? []).filter((s) => s.value || s.label).map((s) => [s.value, s.label].filter(Boolean).join(" ")) },
+    { label: r.text("services_label"), items: (c.services ?? []).map((s) => s.title.trim()).filter(Boolean) },
+    { label: r.text("clients_label"), items: r.on("show_clients") ? clientsOf(site.projects) : [] },
+    { label: r.text("tools_label"), items: (c.tools ?? []).map((t) => t.trim()).filter(Boolean) },
+    { label: r.text("stats_label"), items: (c.stats ?? []).filter((s) => s.value || s.label).map((s) => [s.value, s.label].filter(Boolean).join(" ")) },
   ];
   return cols.filter((col) => col.items.length > 0);
 }
 
+/** The About portrait: the one set for Keyframe, else the profile photo. */
+const portraitOf = (site: SiteData) => reader(site.settings).link("about_photo") ?? site.editor.avatar_url;
+
 function hasAbout(site: SiteData) {
   const e = site.editor;
-  return !!(e.bio?.trim() || e.avatar_url || credits(site).length || (e.content?.process ?? []).length || site.testimonials.length);
+  const s = reader(site.settings);
+  if (!s.on("show_about")) return false;
+  return !!(e.bio?.trim() || portraitOf(site) || credits(site).length || (e.content?.process ?? []).length || (s.on("show_quotes") && site.testimonials.length));
 }
 
 const paragraphs = (t: string | null | undefined) =>
@@ -99,9 +109,11 @@ const paragraphs = (t: string | null | undefined) =>
 export function Home({ site }: { site: SiteData }) {
   const e = site.editor;
   const c = e.content ?? {};
+  const s = reader(site.settings);
   const face = site.display.key;
   const items = workItems(site);
-  const plan = reelPlan(c.showreel_url, items);
+  const plan = s.on("show_reel") ? reelPlan(c.showreel_url, items) : null;
+  const portrait = portraitOf(site);
   const fit = fitName(e.display_name, face);
   const cols = credits(site);
   const process = (c.process ?? []).filter((s) => s.title?.trim());
@@ -118,28 +130,28 @@ export function Home({ site }: { site: SiteData }) {
           <style>{`@container kf-hero (max-width: ${fit.breakBelow}px) and (max-width: ${((21 * fit.one) / (1.35 * 0.985)).toFixed(1)}svh) { .tpl-kf .kf-name.kf-2 { font-size: min(${NAME_MAX}px, 21svh, calc(100cqw * 0.985 / var(--kf-n2))); } .tpl-kf .kf-name.kf-2 .kf-l { display: block; } }`}</style>
         )}
         <KfName name={e.display_name} lines={fit.two?.lines ?? null} face={face} />
-        {e.headline?.trim() && <p className="kf-lede">{e.headline.trim()}</p>}
+        {s.on("show_lede") && e.headline?.trim() && <p className="kf-lede">{e.headline.trim()}</p>}
       </section>
 
       {plan && (
         <section id="reel" className="kf-sec kf-g">
-          <Rail title="Reel" meta={new Date().getFullYear()} />
+          <Rail title={s.text("reel_title")} meta={new Date().getFullYear()} />
           <div className="kf-body">
             <KfReel plan={plan} title={`${e.display_name}, showreel`} />
           </div>
         </section>
       )}
 
-      {items.length > 0 && <KfWork items={items} opener={!plan} />}
+      {items.length > 0 && <KfWork items={items} opener={!plan} title={s.text("work_title")} filters={s.on("show_filters")} />}
 
       {hasAbout(site) && (
         <section id="about" className="kf-sec kf-g">
-          <Rail title="About" />
-          <div className={`kf-body kf-about${e.avatar_url ? "" : " kf-no-portrait"}`}>
-            {e.avatar_url && (
+          <Rail title={s.text("about_title")} />
+          <div className={`kf-body kf-about${portrait ? "" : " kf-no-portrait"}`}>
+            {portrait && (
               <figure className="kf-portrait">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={e.avatar_url} alt={e.display_name} loading="lazy" decoding="async" />
+                <img src={portrait} alt={e.display_name} loading="lazy" decoding="async" />
               </figure>
             )}
             {bio.length > 0 && (
@@ -165,7 +177,7 @@ export function Home({ site }: { site: SiteData }) {
             )}
             {process.length > 0 && (
               <div className="kf-process">
-                <h3 className="kf-micro">Process</h3>
+                {s.text("process_label") && <h3 className="kf-micro">{s.text("process_label")}</h3>}
                 <ol>
                   {process.map((s, i) => (
                     <li key={i}>
@@ -177,13 +189,13 @@ export function Home({ site }: { site: SiteData }) {
                 </ol>
               </div>
             )}
-            {site.testimonials.length > 0 && <KfQuotes quotes={site.testimonials.map((t) => ({ id: t.id, quote: t.quote, author: t.author, role: t.role }))} />}
+            {s.on("show_quotes") && site.testimonials.length > 0 && <KfQuotes quotes={site.testimonials.map((t) => ({ id: t.id, quote: t.quote, author: t.author, role: t.role }))} />}
           </div>
         </section>
       )}
 
       <section id="contact" className="kf-sec kf-g">
-        <Rail title="Contact" />
+        <Rail title={s.text("contact_title")} />
         <div className={`kf-body kf-contact${email ? "" : " kf-no-mail"}`}>
           {email && (
             <div className="kf-mail-row" style={{ ["--kf-em" as string]: textEm(email, face, TITLE_TRACK[face] ?? 0).toFixed(4) }}>
@@ -215,9 +227,11 @@ export function Home({ site }: { site: SiteData }) {
               )}
             </div>
           )}
-          <div className="kf-form">
-            <ContactForm editorId={e.id} />
-          </div>
+          {s.on("show_form") && (
+            <div className="kf-form">
+              <ContactForm editorId={e.id} />
+            </div>
+          )}
         </div>
       </section>
     </Shell>
@@ -248,13 +262,14 @@ export function Project({ site, project, next }: { site: SiteData; project: Site
     ["Type", project.category?.trim() || null],
   ];
   const [lead, ...rest] = paragraphs(project.description);
+  const s = reader(site.settings);
   return (
     <Shell site={site}>
       <article className={`kf-proj kf-proj-${side ? "side" : "full"} kf-shape-${shape}`}>
         <header className="kf-sec kf-g kf-proj-head">
           <div className="kf-rail">
             <Link href={`${site.base}/#work`} className="kf-rail-t kf-link">
-              All work
+              {s.text("all_work_label") || "All work"}
             </Link>
             {i >= 0 && (
               <span className="kf-mu">
