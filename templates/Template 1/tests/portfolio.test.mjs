@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import vm from 'node:vm';
+const s={window:null,sessionStorage:{getItem:()=> 'open'}};s.window=s;vm.createContext(s);vm.runInContext(readFileSync('dist/portfolio.js','utf8'),s);
+test('all nine linked projects resolve to substantial stories',()=>{const ids=[...s.PORTFOLIO.projects,...s.PORTFOLIO.more].map(x=>x.id);assert.equal(new Set(ids).size,9);for(const id of ids){assert.ok(s.STORIES[id]);assert.ok(s.STORIES[id].beats.length>=3);assert.ok(s.STORIES[id].out.length>=3)}});
+test('every project media reference ships locally',()=>{const paths=new Set();const walk=x=>{if(typeof x==='string'&&/^media\//.test(x))paths.add(x);else if(Array.isArray(x))x.forEach(walk);else if(x&&typeof x==='object')Object.values(x).forEach(walk)};walk(s.STORIES);for(const p of paths)assert.ok(existsSync('dist/'+p),'Missing '+p)});
+test('the template never sends demo passwords to the reference service',()=>{const c=readFileSync('dist/case.js','utf8');assert.ok(!c.includes('/api/unlock'));assert.ok(c.includes("input.value.trim()==='preview'"))});
+test('visible entrypoints no longer contain the original personal contacts',()=>{for(const p of ['index.html','case.html','sections.js','case.js','work.js','portfolio.js']){const text=readFileSync('dist/'+p,'utf8');assert.doesNotMatch(text,/anubhuti|theanubhutiuxd|Microsoft|Flipkart/i,p)}});
+test('portable template includes fonts, scroll dependency and profile document',()=>{for(const p of ['fonts/general-sans-600.woff2','fonts/switzer-400.woff2','vendor/lenis.min.js','site/Editor-Profile.pdf'])assert.ok(existsSync('dist/'+p),p)});
+test('editable content does not collide with the animation engine global frame function',()=>{assert.doesNotThrow(()=>new vm.Script(readFileSync('dist/portfolio.js','utf8')+'\nfunction frame() {}'))});

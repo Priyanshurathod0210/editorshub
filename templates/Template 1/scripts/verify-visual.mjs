@@ -1,0 +1,13 @@
+import {createRequire} from 'node:module';
+import {writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const require=createRequire(import.meta.url),{chromium}=require('C:/Users/Priyanshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const browser=await chromium.launch({headless:true,channel:'msedge'}),page=await browser.newPage({viewport:{width:768,height:1024}});
+await page.goto('http://127.0.0.1:4173',{waitUntil:'networkidle'});await page.locator('#hint').click();await page.waitForTimeout(1000);
+const metric=await page.locator('.card .impact').first().evaluate(e=>{const n=e.querySelector('.big'),v=n.getBoundingClientRect(),l=e.querySelector(':scope>span').getBoundingClientRect();return{numberRight:v.right,labelLeft:l.left,content:n.scrollWidth,width:n.clientWidth}});
+assert.ok(metric.labelLeft>=metric.numberRight+10,JSON.stringify(metric));assert.ok(metric.content<=metric.width+1,JSON.stringify(metric));
+await page.waitForTimeout(1300);await page.screenshot({path:'qa/work-tablet.png'});
+const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2}),p=await mobile.newPage();
+await p.goto('http://127.0.0.1:4173',{waitUntil:'networkidle'});assert.ok(await p.evaluate(()=>window.STACK&&matchMedia('(pointer:coarse)').matches));
+await p.locator('.menu-toggle').tap();await p.locator('#mobileMenu a[href="#about"]').tap();await p.waitForTimeout(2700);assert.equal(await p.locator('.pc').count(),0);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.screenshot({path:'qa/about-touch-mobile.png'});
+writeFileSync('qa/visual-report.json',JSON.stringify({date:new Date().toISOString(),passed:2,metric,touchMobile:true},null,2));await browser.close();console.log('PASS tablet animated metric spacing');console.log('PASS touch-emulated mobile navigation, cursor and width');

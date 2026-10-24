@@ -1,0 +1,115 @@
+{
+  "date": "2026-10-21T08:50:22.987Z",
+  "results": [
+    {
+      "name": "desktop hero and all ten desk hotspots",
+      "pass": true
+    },
+    {
+      "name": "laptop zoom reaches the full viewport",
+      "pass": true
+    },
+    {
+      "name": "desktop work can advance to the fourth project",
+      "pass": true
+    },
+    {
+      "name": "career year navigation changes the active episode",
+      "pass": true
+    },
+    {
+      "name": "About portrait, editing notes and barbell respond",
+      "pass": true
+    },
+    {
+      "name": "hire shortcut opens and Escape closes summary",
+      "pass": true
+    },
+    {
+      "name": "contact copy and paper-plane throw work",
+      "pass": true
+    },
+    {
+      "name": "responsive 320px navigation and no overflow",
+      "pass": true
+    },
+    {
+      "name": "responsive 390px navigation and no overflow",
+      "pass": true
+    },
+    {
+      "name": "responsive 768px navigation and no overflow",
+      "pass": true
+    },
+    {
+      "name": "project route the-long-way-home",
+      "pass": true
+    },
+    {
+      "name": "project route in-motion",
+      "pass": true
+    },
+    {
+      "name": "project route made-by-hand",
+      "pass": true
+    },
+    {
+      "name": "project route after-hours",
+      "pass": true
+    },
+    {
+      "name": "project route the-first-three-seconds",
+      "pass": true
+    },
+    {
+      "name": "project route the-finishing-room",
+      "pass": true
+    },
+    {
+      "name": "project route sixty-second-story",
+      "pass": true
+    },
+    {
+      "name": "project route perfect-loop",
+      "pass": true
+    },
+    {
+      "name": "project route small-moments",
+      "pass": true
+    },
+    {
+      "name": "demo preview gate handles invalid and valid passwords",
+      "pass": true
+    },
+    {
+      "name": "gallery advances and lightbox restores keyboard focus",
+      "pass": true
+    },
+    {
+      "name": "local sample video decodes and player interactions stay open",
+      "pass": true
+    },
+    {
+      "name": "before-and-after comparison supports keyboard",
+      "pass": true
+    },
+    {
+      "name": "finishing prototype mounts and has interactive toggle",
+      "pass": true
+    },
+    {
+      "name": "unknown project offers nine recovery links",
+      "pass": true
+    },
+    {
+      "name": "reduced motion still exposes the work",
+      "pass": true
+    },
+    {
+      "name": "runtime and asset requests have no errors",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "bad": []
+}

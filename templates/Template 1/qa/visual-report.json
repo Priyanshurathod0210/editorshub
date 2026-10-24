@@ -1,0 +1,11 @@
+{
+  "date": "2026-10-21T08:52:49.492Z",
+  "passed": 2,
+  "metric": {
+    "numberRight": 149.796875,
+    "labelLeft": 163.796875,
+    "content": 95,
+    "width": 95
+  },
+  "touchMobile": true
+}

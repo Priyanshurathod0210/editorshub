@@ -1,0 +1,30 @@
+{
+  "date": "2026-10-21T08:48:01.788Z",
+  "results": [
+    {
+      "name": "desktop reduced motion exposes all work and career episodes",
+      "pass": true
+    },
+    {
+      "name": "closed dialogs are inert and hiring summary restores its opener",
+      "pass": true
+    },
+    {
+      "name": "editing note closes to its trigger and remains available",
+      "pass": true
+    },
+    {
+      "name": "blocked clipboard gives honest fallback across contact, desk and game",
+      "pass": true
+    },
+    {
+      "name": "editing the central identity changes homepage, portrait and case titles",
+      "pass": true
+    },
+    {
+      "name": "review paths produce no uncaught errors",
+      "pass": true
+    }
+  ],
+  "errors": []
+}

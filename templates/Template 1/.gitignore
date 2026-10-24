@@ -1,0 +1,14 @@
+node_modules/
+qa/*.png
+assets-originals/
+scripts/prepare.py
+scripts/review-fixes.py
+scripts/image-inputs.json
+scripts/inspect-layout.mjs
+scripts/browser-audit.mjs
+*.zip
+*.tar.gz
+Thumbs.db
+.DS_Store
+research/
+deliverables/

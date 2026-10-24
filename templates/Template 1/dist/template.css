@@ -1,0 +1,23 @@
+/* Small template-specific additions. Reference layout/motion values live in the original modules. */
+html{scroll-padding-top:90px}
+.editor-display{position:absolute;left:0;top:0;width:800px;height:520px;transform-origin:0 0;background:#41474b;color:#f7edde;overflow:hidden;pointer-events:none;font:500 17px Switzer,system-ui;box-shadow:inset 0 0 25px #e8c8b145}
+.ed-toolbar{height:42px;padding:10px 20px;display:flex;justify-content:space-between;background:#53585a;font-size:13px}.ed-toolbar b{letter-spacing:2px;font-weight:500}.ed-toolbar span{opacity:.7}
+.ed-panels{display:grid;grid-template-columns:155px 1fr 110px;gap:10px;height:272px;padding:12px}.ed-bin{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}.ed-bin i{height:55px;background:url(media/brand-film.webp) center/cover;border:3px solid #717476}.ed-bin small{grid-column:1/-1;font-size:10px;letter-spacing:1px;opacity:.65}.ed-viewer{position:relative;background:#252e31;display:grid;place-content:center;overflow:hidden}.ed-viewer img{width:100%;height:230px;object-fit:cover}.ed-viewer span{position:absolute;bottom:5px;left:0;width:100%;text-align:center;background:#333b3dcc;font-size:12px;letter-spacing:2px}.ed-scopes{display:flex;align-items:center;justify-content:space-evenly;background:#333b3e}.ed-scopes i{width:15px;height:160px;background:repeating-linear-gradient(to top,#a6b8a0 0 3px,#4c6056 3px 7px);clip-path:polygon(0 8%,35% 34%,65% 0,100% 27%,100% 100%,0 100%)}.ed-scopes i:nth-child(2){height:185px;background:repeating-linear-gradient(to top,#d29b7c 0 3px,#64524b 3px 7px)}.ed-timecode{display:flex;justify-content:space-between;padding:10px 22px;border-block:1px solid #687075;font-size:12px;letter-spacing:1px}.ed-timeline{position:relative;padding:15px 20px;background:repeating-linear-gradient(90deg,transparent 0 45px,#ffffff0a 45px 46px)}.ed-timeline>div{display:flex;gap:5px;margin-bottom:6px;height:33px}.ed-timeline i{display:block;flex:1;background:#bd8c7c;border-radius:3px;border:2px solid #e0b8a3}.ed-timeline i:nth-child(2){flex:1.4}.ed-timeline>div:nth-child(2) i{background:#a18fa4;border-color:#c6b0c6}.ed-timeline>div:nth-child(3) i{background:repeating-linear-gradient(90deg,#84988b 0 3px,#a7bba4 3px 5px);border-color:#bac5aa}.ed-timeline>b{position:absolute;top:0;left:38%;height:100%;width:3px;background:#f1b58b}
+:focus-visible{outline:2px solid #b2512c!important;outline-offset:5px}
+.stack #about{overflow-x:clip}
+.big .nf-sec{font:inherit!important;color:inherit!important}
+[data-n].nf-clock{display:inline-flex;align-items:center;width:auto;height:auto!important;margin:0;vertical-align:baseline!important}
+[data-n].nf-clock>.nf-clock{flex:none;margin:0 .12em 0 0}
+[data-n]>.nf-sec{font:inherit!important;color:inherit!important}
+.ba-w>img:first-child{filter:saturate(.45) contrast(.82) brightness(1.12)}
+.gal-t img:nth-child(2){object-fit:cover;object-position:25% 50%;aspect-ratio:1/1}
+.gal-t img:nth-child(3){object-fit:cover;object-position:70% 50%;aspect-ratio:2.3/1}
+.md.wv video{aspect-ratio:16/9;object-fit:cover}
+.md.phone video{object-fit:cover}
+.lb video{width:min(1100px,90vw);max-height:82vh;border-radius:14px;background:#181c1e}
+.pf-me>img{object-fit:contain}
+.pf-tag{cursor:pointer}.kd-note .kd-src{white-space:nowrap}
+.template-toast{position:fixed;z-index:2000;left:50%;bottom:28px;translate:-50% 0;max-width:calc(100vw - 32px);padding:12px 20px;border-radius:30px;background:#2b3236;color:#fffaf3;font:500 14px/1.4 Switzer,system-ui;box-shadow:0 8px 30px #2b323625;pointer-events:none}
+@media(max-width:600px){.lockc .lk-a{align-items:flex-start}.lk-peek span{white-space:normal;text-align:center;width:90%}.nav .me b{max-width:150px;overflow:hidden;text-overflow:ellipsis}.gfoot{max-width:90%;line-height:1.5}.gal-nav button{min-width:44px;min-height:44px}.pf-tag{font-size:11px}}
+@media(max-width:600px){html .pc{display:none!important}html .fine,html .fine *{cursor:auto!important}}
+@media(prefers-reduced-motion:reduce){.art .bob,.pf-sun,.pf-fly,.lk-peek i{animation:none!important}.mo,.card,.pf-tag{transition:none!important}html{scroll-behavior:auto!important}}
