@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { requireEditor, planFor } from "@/server/auth";
 import { attempt, check, optStr, str } from "@/server/actions";
-import { getTemplate } from "@/templates/registry";
+import { getTemplate, settingsFor } from "@/templates/registry";
+import { sanitize } from "@/templates/settings";
 import { CHARACTERS } from "@/components/characters";
 import { SLUG_RE } from "@backend/domain/tenant";
 import type { ActionResult } from "@/components/action-form";
@@ -73,6 +74,30 @@ export async function saveDesign(_: ActionResult, fd: FormData): Promise<ActionR
     check(error);
     revalidatePath("/", "layout");
     return `Now using ${t.name}.`;
+  });
+}
+
+/**
+ * Saves one template's own settings into content.templates[key]. The form
+ * sends them as JSON; only what the template's schema allows is kept.
+ */
+export async function saveTemplateSettings(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const { supabase, editor } = await requireEditor();
+    const t = getTemplate(str(fd, "template_key"));
+    const raw = String(fd.get("settings") ?? "");
+    if (raw.length > 200_000) throw new Error("Those settings are too long to save.");
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw || "{}");
+    } catch {
+      throw new Error("Those settings couldn't be read. Reload the page and try again.");
+    }
+    const content: EditorContent = { ...editor.content, templates: { ...editor.content?.templates, [t.key]: sanitize(settingsFor(t), parsed) } };
+    const { error } = await supabase.from("editors").update({ content }).eq("id", editor.id);
+    check(error);
+    revalidatePath("/", "layout");
+    return `${t.name} saved.`;
   });
 }
 

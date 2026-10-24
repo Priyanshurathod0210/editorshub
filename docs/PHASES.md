@@ -611,3 +611,31 @@ Bugs:
 - The Play chip unmounts once the film starts, which dropped focus and the player's keys.
 - A remembered Index view still appears after hydration (it lives in localStorage); serving it
   from the server needs a cookie, left for later.
+
+## 2026-10-24 · Every template is editable: its own settings, its own editor
+
+Priyanshu: templates were "fixed"; each one should have its own customisable theme, texts and
+photos, and picking a template should open all of its settings in the dashboard.
+
+Built:
+- `frontend/templates/settings.ts`: a template declares its settings as groups of fields (text,
+  toggle, select, colour, image, several images, video, and repeatable lists of those). One
+  sanitizer keeps only what the schema allows (text cut to its limit, links http(s) or the app's
+  own files, hex colours), one resolver fills in defaults, and `reader()` gives templates typed reads.
+- Values live in `editors.content.templates[<template key>]`, so each template keeps its own and
+  switching back finds them. No migration: `content` is already the editor's own jsonb.
+- Every template gets a Colours panel (background, text, accent) on top of its palettes. Muted text
+  and lines are re-mixed so they keep their place between background and text.
+- Timecode, Contact Sheet, Broadcast and Keyframe declare their settings: every nav label and
+  button, section headings and markers, each section on or off, an About portrait separate from the
+  profile photo, contact headings and send button, footer and project-page labels. With nothing
+  saved they render exactly as before (checked by comparing the rendered text of all four demos).
+- Dashboard › Site: "Customise <template>" under the picker, drawn from the schema: panels on the
+  left, fields on the right, character counts, reset to default per field and per panel, a dot on
+  changed panels, a contrast warning on colours, a sticky Save bar that says when there are unsaved
+  changes, and a Preview link. Profile and Sections are labelled as shared by every template.
+- Upload purposes `site-image` (12 MB) and `site-video` (MP4/WebM, 100 MB), both public.
+- `/preview/<template>` now uses the editor's palette when previewing the template in use.
+- `templates/` (Priyanshu's own template sources) is left out of lint and the test run.
+
+Decided: D-40.

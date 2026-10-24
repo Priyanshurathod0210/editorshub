@@ -1,5 +1,6 @@
 import type { Editor, PortfolioProject, Product, Testimonial } from "@backend/db/types";
 import type { DisplayFace, Palette, TemplateMeta } from "./registry";
+import type { Settings } from "./settings";
 
 export type SiteData = {
   editor: Editor;
@@ -9,6 +10,8 @@ export type SiteData = {
   template: TemplateMeta;
   palette: Palette;
   display: DisplayFace;
+  /** The template's own settings, defaults filled in (see settings.ts). */
+  settings: Settings;
   /** Prefix for internal links: "" on a subdomain/custom domain, "/s/<slug>" on the platform host. */
   base: string;
   preview?: boolean;

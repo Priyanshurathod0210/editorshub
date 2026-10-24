@@ -20,6 +20,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Priyanshu's own template sources, kept as he made them; the app's versions live in frontend/templates.
+    "templates/**",
   ]),
 ]);
 
