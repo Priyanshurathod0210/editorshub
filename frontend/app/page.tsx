@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingFooter, MarketingNav, PricingCards, startCta } from "@/components/marketing";
 import { HeroFilm } from "@/components/landing/hero-film";
@@ -18,6 +19,22 @@ const PROOF = [
   ["Masters", "Stored privately and only ever served through short-lived signed links."],
   ["Audit", "Every unlock is written to a log you can read."],
 ];
+
+const TITLE = "Dailie · portfolio and client delivery for video editors";
+const DESCRIPTION =
+  "A portfolio site that looks like yours, plus watermarked review, timestamped comments, invoices and paid unlocks for every client.";
+const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "https://dailie.si").replace(/\/$/, "");
+const SHARE_IMAGE = { url: "/og.png", width: 1200, height: 630, alt: "Dailie: portfolio and client delivery for video editors", type: "image/png" };
+
+// Homepage only: editor sites (/s/[site]) set their own, so the Dailie card never leaks onto them.
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", url: "/", siteName: "Dailie", title: TITLE, description: DESCRIPTION, images: [SHARE_IMAGE] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [{ url: SHARE_IMAGE.url, alt: SHARE_IMAGE.alt }] },
+};
 
 export default function Home() {
   const cta = startCta();
